@@ -12,13 +12,21 @@ from typing import Any
 import numpy as np
 import torch
 from pymatgen.core import Composition
+from sklearn.linear_model import Ridge
 from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
 
+from matgraphverify.chemistry import resolve_and_validate_chemistry
 from matgraphverify.datasets import ExpBandGapSample, JarvisSample
 from matgraphverify.gnn import CrystalPlausibilityGNN, FidelityConformalCalibrator
-from matgraphverify.graph import GraphData, collate_graphs, composition_to_graph, structure_to_graph
+from matgraphverify.graph import (
+    GraphData,
+    collate_graphs,
+    composition_to_graph,
+    element_features,
+    structure_to_graph,
+)
 from matgraphverify.schemas import ExtractedRecord, MethodFidelity, PropertyType
-from matgraphverify.units import CANONICAL_UNITS
+from matgraphverify.units import CANONICAL_UNITS, normalize_property_value
 from matgraphverify.verifier import MatGraphVerifier
 
 
@@ -554,6 +562,194 @@ def evaluate_conformal_coverage(
             )
 
     return {"curves": curves, "exp_scatter": exp_scatter}
+
+
+def _comp_descriptor(comp: Composition) -> np.ndarray:
+    reduced = comp.reduced_composition
+    elems = list(reduced.elements)
+    if not elems:
+        return np.zeros(22, dtype=np.float32)
+    feats = np.array([element_features(el) for el in elems], dtype=np.float32)
+    weights = np.array([reduced.get_atomic_fraction(el) for el in elems], dtype=np.float32)
+    weights = weights / max(float(np.sum(weights)), 1e-8)
+    mean = np.sum(feats * weights[:, None], axis=0)
+    var = np.sum(((feats - mean[None, :]) ** 2) * weights[:, None], axis=0)
+    return np.concatenate([mean, np.sqrt(np.maximum(var, 0.0))], axis=0)
+
+
+def evaluate_composition_ridge_baseline(
+    train_samples: list[JarvisSample],
+    cal_samples: list[JarvisSample],
+    test_samples: list[JarvisSample],
+    cases: list[BenchmarkCase],
+    model: CrystalPlausibilityGNN,
+    alpha: float = 0.05,
+) -> dict[str, Any]:
+    """Compare CrystalPlausibilityGNN against a standard Composition-Ridge baseline."""
+    x_tr = np.vstack([_comp_descriptor(s.structure.composition) for s in train_samples])
+    x_cal = np.vstack([_comp_descriptor(s.structure.composition) for s in cal_samples])
+    x_te = np.vstack([_comp_descriptor(s.structure.composition) for s in test_samples])
+
+    test_graphs = [structure_to_graph(s.structure) for s in test_samples]
+    gnn_preds = _batch_predict_np(model, test_graphs)
+
+    ridge_models: dict[PropertyType, Ridge] = {}
+    ridge_stds: dict[PropertyType, float] = {}
+    ridge_calibrator = FidelityConformalCalibrator()
+    ridge_mae: dict[str, float] = {}
+    gnn_mae: dict[str, float] = {}
+
+    for prop in PropertyType:
+        tr_idx = [i for i, s in enumerate(train_samples) if prop in s.targets]
+        cal_idx = [i for i, s in enumerate(cal_samples) if prop in s.targets]
+        te_idx = [i for i, s in enumerate(test_samples) if prop in s.targets]
+        if not tr_idx or not cal_idx or not te_idx:
+            continue
+        reg = Ridge(alpha=1.0)
+        reg.fit(x_tr[tr_idx], np.array([train_samples[i].targets[prop] for i in tr_idx]))
+        ridge_models[prop] = reg
+
+        cal_true = np.array([cal_samples[i].targets[prop] for i in cal_idx], dtype=np.float32)
+        cal_hat = reg.predict(x_cal[cal_idx]).astype(np.float32)
+        sigma_val = max(float(np.std(cal_true - cal_hat)), 0.1)
+        ridge_stds[prop] = sigma_val
+        cal_std = np.full_like(cal_hat, sigma_val)
+        ridge_calibrator.fit_group(
+            prop,
+            MethodFidelity.DFT_PBE,
+            cal_true,
+            cal_hat,
+            cal_std,
+            alpha=alpha,
+        )
+
+        te_true = np.array([test_samples[i].targets[prop] for i in te_idx], dtype=np.float32)
+        te_hat = reg.predict(x_te[te_idx]).astype(np.float32)
+        ridge_mae[prop.value] = float(np.mean(np.abs(te_true - te_hat)))
+        gnn_mae[prop.value] = float(np.mean(np.abs(te_true - gnn_preds[prop][0][te_idx])))
+
+    def _score_ridge(with_rules: bool) -> dict[str, Any]:
+        y_true = np.array([1 if c.is_corrupted else 0 for c in cases], dtype=np.int64)
+        y_pred = np.zeros(len(cases), dtype=np.int64)
+        scores = np.zeros(len(cases), dtype=np.float64)
+        for i, c in enumerate(cases):
+            rec = c.record
+            norm = normalize_property_value(rec.property_type, rec.value, rec.unit)
+            chem = resolve_and_validate_chemistry(rec, norm.canonical_value)
+            has_rule_err = with_rules and (
+                any(iss.severity.value == "error" for iss in norm.issues)
+                or any(iss.severity.value == "error" for iss in chem.issues)
+            )
+            z = 0.0
+            ml_err = False
+            if (
+                not has_rule_err
+                and norm.canonical_value is not None
+                and chem.composition is not None
+                and rec.property_type in ridge_models
+            ):
+                desc = _comp_descriptor(chem.composition)[None, :]
+                mu_r = float(ridge_models[rec.property_type].predict(desc)[0])
+                _, _, _, z, ok = ridge_calibrator.evaluate(
+                    rec.property_type,
+                    rec.method_fidelity,
+                    norm.canonical_value,
+                    mu_r,
+                    ridge_stds[rec.property_type],
+                )
+                ml_err = not ok
+            y_pred[i] = 1 if (has_rule_err or ml_err) else 0
+            scores[i] = (1000.0 + z) if has_rule_err else float(z)
+        return {
+            "auroc": float(roc_auc_score(y_true, scores)) if len(np.unique(y_true)) > 1 else 0.5,
+            "auprc": (
+                float(average_precision_score(y_true, scores))
+                if len(np.unique(y_true)) > 1
+                else 0.5
+            ),
+            "f1": float(f1_score(y_true, y_pred, zero_division=0)),
+            "recall": float(np.mean(y_pred[y_true == 1] == 1)) if np.any(y_true == 1) else 0.0,
+            "false_positive_rate": (
+                float(np.mean(y_pred[y_true == 0] == 1)) if np.any(y_true == 0) else 0.0
+            ),
+            "false_acceptance_rate": (
+                float(np.mean(y_pred[y_true == 1] == 0)) if np.any(y_true == 1) else 0.0
+            ),
+        }
+
+    return {
+        "test_mae": {"ridge": ridge_mae, "crystal_gnn": gnn_mae},
+        "ridge_only": _score_ridge(with_rules=False),
+        "ridge_plus_rules": _score_ridge(with_rules=True),
+    }
+
+
+def evaluate_operating_points(
+    cases: list[BenchmarkCase],
+    verifier: MatGraphVerifier,
+    model: CrystalPlausibilityGNN,
+    cal_samples: list[JarvisSample],
+    cal_exp: list[ExpBandGapSample],
+    alphas: tuple[float, ...] = (0.20, 0.10, 0.05, 0.01),
+) -> list[dict[str, Any]]:
+    """Measure FPR vs. Recall trade-off across strictness alpha operating points."""
+    cal_graphs = [structure_to_graph(s.structure) for s in cal_samples]
+    cal_preds = _batch_predict_np(model, cal_graphs)
+    cal_map = {s.reduced_formula: s for s in cal_samples}
+    cal_exp_graphs = [
+        structure_to_graph(cal_map[e.reduced_formula].structure)
+        if e.reduced_formula in cal_map
+        else composition_to_graph(Composition(e.composition_str))
+        for e in cal_exp
+    ]
+    cal_exp_preds = (
+        _batch_predict_np(model, cal_exp_graphs)[PropertyType.BAND_GAP]
+        if cal_exp
+        else (np.array([]), np.array([]))
+    )
+
+    points: list[dict[str, Any]] = []
+    for alpha in alphas:
+        cal = FidelityConformalCalibrator()
+        for prop in PropertyType:
+            idx = [i for i, s in enumerate(cal_samples) if prop in s.targets]
+            if not idx:
+                continue
+            y_cal = np.array([cal_samples[i].targets[prop] for i in idx], dtype=np.float32)
+            cal.fit_group(
+                prop,
+                MethodFidelity.DFT_PBE,
+                y_cal,
+                cal_preds[prop][0][idx],
+                cal_preds[prop][1][idx],
+                alpha=alpha,
+            )
+        if len(cal_exp) >= 20:
+            cal.fit_group(
+                PropertyType.BAND_GAP,
+                MethodFidelity.EXPERIMENTAL,
+                np.array([e.exp_gap for e in cal_exp], dtype=np.float32),
+                cal_exp_preds[0],
+                cal_exp_preds[1],
+                alpha=alpha,
+                fit_affine=True,
+                min_sigma=0.20,
+                split_threshold=0.25,
+            )
+        v_alpha = MatGraphVerifier(model=model, calibrator=cal)
+        scored = _score_config(cases, v_alpha, use_rules=True, use_gnn=True)
+        points.append(
+            {
+                "alpha": alpha,
+                "nominal": 1.0 - alpha,
+                "false_positive_rate": scored["false_positive_rate"],
+                "recall": scored["recall"],
+                "precision": scored["precision"],
+                "f1": scored["f1"],
+                "false_acceptance_rate": scored["false_acceptance_rate"],
+            }
+        )
+    return points
 
 
 def save_benchmark_cases(cases: list[BenchmarkCase], output_path: Path) -> None:

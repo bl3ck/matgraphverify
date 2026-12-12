@@ -19,9 +19,11 @@ import matplotlib.pyplot as plt
 from matgraphverify.agent_loop import build_literature_snippets, run_closed_loop_benchmark
 from matgraphverify.benchmark import (
     build_matphysbench_v1,
+    evaluate_composition_ridge_baseline,
     evaluate_conformal_coverage,
     evaluate_matphysbench,
     evaluate_modality_ablation,
+    evaluate_operating_points,
     save_benchmark_cases,
 )
 from matgraphverify.train import prepare_data_splits, train_and_calibrate
@@ -331,6 +333,20 @@ def run_paper_suite(
                 seed=seed,
             )
             closed_loop = run_closed_loop_benchmark(snippets, verifier)
+            ridge_baseline = evaluate_composition_ridge_baseline(
+                train_samples=splits.train_samples,
+                cal_samples=splits.cal_samples,
+                test_samples=splits.test_samples,
+                cases=cases,
+                model=verifier.model,  # type: ignore[arg-type]
+            )
+            operating_points = evaluate_operating_points(
+                cases=cases,
+                verifier=verifier,
+                model=verifier.model,  # type: ignore[arg-type]
+                cal_samples=splits.cal_samples,
+                cal_exp=splits.cal_exp,
+            )
 
             save_benchmark_cases(cases, report_dir / "matphysbench_v1.jsonl")
             ui_report = {
@@ -352,6 +368,8 @@ def run_paper_suite(
                 "modality_ablation": modality,
                 "conformal_coverage": coverage,
                 "closed_loop": closed_loop,
+                "ridge_baseline": ridge_baseline,
+                "operating_points": operating_points,
             }
 
     assert primary_payload is not None
