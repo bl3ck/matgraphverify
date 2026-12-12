@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import io
 import json
 from pathlib import Path
@@ -14,9 +15,11 @@ from pymatgen.core import Composition, Lattice, Structure
 from matgraphverify.agent_loop import build_literature_snippets, run_closed_loop_benchmark
 from matgraphverify.benchmark import (
     build_matphysbench_v1,
+    evaluate_composition_ridge_baseline,
     evaluate_conformal_coverage,
     evaluate_matphysbench,
     evaluate_modality_ablation,
+    evaluate_operating_points,
 )
 from matgraphverify.chemistry import resolve_and_validate_chemistry
 from matgraphverify.cli import main as cli_main
@@ -485,6 +488,39 @@ def test_ui_server_endpoints(tmp_path: Path) -> None:
     assert batch_json["total"] == 2
     assert batch_json["flagged"] >= 1
 
+    # Verify live PDF drop + extraction + Pass@2 retry endpoints
+    status, spdf_raw = _call_handler(handler_cls, "GET", "/api/sample-pdf")
+    assert status == 200
+    spdf = json.loads(spdf_raw)
+    assert len(base64.b64decode(spdf["pdf_base64"])) > 500
+
+    status, vpdf_raw = _call_handler(
+        handler_cls,
+        "POST",
+        "/api/verify-pdf",
+        body={"filename": spdf["filename"], "pdf_base64": spdf["pdf_base64"]},
+    )
+    assert status == 200
+    vpdf = json.loads(vpdf_raw)
+    assert vpdf["num_pages"] == 1
+    assert vpdf["total"] >= 5
+    assert vpdf["flagged"] >= 2
+    si_item = next(
+        it
+        for it in vpdf["items"]
+        if it["record"]["formula"] == "Si" and it["record"]["value"] > 100
+    )
+    status, rpdf_raw = _call_handler(
+        handler_cls,
+        "POST",
+        "/api/retry-pdf-item",
+        body={"record": si_item["record"], "source_span": si_item["source_span"]},
+    )
+    assert status == 200
+    rpdf = json.loads(rpdf_raw)
+    assert rpdf["result"]["canonical_value"] == pytest.approx(1.12, abs=1e-3)
+    assert rpdf["result"]["is_plausible"] is True
+
 
 def test_two_regime_calibration_and_closed_loop_and_coverage() -> None:
     cal = FidelityConformalCalibrator()
@@ -570,3 +606,22 @@ def test_two_regime_calibration_and_closed_loop_and_coverage() -> None:
     cl = run_closed_loop_benchmark(snippets, verifier)
     assert cl["pass_at_2_accuracy"] >= cl["pass_at_1_accuracy"]
     assert cl["clean_degradation_rate"] == 0.0
+
+    ridge_res = evaluate_composition_ridge_baseline(
+        train_samples=samples[:6],
+        cal_samples=samples[6:9],
+        test_samples=samples[9:],
+        cases=cases,
+        model=model,
+    )
+    assert "ridge_only" in ridge_res and "test_mae" in ridge_res
+
+    op_pts = evaluate_operating_points(
+        cases=cases,
+        verifier=verifier,
+        model=model,
+        cal_samples=samples[:6],
+        cal_exp=exp_samples[:20],
+        alphas=(0.10, 0.05),
+    )
+    assert len(op_pts) == 2
