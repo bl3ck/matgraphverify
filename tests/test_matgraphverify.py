@@ -409,6 +409,10 @@ def test_ui_server_endpoints(tmp_path: Path) -> None:
         json.dumps({"training": {"n_train": 10}, "benchmark": {}}),
         encoding="utf-8",
     )
+    (report_dir / "paper_suite_results.json").write_text(
+        json.dumps({"seeds": [42], "closed_loop": {"n_snippets": 10}}),
+        encoding="utf-8",
+    )
     sample_case = {
         "record": ExtractedRecord(
             record_id="case-0",
@@ -441,6 +445,8 @@ def test_ui_server_endpoints(tmp_path: Path) -> None:
     st_json = json.loads(st_raw)
     assert len(st_json["cases_summary"]) == 1
     assert len(st_json["presets"]) >= 4
+    assert st_json["throughput"]["mean_ms_per_record"] > 0
+    assert st_json["paper_suite"]["closed_loop"]["n_snippets"] == 10
 
     status, case_raw = _call_handler(handler_cls, "GET", "/api/case/0")
     assert status == 200
@@ -456,6 +462,7 @@ def test_ui_server_endpoints(tmp_path: Path) -> None:
     verify_json = json.loads(verify_raw)
     assert verify_json["result"]["is_plausible"] is False
     assert verify_json["result"]["feedback_prompt"] is not None
+    assert verify_json["verify_ms"] >= 0
 
 
 def test_two_regime_calibration_and_closed_loop_and_coverage() -> None:
