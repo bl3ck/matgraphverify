@@ -1,0 +1,362 @@
+"""Full-dataset paper evaluation suite and publication figure generator."""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+os.environ.setdefault("MPLCONFIGDIR", "/tmp/mpl")
+
+import matplotlib
+import numpy as np
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+from matgraphverify.agent_loop import build_literature_snippets, run_closed_loop_benchmark
+from matgraphverify.benchmark import (
+    build_matphysbench_v1,
+    evaluate_conformal_coverage,
+    evaluate_matphysbench,
+    evaluate_modality_ablation,
+    save_benchmark_cases,
+)
+from matgraphverify.train import prepare_data_splits, train_and_calibrate
+from matgraphverify.verifier import MatGraphVerifier
+
+
+def _aggregate_seed_metrics(per_seed_ablation: list[dict[str, Any]]) -> dict[str, Any]:
+    metrics = [
+        "auroc",
+        "auprc",
+        "f1",
+        "precision",
+        "recall",
+        "false_positive_rate",
+        "false_acceptance_rate",
+        "closed_loop_recovery_rate",
+    ]
+    agg: dict[str, Any] = {}
+    for variant in ("rules_only", "gnn_only", "matgraphverify"):
+        agg[variant] = {}
+        for m in metrics:
+            vals = [float(run[variant][m]) for run in per_seed_ablation]
+            agg[variant][m] = {
+                "mean": float(np.mean(vals)),
+                "std": float(np.std(vals)),
+            }
+    return agg
+
+
+def generate_paper_figures(suite: dict[str, Any], figures_dir: Path) -> list[Path]:
+    """Render publication-quality PNG + PDF figures from observed suite metrics."""
+    figures_dir.mkdir(parents=True, exist_ok=True)
+    plt.rcParams.update(
+        {
+            "font.size": 10,
+            "axes.titlesize": 11,
+            "axes.labelsize": 10,
+            "xtick.labelsize": 9,
+            "ytick.labelsize": 9,
+            "legend.fontsize": 8.5,
+            "figure.dpi": 300,
+        }
+    )
+
+    written: list[Path] = []
+
+    # Figure 1: Ablation (AUROC/AUPRC/F1/Recall) + Corruption Mode Breakdown + Formula-Only
+    ab = suite["primary_ablation"]
+    mod = suite["modality_ablation"]
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.2))
+
+    metric_keys = ["auroc", "auprc", "f1", "recall"]
+    metric_labels = ["AUROC", "AUPRC", "F1", "Recall"]
+    variants = [
+        ("Rules Only", ab["rules_only"], "#94a3b8"),
+        ("GNN Only", ab["gnn_only"], "#60a5fa"),
+        ("MatGraphVerify (Formula)", mod["formula_only"], "#38bdf8"),
+        ("MatGraphVerify (Full)", ab["matgraphverify"], "#1d4ed8"),
+    ]
+    x = np.arange(len(metric_keys))
+    width = 0.2
+    for idx, (label, data, color) in enumerate(variants):
+        vals = [data[k] for k in metric_keys]
+        bars = ax1.bar(x + (idx - 1.5) * width, vals, width, label=label, color=color)
+        for b, v in zip(bars, vals, strict=True):
+            ax1.text(
+                b.get_x() + b.get_width() / 2,
+                v + 0.015,
+                f"{v:.2f}",
+                ha="center",
+                va="bottom",
+                fontsize=7,
+            )
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(metric_labels)
+    ax1.set_ylim(0, 1.12)
+    ax1.set_ylabel("Score")
+    ax1.set_title("(a) Overall Benchmark & Modality Ablation")
+    ax1.legend(loc="lower right", frameon=True)
+    ax1.grid(axis="y", linestyle="--", alpha=0.35)
+
+    modes = [
+        ("unit_scale_error", "Unit Scale"),
+        ("stoichiometry_error", "Stoichiometry"),
+        ("row_swap_error", "Row Swap"),
+        ("fidelity_conflation", "Fidelity Conflation"),
+    ]
+    x2 = np.arange(len(modes))
+    for idx, (label, data, color) in enumerate(variants):
+        vals = [data["per_type"][mk]["rate"] for mk, _ in modes]
+        bars = ax2.bar(x2 + (idx - 1.5) * width, vals, width, label=label, color=color)
+        for b, v in zip(bars, vals, strict=True):
+            ax2.text(
+                b.get_x() + b.get_width() / 2,
+                v + 0.015,
+                f"{v * 100:.0f}",
+                ha="center",
+                va="bottom",
+                fontsize=6.5,
+            )
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels([ml for _, ml in modes])
+    ax2.set_ylim(0, 1.15)
+    ax2.set_ylabel("Detection Recall (%)")
+    ax2.set_title("(b) Recall by Scientific Hallucination Mode")
+    ax2.grid(axis="y", linestyle="--", alpha=0.35)
+
+    fig.tight_layout()
+    for ext in ("png", "pdf"):
+        out = figures_dir / f"fig1_ablation_and_modality.{ext}"
+        fig.savefig(out, bbox_inches="tight")
+        written.append(out)
+    plt.close(fig)
+
+    # Figure 2: Split-conformal empirical coverage + Experimental gap parity
+    cov = suite["conformal_coverage"]
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.2))
+
+    nom_levels = [0.80, 0.90, 0.95]
+    ax1.plot([0.78, 0.97], [0.78, 0.97], "k--", linewidth=1.2, label="Ideal y = x")
+    series_cfg = [
+        ("band_gap", "Band Gap (DFT-PBE)", "#1d4ed8", "o"),
+        ("formation_energy_per_atom", "Formation Energy", "#059669", "s"),
+        ("bulk_modulus", "Bulk Modulus", "#d97706", "^"),
+        ("density", "Density", "#7c3aed", "D"),
+        ("band_gap:experimental", "Band Gap (Experimental)", "#dc2626", "P"),
+    ]
+    for key, label, color, marker in series_cfg:
+        pts = sorted(cov["curves"].get(key, []), key=lambda item: item["nominal"])
+        if not pts:
+            continue
+        xs = [p["nominal"] for p in pts]
+        ys = [p["empirical_coverage"] for p in pts]
+        ax1.plot(xs, ys, marker=marker, linewidth=1.8, label=label, color=color)
+
+    ax1.set_xticks(nom_levels)
+    ax1.set_xticklabels(["80%", "90%", "95%"])
+    ax1.set_xlim(0.78, 0.97)
+    ax1.set_ylim(0.75, 1.01)
+    ax1.set_xlabel("Nominal Split-Conformal Coverage (1 - α)")
+    ax1.set_ylabel("Empirical Held-Out Coverage")
+    ax1.set_title("(a) Formula-Disjoint Empirical Coverage")
+    ax1.legend(loc="lower right", frameon=True)
+    ax1.grid(linestyle="--", alpha=0.35)
+
+    scatter = cov.get("exp_scatter", [])
+    if scatter:
+        pbe_x = np.array([p["pbe_gnn_mu"] for p in scatter])
+        exp_y = np.array([p["true_exp_gap"] for p in scatter])
+        cov_ok = np.array([p["covered"] > 0.5 for p in scatter])
+        ax2.scatter(
+            pbe_x[cov_ok],
+            exp_y[cov_ok],
+            s=14,
+            alpha=0.55,
+            color="#059669",
+            label="Covered (95% conformal)",
+        )
+        ax2.scatter(
+            pbe_x[~cov_ok],
+            exp_y[~cov_ok],
+            s=22,
+            alpha=0.8,
+            color="#dc2626",
+            marker="x",
+            label="Outside interval",
+        )
+        # Plot average calibrated lower/upper envelope binned by predicted DFT-PBE gap.
+        order = np.argsort(pbe_x)
+        xs_s = pbe_x[order]
+        lo_s = np.array([p["low"] for p in scatter])[order]
+        hi_s = np.array([p["high"] for p in scatter])[order]
+        cal_s = np.array([p["cal_exp_mu"] for p in scatter])[order]
+        bins = np.linspace(0, max(float(np.max(xs_s)), 1.0), 14)
+        bx, bcal, blo, bhi = [], [], [], []
+        for b0, b1 in zip(bins[:-1], bins[1:], strict=True):
+            m = (xs_s >= b0) & (xs_s < b1)
+            if np.any(m):
+                bx.append(float(np.mean(xs_s[m])))
+                bcal.append(float(np.mean(cal_s[m])))
+                blo.append(float(np.mean(lo_s[m])))
+                bhi.append(float(np.mean(hi_s[m])))
+        if bx:
+            ax2.plot(bx, bcal, color="#1d4ed8", linewidth=2.0, label="Two-Regime Affine μ")
+            ax2.fill_between(bx, blo, bhi, color="#93c5fd", alpha=0.28, label="95% Conformal Band")
+    ax2.set_xlabel("GNN Predicted DFT-PBE Gap (eV)")
+    ax2.set_ylabel("Foundry-ML Experimental Gap (eV)")
+    ax2.set_title("(b) Cross-Fidelity Calibration (DFT-PBE → Exp)")
+    ax2.legend(loc="upper left", frameon=True)
+    ax2.grid(linestyle="--", alpha=0.35)
+
+    fig.tight_layout()
+    for ext in ("png", "pdf"):
+        out = figures_dir / f"fig2_conformal_coverage.{ext}"
+        fig.savefig(out, bbox_inches="tight")
+        written.append(out)
+    plt.close(fig)
+
+    # Figure 3: Closed-Loop Pass@1 vs Pass@2 Extraction Recovery
+    cl = suite["closed_loop"]
+    fig, ax = plt.subplots(figsize=(7.8, 4.0))
+    cl_modes = [
+        ("clean", "Clean"),
+        ("dropped_si_prefix", "SI Prefix Drop"),
+        ("fidelity_omission", "Fidelity Mismatch"),
+        ("row_swap", "Row Swap"),
+        ("stoich_ocr", "Stoich OCR"),
+    ]
+    present = [(k, lbl) for k, lbl in cl_modes if k in cl["per_mode"]]
+    x3 = np.arange(len(present))
+    w3 = 0.34
+    p1 = [cl["per_mode"][k]["pass1_acc"] for k, _ in present]
+    p2 = [cl["per_mode"][k]["pass2_acc"] for k, _ in present]
+    b1 = ax.bar(x3 - w3 / 2, p1, w3, label="Pass@1 (Unverified)", color="#94a3b8")
+    b2 = ax.bar(x3 + w3 / 2, p2, w3, label="Pass@2 (+ MatGraphVerify Loop)", color="#1d4ed8")
+    for b, v in zip(b1, p1, strict=True):
+        ax.text(
+            b.get_x() + b.get_width() / 2,
+            v + 0.015,
+            f"{v * 100:.0f}%",
+            ha="center",
+            va="bottom",
+            fontsize=8,
+        )
+    for b, v in zip(b2, p2, strict=True):
+        ax.text(
+            b.get_x() + b.get_width() / 2,
+            v + 0.015,
+            f"{v * 100:.0f}%",
+            ha="center",
+            va="bottom",
+            fontsize=8,
+        )
+    ax.set_xticks(x3)
+    ax.set_xticklabels([lbl for _, lbl in present])
+    ax.set_ylim(0, 1.15)
+    ax.set_ylabel("Extraction Exact-Match Accuracy")
+    ax.set_title(
+        f"Closed-Loop Self-Correction Uplift: "
+        f"{cl['pass_at_1_accuracy'] * 100:.1f}% → {cl['pass_at_2_accuracy'] * 100:.1f}% "
+        f"(n={cl['n_snippets']})",
+        pad=24,
+    )
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=True)
+    ax.grid(axis="y", linestyle="--", alpha=0.35)
+
+    fig.tight_layout()
+    for ext in ("png", "pdf"):
+        out = figures_dir / f"fig3_closed_loop_recovery.{ext}"
+        fig.savefig(out, bbox_inches="tight")
+        written.append(out)
+    plt.close(fig)
+
+    return written
+
+
+def run_paper_suite(
+    raw_dir: Path,
+    checkpoint_dir: Path,
+    report_dir: Path,
+    figures_dir: Path,
+    max_samples: int | None = None,
+    epochs: int = 16,
+    batch_size: int = 128,
+    max_bench_clean: int = 400,
+    seeds: tuple[int, ...] = (42,),
+) -> dict[str, Any]:
+    """Run full-scale training, ablations, coverage verification, and closed-loop eval."""
+    per_seed_runs: list[dict[str, Any]] = []
+    primary_payload: dict[str, Any] | None = None
+
+    for idx, seed in enumerate(seeds):
+        seed_ckpt = checkpoint_dir if idx == 0 else checkpoint_dir.parent / f"checkpoint_seed{seed}"
+        summary, test_samples, test_exp = train_and_calibrate(
+            raw_dir=raw_dir,
+            checkpoint_dir=seed_ckpt,
+            max_samples=max_samples,
+            epochs=epochs,
+            batch_size=batch_size,
+            seed=seed,
+        )
+        verifier = MatGraphVerifier.from_checkpoint(seed_ckpt)
+        cases = build_matphysbench_v1(
+            test_samples,
+            test_exp,
+            max_clean=max_bench_clean,
+            seed=seed,
+        )
+        ablation = evaluate_matphysbench(cases, verifier)
+        per_seed_runs.append(ablation)
+
+        if idx == 0:
+            splits = prepare_data_splits(raw_dir=raw_dir, max_samples=max_samples, seed=seed)
+            modality = evaluate_modality_ablation(cases, verifier)
+            coverage = evaluate_conformal_coverage(
+                model=verifier.model,  # type: ignore[arg-type]
+                cal_samples=splits.cal_samples,
+                test_samples=splits.test_samples,
+                cal_exp=splits.cal_exp,
+                test_exp=splits.test_exp,
+            )
+            snippets = build_literature_snippets(
+                splits.test_samples,
+                splits.test_exp,
+                n_clean=80,
+                n_noisy=160,
+                seed=seed,
+            )
+            closed_loop = run_closed_loop_benchmark(snippets, verifier)
+
+            save_benchmark_cases(cases, report_dir / "matphysbench_v1.jsonl")
+            ui_report = {
+                "training": {
+                    **asdict(summary),
+                    "checkpoint_dir": str(summary.checkpoint_dir),
+                },
+                "benchmark": ablation,
+            }
+            report_dir.mkdir(parents=True, exist_ok=True)
+            (report_dir / "matphysbench_v1_results.json").write_text(
+                json.dumps(ui_report, indent=2),
+                encoding="utf-8",
+            )
+            primary_payload = {
+                "seeds": list(seeds),
+                "primary_training": ui_report["training"],
+                "primary_ablation": ablation,
+                "modality_ablation": modality,
+                "conformal_coverage": coverage,
+                "closed_loop": closed_loop,
+            }
+
+    assert primary_payload is not None
+    primary_payload["multi_seed_summary"] = _aggregate_seed_metrics(per_seed_runs)
+    out_path = report_dir / "paper_suite_results.json"
+    out_path.write_text(json.dumps(primary_payload, indent=2), encoding="utf-8")
+    generate_paper_figures(primary_payload, figures_dir)
+    return primary_payload
