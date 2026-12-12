@@ -15,6 +15,7 @@ dependencies = [
     "pint>=0.24",
     "pydantic>=2.10",
     "pymatgen-core>=2026.1",
+    "pypdf>=5.0",
     "rdkit>=2024.3",
     "scikit-learn>=1.5",
     "torch>=2.4",
