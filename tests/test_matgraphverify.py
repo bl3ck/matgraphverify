@@ -463,6 +463,27 @@ def test_ui_server_endpoints(tmp_path: Path) -> None:
     assert verify_json["result"]["is_plausible"] is False
     assert verify_json["result"]["feedback_prompt"] is not None
     assert verify_json["verify_ms"] >= 0
+    assert len(verify_json["chemistry_summary"]["elements"]) == 2
+
+    status, sample_raw = _call_handler(handler_cls, "GET", "/api/batch-sample")
+    assert status == 200
+    assert len(json.loads(sample_raw)["records"]) == 1
+
+    status, batch_raw = _call_handler(
+        handler_cls,
+        "POST",
+        "/api/verify-batch",
+        body={
+            "records": [
+                sample_case["record"],
+                {**sample_case["record"], "value": 7800.0, "unit": "eV"},
+            ]
+        },
+    )
+    assert status == 200
+    batch_json = json.loads(batch_raw)
+    assert batch_json["total"] == 2
+    assert batch_json["flagged"] >= 1
 
 
 def test_two_regime_calibration_and_closed_loop_and_coverage() -> None:
