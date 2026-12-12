@@ -20,6 +20,8 @@ from matgraphverify.schemas import (
 # Conservative volume per atom range (Å^3/atom) covering dense ceramics to porous crystals.
 _MIN_VOL_PER_ATOM = 4.0
 _MAX_VOL_PER_ATOM = 120.0
+_FIXED_CATIONS = frozenset({"Li", "Na", "K", "Rb", "Cs", "Be", "Mg", "Ca", "Sr", "Ba", "Al"})
+_SIMPLE_ANIONS = frozenset({"O", "F", "Cl", "Br", "I"})
 
 
 @dataclass
@@ -221,17 +223,33 @@ def resolve_and_validate_chemistry(
         try:
             guesses = composition.oxi_state_guesses(max_sites=-1)
             if not guesses:
-                issues.append(
-                    ValidationIssue(
-                        stage=VerificationStage.DETERMINISTIC_CHEMISTRY,
-                        severity=IssueSeverity.WARNING,
-                        code="UNLIKELY_OXIDATION_STATES",
-                        message=(
-                            f"No common charge-balanced oxidation states found for"
-                            f" {composition.reduced_formula}; verify stoichiometry."
-                        ),
+                syms = {el.symbol for el in composition.elements}
+                is_strict_ionic = len(syms) <= 3 and syms <= (_FIXED_CATIONS | _SIMPLE_ANIONS)
+                has_both = bool(syms & _FIXED_CATIONS) and bool(syms & _SIMPLE_ANIONS)
+                if is_strict_ionic and has_both:
+                    issues.append(
+                        ValidationIssue(
+                            stage=VerificationStage.DETERMINISTIC_CHEMISTRY,
+                            severity=IssueSeverity.ERROR,
+                            code="OXIDATION_CHARGE_IMBALANCE",
+                            message=(
+                                f"Fixed-valence ionic stoichiometry {composition.reduced_formula}"
+                                " fails oxidation-state charge balance."
+                            ),
+                        )
                     )
-                )
+                else:
+                    issues.append(
+                        ValidationIssue(
+                            stage=VerificationStage.DETERMINISTIC_CHEMISTRY,
+                            severity=IssueSeverity.WARNING,
+                            code="UNLIKELY_OXIDATION_STATES",
+                            message=(
+                                f"No common charge-balanced oxidation states found for"
+                                f" {composition.reduced_formula}; verify stoichiometry."
+                            ),
+                        )
+                    )
         except Exception:
             pass
 
