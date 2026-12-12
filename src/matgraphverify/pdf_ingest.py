@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import matplotlib
-from pymatgen.core import Composition
+from pymatgen.core import Composition, DummySpecies, Element
 from pypdf import PdfReader
 
 matplotlib.use("Agg")
@@ -39,7 +39,7 @@ _UNIT_PROPERTY_MAP: dict[str, PropertyType] = {
 }
 
 _VALUE_UNIT_RE = re.compile(
-    r"(-?\d+(?:\.\d+)?)\s*(meV/atom|eV/atom|meV|eV|GPa|MPa|g/cm\^?3|g/cm³|kg/m\^?3|kg/m³)\b",
+    r"([-\u2212]?\d+(?:\.\d+)?)\s*(meV/atom|eV/atom|meV|eV|GPa|MPa|g/cm\^?3|g/cm³|kg/m\^?3|kg/m³)\b",
     re.IGNORECASE,
 )
 
@@ -82,7 +82,43 @@ _COMMON_WORD_STOP = frozenset(
         "Xe",
     }
 )
+_NON_FORMULA_ACRONYMS = frozenset(
+    {
+        "Table",
+        "Figure",
+        "Fig",
+        "DFT",
+        "PBE",
+        "GGA",
+        "MSE",
+        "MAE",
+        "RMSE",
+        "MPa",
+        "GPa",
+        "MBJ",
+        "TBmBJ",
+        "HSE",
+        "HSE06",
+        "SCAN",
+        "LLM",
+        "LLMs",
+        "HYP",
+        "DEF",
+        "XRD",
+        "POSCAR",
+        "JARVIS",
+        "AGAPI",
+        "ALIGNN",
+        "CIF",
+        "SiO",
+    }
+)
 _FORMULA_TOKEN_RE = re.compile(r"\b([A-Z][a-z]?\d*(?:[A-Z][a-z]?\d*|\([A-Za-z0-9]+\)\d*)*)\b")
+_ERROR_METRIC_RE = re.compile(
+    r"\b(?:mae|rmse|mse|ehull|e_hull|∆ehull|∆e|error|bias|deviation|bin|n\s*=\s*\d+)\b",
+    re.IGNORECASE,
+)
+_FUNC_METRIC_RE = re.compile(r"\b(?:mae|rmse|mse)\s*\([^)]{0,32}\)", re.IGNORECASE)
 
 
 def extract_pages_from_pdf(pdf_bytes: bytes) -> list[str]:
@@ -128,36 +164,54 @@ def _infer_fidelity(context: str) -> MethodFidelity:
         return MethodFidelity.DFT_SCAN
     if re.search(r"\bdft(?:-pbe)?\b|\bpbe\b|\bkohn-sham\b|\bgga\b", low):
         return MethodFidelity.DFT_PBE
-    if any(k in low for k in ("exp", "measured", "uv-vis", "optical", "ellipsometry", "300 k")):
+    if re.search(
+        r"\b(?:expt?|experimental(?:ly)?|measured|uv-vis|optical|ellipsometry|300\s*k)\b",
+        low,
+    ):
         return MethodFidelity.EXPERIMENTAL
     return MethodFidelity.UNKNOWN
 
 
-def _find_formula_in_line(text: str) -> str | None:
-    best: str | None = None
+def _is_valid_formula_token(tok: str, tail: str = "") -> tuple[bool, int]:
+    """Return (is_valid, n_elements) excluding DummySpecies, acronyms, and IDs like HYP-60."""
+    if tok in _NON_FORMULA_ACRONYMS or tail.startswith("-"):
+        return False, 0
+    has_digits = any(ch.isdigit() for ch in tok)
+    if (
+        len(tok) <= 2
+        and not has_digits
+        and tok in _COMMON_WORD_STOP
+        and tok in {"In", "As", "At", "No", "He", "Be"}
+    ):
+        return False, 0
+    try:
+        comp = Composition(tok)
+    except Exception:
+        return False, 0
+    if len(comp) == 0:
+        return False, 0
+    # pymatgen turns unknown symbols ("GPa", "MBJ") into DummySpecies with random-hash Z.
+    if any(
+        isinstance(el, DummySpecies) or not isinstance(el, Element) or el.Z < 1 or el.Z > 95
+        for el in comp.elements
+    ):
+        return False, 0
+    if len(comp) >= 2 or tok in {"Si", "Ge", "Diamond"}:
+        return True, len(comp)
+    return False, len(comp)
+
+
+def _find_formula_in_line(text: str, prefer_last: bool = False) -> str | None:
+    matches_found: list[str] = []
     for match in _FORMULA_TOKEN_RE.finditer(text):
         tok = match.group(1)
-        if tok in {"Table", "Figure", "Fig", "DFT", "PBE", "GGA", "MSE", "MAE", "SiO", "MPa"}:
-            continue
-        has_digits = any(ch.isdigit() for ch in tok)
-        if (
-            len(tok) <= 2
-            and not has_digits
-            and tok in _COMMON_WORD_STOP
-            and tok in {"In", "As", "At", "No", "He", "Be"}
-        ):
-            continue
-        try:
-            comp = Composition(tok)
-            if len(comp) == 0 or any(el.Z > 95 for el in comp.elements):
-                continue
-            if len(comp) >= 2 or tok in {"Si", "Ge", "Diamond", "C"}:
-                return tok
-            if best is None and tok in {"Si", "Ge"}:
-                best = tok
-        except Exception:
-            continue
-    return best
+        tail = text[match.end() : match.end() + 4]
+        valid, _ = _is_valid_formula_token(tok, tail=tail)
+        if valid:
+            matches_found.append(tok)
+    if not matches_found:
+        return None
+    return matches_found[-1] if prefer_last else matches_found[0]
 
 
 def _extract_candidates_heuristic(pages: list[str], max_records: int) -> list[dict[str, Any]]:
@@ -168,17 +222,37 @@ def _extract_candidates_heuristic(pages: list[str], max_records: int) -> list[di
             matches = list(_VALUE_UNIT_RE.finditer(line))
             if not matches:
                 continue
+            prev_block = " ".join(lines[max(0, line_idx - 4) : line_idx])
             prev_line = lines[line_idx - 1] if line_idx > 0 else ""
-            formula = _find_formula_in_line(line) or _find_formula_in_line(prev_line)
-            if not formula:
-                continue
             for m in matches:
-                val = float(m.group(1))
+                clause_bound = max(
+                    0,
+                    m.start() - 40,
+                    line.rfind(")", 0, m.start()) + 1,
+                    line.rfind(";", 0, m.start()) + 1,
+                )
+                prefix = f"{prev_line[-40:]} " if m.start() < 25 else ""
+                local_window = f"{prefix}{line[clause_bound : m.end() + 12]}"
+                raw_span_prefix = line[max(0, m.start() - 45) : m.start()]
+                if _ERROR_METRIC_RE.search(local_window) or _FUNC_METRIC_RE.search(raw_span_prefix):
+                    continue
+                formula = _find_formula_in_line(line[: m.start()], prefer_last=True)
+                if not formula:
+                    formula = _find_formula_in_line(line[m.end() :])
+                if not formula:
+                    for back in range(line_idx - 1, max(-1, line_idx - 5), -1):
+                        formula = _find_formula_in_line(lines[back], prefer_last=True)
+                        if formula:
+                            break
+                if not formula:
+                    continue
+                val = float(m.group(1).replace("\u2212", "-"))
                 unit = _normalize_unit_str(m.group(2))
-                prop = _infer_property_type(unit, line)
+                context_window = f"{prev_line} {line}"
+                prop = _infer_property_type(unit, context_window)
                 fid = _infer_fidelity(line)
                 if fid == MethodFidelity.UNKNOWN:
-                    fid = _infer_fidelity(prev_line)
+                    fid = _infer_fidelity(prev_block)
                 rec = ExtractedRecord(
                     record_id=f"pdf-p{page_idx}-{len(candidates) + 1}",
                     material_name=formula,

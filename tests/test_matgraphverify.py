@@ -625,3 +625,29 @@ def test_two_regime_calibration_and_closed_loop_and_coverage() -> None:
         alphas=(0.10, 0.05),
     )
     assert len(op_pts) == 2
+
+
+def test_pdf_heuristic_skips_acronyms_dummy_species_and_parses_unicode_minus() -> None:
+    from matgraphverify.pdf_ingest import _extract_candidates_heuristic
+
+    pages = [
+        "\n".join(
+            [
+                "Evaluation C reports MAE = 1.86 eV on HYP-60 and MBJ (MAE = 0.48 eV).",
+                "bulk modulus reduced (MAE 7.88 -> 5.73 GPa, R2: 0.994).",
+                "1. GaN structure (JVASP-30, wurtzite P63mc)",
+                "formation energy \u22120.571 eV/atom.",
+                "2. Query Al2O3 polymorphs returns R-3c corundum",
+                "(\u2206Ehull = 0 eV) with bulk modulus (241 GPa) and bandgap (7.57 eV MBJ).",
+                'wrong-property values ("Si has bandgap of 5 eV") fail.',
+            ]
+        )
+    ]
+    extracted = _extract_candidates_heuristic(pages, max_records=20)
+    summary = [(it["record"]["formula"], it["record"]["value"]) for it in extracted]
+    assert summary == [
+        ("GaN", pytest.approx(-0.571)),
+        ("Al2O3", pytest.approx(241.0)),
+        ("Al2O3", pytest.approx(7.57)),
+        ("Si", pytest.approx(5.0)),
+    ]
