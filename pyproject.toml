@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "matgraphverify"
+version = "0.1.0"
+description = "Neuro-symbolic and calibrated GNN verification for scientific materials property extraction"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Eugen-Bleck Mbunwo" }]
+dependencies = [
+    "numpy>=1.26",
+    "pint>=0.24",
+    "pydantic>=2.10",
+    "pymatgen-core>=2026.1",
+    "rdkit>=2024.3",
+    "scikit-learn>=1.5",
+    "torch>=2.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+]
+data = [
+    "jarvis-tools>=2024.10",
+    "datasets>=3.0",
+]
+
+[project.scripts]
+matgraphverify = "matgraphverify.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+matgraphverify = ["static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
