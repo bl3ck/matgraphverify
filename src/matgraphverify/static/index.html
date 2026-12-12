@@ -1,0 +1,1388 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MatGraphVerify &amp; MatPhysBench v1</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dfe4ec;
+      --text: #0f172a;
+      --muted: #526075;
+      --navy: #0f2544;
+      --accent: #1d4ed8;
+      --accent-soft: #e0ebff;
+      --pass: #047857;
+      --pass-bg: #ecfdf5;
+      --pass-border: #a7f3d0;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: linear-gradient(125deg, #0b1b33 0%, #17345e 65%, #1e4273 100%);
+      color: #fff;
+      padding: 18px 28px;
+      border-bottom: 1px solid #1e3a63;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: #bfd3ee;
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e6effc;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .pill.live::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
+    }
+
+    nav.tabs {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+    }
+
+    nav.tabs button {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 12px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    nav.tabs button:hover { color: var(--text); }
+    nav.tabs button.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    main {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 22px 24px 48px;
+    }
+
+    .panel-view { display: none; }
+    .panel-view.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-subtitle {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: -6px 0 14px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .preset-btn:hover { border-color: #93c5fd; background: #f0f6ff; }
+    .preset-btn.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #1e3a8a;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot.pass { background: var(--pass); }
+    .dot.error { background: var(--err); }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-field.full { grid-column: 1 / -1; }
+
+    .form-field label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .form-field input,
+    .form-field select,
+    .form-field textarea {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .form-field textarea {
+      font-family: var(--mono);
+      font-size: 12px;
+      resize: vertical;
+      min-height: 56px;
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 9px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: #1e40af; }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: #eef2f7; }
+
+    .verdict-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .verdict-banner.pass {
+      background: var(--pass-bg);
+      border-color: var(--pass-border);
+      color: #064e3b;
+    }
+
+    .verdict-banner.fail {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: #7f1d1d;
+    }
+
+    .verdict-title {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge.pass { background: var(--pass); color: #fff; }
+    .badge.error { background: var(--err); color: #fff; }
+    .badge.warn { background: var(--warn); color: #fff; }
+    .badge.neutral { background: #e2e8f0; color: #334155; }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .metrics-row { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .metric-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .metric-box .k {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .metric-box .v {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 3px;
+      color: var(--navy);
+    }
+
+    .gauge-wrap {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+
+    .gauge-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .stages-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stage-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--surface);
+      min-width: 0;
+    }
+
+    .stage-card.pass { border-left: 4px solid var(--pass); }
+    .stage-card.error { border-left: 4px solid var(--err); background: #fffafa; }
+    .stage-card.warn { border-left: 4px solid var(--warn); background: #fffdf5; }
+
+    .stage-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .stage-body {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .issue-item {
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+
+    .issue-code {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 10.5px;
+      overflow-wrap: anywhere;
+    }
+
+    .feedback-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+
+    .feedback-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .kpi-card .label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .kpi-card .val {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 4px 0 2px;
+      font-family: var(--mono);
+    }
+
+    .kpi-card .sub {
+      font-size: 11.5px;
+      color: var(--pass);
+      font-weight: 600;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 960px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      background: var(--surface-alt);
+      font-weight: 700;
+    }
+
+    tr:hover td { background: #f8fbff; }
+
+    .mono { font-family: var(--mono); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .toolbar input,
+    .toolbar select {
+      font-size: 13px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    .case-banner {
+      display: none;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      border-radius: 7px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      font-size: 12px;
+      color: #1e3a8a;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .case-banner.visible { display: flex; }
+
+    .arch-flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 820px) {
+      .arch-flow { grid-template-columns: 1fr; }
+    }
+
+    .arch-step {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .arch-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .arch-step h3 {
+      margin: 0 0 4px;
+      font-size: 13.5px;
+      color: var(--navy);
+    }
+
+    .arch-step p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>MatGraphVerify &amp; MatPhysBench v1</h1>
+      <p>Neuro-Symbolic &amp; Conformal Crystal GNN Verifier for Materials Literature Extraction</p>
+    </div>
+    <div class="status-strip">
+      <span class="pill live" id="ckpt-pill">Loading model...</span>
+      <span class="pill" id="bench-pill">MatPhysBench v1</span>
+      <span class="pill">NIST JARVIS-DFT + Foundry-ML</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="active" data-tab="verifier">1. Live Verifier Workbench</button>
+    <button data-tab="benchmark">2. MatPhysBench v1 Explorer</button>
+    <button data-tab="calibration">3. Conformal Calibration &amp; Architecture</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: LIVE VERIFIER -->
+    <section id="tab-verifier" class="panel-view active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Extraction Input &amp; Adversarial Presets</h2>
+          <p class="card-subtitle">
+            Pick an example failure mode or edit any field to run real-time physical/chemical checks + Crystal GNN inference.
+          </p>
+
+          <div class="presets" id="preset-container"></div>
+
+          <div class="case-banner" id="loaded-case-banner">
+            <span id="loaded-case-text"></span>
+            <button type="button" class="btn-secondary" id="clear-case-btn">Detach Crystal</button>
+          </div>
+
+          <form id="verify-form">
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="f-material">Material Name</label>
+                <input id="f-material" type="text" required value="Silicon" />
+              </div>
+              <div class="form-field">
+                <label for="f-formula">Formula</label>
+                <input id="f-formula" type="text" value="Si" />
+              </div>
+              <div class="form-field">
+                <label for="f-property">Property Type</label>
+                <select id="f-property">
+                  <option value="band_gap">band_gap (eV)</option>
+                  <option value="formation_energy_per_atom">formation_energy_per_atom (eV/atom)</option>
+                  <option value="bulk_modulus">bulk_modulus (GPa)</option>
+                  <option value="density">density (g/cm^3)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="f-fidelity">Method Fidelity</label>
+                <select id="f-fidelity">
+                  <option value="experimental">experimental</option>
+                  <option value="dft_pbe">dft_pbe</option>
+                  <option value="dft_hse06">dft_hse06</option>
+                  <option value="dft_scan">dft_scan</option>
+                  <option value="unknown">unknown</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="f-value">Extracted Value</label>
+                <input id="f-value" type="number" step="any" required value="1120" />
+              </div>
+              <div class="form-field">
+                <label for="f-unit">Unit (pint)</label>
+                <input id="f-unit" type="text" required value="meV" />
+              </div>
+              <div class="form-field full">
+                <label for="f-smiles">SMILES (optional molecular / RDKit check)</label>
+                <input id="f-smiles" type="text" placeholder="e.g. c1ccccc1" />
+              </div>
+              <div class="form-field full">
+                <label for="f-span">Literature Source Span</label>
+                <textarea id="f-span" placeholder="Excerpt or table row from paper..."></textarea>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">Run MatGraphVerify</button>
+              <button type="button" class="btn-secondary" id="scale-1000-btn">Test x1000 Unit Bug</button>
+              <button type="button" class="btn-secondary" id="div-1000-btn">Fix /1000</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>
+            Verification Telemetry &amp; Closed-Loop Feedback
+            <span class="mono" id="latency-badge" style="font-size:11.5px; color:var(--muted);"></span>
+          </h2>
+
+          <div id="verdict-banner" class="verdict-banner pass">
+            <div class="verdict-title">
+              <span id="verdict-badge" class="badge pass">PLAUSIBLE</span>
+              <span id="verdict-headline">Ready</span>
+            </div>
+            <div class="mono" style="font-size:12.5px;">
+              Anomaly Score: <strong id="verdict-score">0.00</strong>
+            </div>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric-box">
+              <div class="k">Canonical Value</div>
+              <div class="v" id="m-canonical">-</div>
+            </div>
+            <div class="metric-box">
+              <div class="k">Calibrated GNN <span style="text-transform:none;">(μ ± σ)</span></div>
+              <div class="v" id="m-gnn">-</div>
+            </div>
+            <div class="metric-box">
+              <div class="k">Conformal Interval</div>
+              <div class="v" id="m-interval">-</div>
+            </div>
+            <div class="metric-box">
+              <div class="k">Normalized Structure</div>
+              <div class="v" id="m-chem">-</div>
+            </div>
+          </div>
+
+          <div class="gauge-wrap">
+            <div class="gauge-header">
+              <span>Conformal Plausibility Window (95% Split-Conformal Coverage)</span>
+              <span class="mono" id="gauge-caption"></span>
+            </div>
+            <svg id="interval-svg" viewBox="0 0 640 82" width="100%" height="82"></svg>
+          </div>
+
+          <div class="stages-grid" id="stages-container"></div>
+
+          <div id="feedback-section" style="display:none;">
+            <h2 style="margin:6px 0 8px; font-size:13.5px;">
+              Closed-Loop Self-Correction Prompt (for Downstream LLM / Agent)
+            </h2>
+            <div class="feedback-box" id="feedback-text"></div>
+            <div class="feedback-actions" id="feedback-quickfixes"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MATPHYSBENCH EXPLORER -->
+    <section id="tab-benchmark" class="panel-view">
+      <div class="kpi-grid" id="bench-kpis"></div>
+
+      <div class="charts-grid">
+        <div class="card">
+          <h2>Ablation Study: Rules Only vs GNN Only vs MatGraphVerify</h2>
+          <p class="card-subtitle">Held-out MatPhysBench v1 evaluation (540 records: 300 clean + 240 corrupted).</p>
+          <div id="ablation-chart"></div>
+        </div>
+        <div class="card">
+          <h2>Recall by Adversarial Hallucination Mode (60 Cases Each)</h2>
+          <p class="card-subtitle">Shows why deterministic checks and Crystal GNNs are strictly complementary.</p>
+          <div id="corruption-table-wrap"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Interactive Benchmark Case Inspector (540 Held-Out Crystal &amp; Experimental Cases)</h2>
+        <div class="toolbar">
+          <input id="case-search" type="search" placeholder="Search formula, material, or DOI..." style="min-width:240px;" />
+          <select id="case-filter-type">
+            <option value="all">All corruption types (540)</option>
+            <option value="clean">clean</option>
+            <option value="unit_scale_error">unit_scale_error</option>
+            <option value="stoichiometry_error">stoichiometry_error</option>
+            <option value="row_swap_error">row_swap_error</option>
+            <option value="fidelity_conflation">fidelity_conflation</option>
+          </select>
+          <select id="case-filter-prop">
+            <option value="all">All properties</option>
+            <option value="band_gap">band_gap</option>
+            <option value="formation_energy_per_atom">formation_energy_per_atom</option>
+            <option value="bulk_modulus">bulk_modulus</option>
+            <option value="density">density</option>
+          </select>
+          <span class="mono" id="case-count-label" style="font-size:12px; color:var(--muted);"></span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Material / Formula</th>
+                <th>Property</th>
+                <th>Extracted Value</th>
+                <th>Ground Truth</th>
+                <th>Fidelity</th>
+                <th>Mode</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="cases-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CALIBRATION & ARCHITECTURE -->
+    <section id="tab-calibration" class="panel-view">
+      <div class="card" style="margin-bottom:18px;">
+        <h2>4-Stage Neuro-Symbolic Verification Architecture</h2>
+        <div class="arch-flow">
+          <div class="arch-step">
+            <div class="arch-num">STAGE 01 · PINT</div>
+            <h3>Unit &amp; Dimension Normalization</h3>
+            <p>Verifies physical dimensionality (e.g. energy vs pressure), converts SI/prefix variants (meV, kg/m^3), and enforces hard physical bounds.</p>
+          </div>
+          <div class="arch-step">
+            <div class="arch-num">STAGE 02 · PYMATGEN + RDKIT</div>
+            <h3>Stoichiometry &amp; Structure</h3>
+            <p>Rejects DummySpecies/invalid symbols, checks oxidation-state charge balance, verifies crystal density, and sanitizes organic SMILES.</p>
+          </div>
+          <div class="arch-step">
+            <div class="arch-num">STAGE 03 · CGCNN + CONFORMAL</div>
+            <h3>Fidelity-Calibrated GNN</h3>
+            <p>Multi-task Gaussian crystal GNN produces (μ, σ) calibrated per property &amp; fidelity (including affine PBE → experimental gap shift).</p>
+          </div>
+          <div class="arch-step">
+            <div class="arch-num">STAGE 04 · FEEDBACK</div>
+            <h3>Closed-Loop Diagnostics</h3>
+            <p>Converts anomalies into actionable physical hypotheses (1000x unit error, DFT-PBE conflation, row swap) for automated re-extraction.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card">
+          <h2>Training Split &amp; Held-Out Calibration MAE</h2>
+          <p class="card-subtitle">Trained on NIST JARVIS-DFT crystals with disjoint reduced-formula splits.</p>
+          <div id="mae-table-wrap"></div>
+        </div>
+        <div class="card">
+          <h2>Fidelity-Conditioned Split-Conformal Groups (α = 0.05)</h2>
+          <p class="card-subtitle">Calibrated quantiles &amp; cross-fidelity affine parameters loaded from checkpoint.</p>
+          <div id="cal-table-wrap"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      apiData: null,
+      activePresetId: null,
+      attachedCaseIdx: null,
+      lastResult: null,
+      lastRecord: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function fmt(num, digits = 3) {
+      if (num === null || num === undefined || Number.isNaN(Number(num))) return "-";
+      return Number(num).toFixed(digits);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Tab switching
+    document.querySelectorAll("nav.tabs button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel-view").forEach((v) => v.classList.remove("active"));
+        btn.classList.add("active");
+        $("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function switchToTab(tabName) {
+      const btn = document.querySelector(`nav.tabs button[data-tab="${tabName}"]`);
+      if (btn) btn.click();
+    }
+
+    function populateForm(record, caseLabel = null, caseIdx = null) {
+      $("f-material").value = record.material_name || "";
+      $("f-formula").value = record.formula || "";
+      $("f-property").value = record.property_type || "band_gap";
+      $("f-fidelity").value = record.method_fidelity || "unknown";
+      $("f-value").value = record.value ?? 0;
+      $("f-unit").value = record.unit || "eV";
+      $("f-smiles").value = record.smiles || "";
+      $("f-span").value = record.source_span || "";
+      state.attachedCaseIdx = caseIdx;
+      const banner = $("loaded-case-banner");
+      if (caseIdx !== null && caseLabel) {
+        $("loaded-case-text").textContent = caseLabel;
+        banner.classList.add("visible");
+      } else {
+        banner.classList.remove("visible");
+      }
+    }
+
+    function readFormPayload() {
+      const overrides = {
+        material_name: $("f-material").value.trim(),
+        formula: $("f-formula").value.trim() || null,
+        smiles: $("f-smiles").value.trim() || null,
+        property_type: $("f-property").value,
+        method_fidelity: $("f-fidelity").value,
+        value: parseFloat($("f-value").value),
+        unit: $("f-unit").value.trim(),
+        source_span: $("f-span").value.trim() || null,
+      };
+      if (state.attachedCaseIdx !== null) {
+        return { case_idx: state.attachedCaseIdx, overrides };
+      }
+      return overrides;
+    }
+
+    async function runVerify() {
+      const t0 = performance.now();
+      const payload = readFormPayload();
+      const resp = await fetch("/api/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const elapsed = Math.round(performance.now() - t0);
+      $("latency-badge").textContent = `${elapsed} ms`;
+      const data = await resp.json();
+      if (!resp.ok) {
+        alert("Verification input error: " + (data.error || resp.statusText));
+        return;
+      }
+      state.lastResult = data.result;
+      state.lastRecord = data.record;
+      renderResult(data.result, data.record);
+    }
+
+    function renderIntervalSvg(res) {
+      const svg = $("interval-svg");
+      const caption = $("gauge-caption");
+      const iv = res.expected_interval;
+      const mu = res.gnn_prediction;
+      const val = res.canonical_value;
+
+      if (!iv || val === null || val === undefined || mu === null) {
+        caption.textContent = "No calibrated GNN interval available (failed pre-GNN check or missing model).";
+        svg.innerHTML = `<text x="320" y="45" text-anchor="middle" fill="#64748b" font-size="12" font-family="ui-monospace, monospace">Stage skipped or deterministic error triggered before GNN scoring</text>`;
+        return;
+      }
+
+      const [low, high] = iv;
+      const spanMin = Math.min(low, val, mu);
+      const spanMax = Math.max(high, val, mu);
+      const pad = Math.max((spanMax - spanMin) * 0.18, 0.5);
+      const dMin = spanMin - pad;
+      const dMax = spanMax + pad;
+      const mapX = (x) => 36 + ((x - dMin) / (dMax - dMin || 1)) * 568;
+
+      const xLow = mapX(low);
+      const xHigh = mapX(high);
+      const xMu = mapX(mu);
+      const xVal = mapX(val);
+      const inside = val >= low && val <= high;
+      const dotColor = inside ? "#047857" : "#b91c1c";
+      const tightInterval = (xHigh - xLow) < 58;
+      const lowX = tightInterval ? xLow - 4 : xLow;
+      const highX = tightInterval ? xHigh + 4 : xHigh;
+      const lowAnchor = tightInterval ? "end" : "middle";
+      const highAnchor = tightInterval ? "start" : "middle";
+      const valTopCollide = Math.abs(xVal - xMu) < 82;
+      const valLabelY = valTopCollide ? 74 : 16;
+      const clampedValX = Math.min(Math.max(xVal, 62), 578);
+
+      caption.textContent = `[${fmt(low, 2)}, ${fmt(high, 2)}] ${res.canonical_unit} · extracted=${fmt(val, 3)}`;
+
+      svg.innerHTML = `
+        <line x1="36" y1="42" x2="604" y2="42" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round" />
+        <rect x="${xLow}" y="30" width="${Math.max(xHigh - xLow, 4)}" height="24" rx="5" fill="#bbf7d0" stroke="#059669" stroke-width="1.5" />
+        <line x1="${xMu}" y1="24" x2="${xMu}" y2="60" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="3,2" />
+        <circle cx="${xVal}" cy="42" r="7.5" fill="${dotColor}" stroke="#fff" stroke-width="2" />
+        <text x="${lowX}" y="73" text-anchor="${lowAnchor}" fill="#065f46" font-size="10.5" font-family="ui-monospace, monospace">${fmt(low, 2)}</text>
+        <text x="${highX}" y="73" text-anchor="${highAnchor}" fill="#065f46" font-size="10.5" font-family="ui-monospace, monospace">${fmt(high, 2)}</text>
+        <text x="${xMu}" y="16" text-anchor="middle" fill="#1d4ed8" font-size="10.5" font-weight="700" font-family="ui-monospace, monospace">μ=${fmt(mu, 2)}</text>
+        <text x="${clampedValX}" y="${valLabelY}" text-anchor="middle" fill="${dotColor}" font-size="10.5" font-weight="700" font-family="ui-monospace, monospace">val=${fmt(val, 2)}</text>
+      `;
+    }
+
+    function renderResult(res, rec) {
+      const banner = $("verdict-banner");
+      const badge = $("verdict-badge");
+      banner.className = "verdict-banner " + (res.is_plausible ? "pass" : "fail");
+      badge.className = "badge " + (res.is_plausible ? "pass" : "error");
+      badge.textContent = res.is_plausible ? "PLAUSIBLE" : "FLAGGED HALLUCINATION";
+      $("verdict-headline").textContent = `${rec.material_name} · ${rec.property_type} (${rec.method_fidelity})`;
+      $("verdict-score").textContent = fmt(res.anomaly_score, 3);
+
+      $("m-canonical").textContent =
+        res.canonical_value !== null ? `${fmt(res.canonical_value, 3)} ${res.canonical_unit}` : `N/A (${res.canonical_unit})`;
+      $("m-gnn").textContent =
+        res.gnn_prediction !== null ? `${fmt(res.gnn_prediction, 3)} ± ${fmt(res.gnn_uncertainty, 2)}` : "Skipped";
+      $("m-interval").textContent = res.expected_interval
+        ? `[${fmt(res.expected_interval[0], 2)}, ${fmt(res.expected_interval[1], 2)}]`
+        : "N/A";
+      $("m-chem").textContent = res.canonical_formula || res.canonical_smiles || "Unresolved";
+
+      renderIntervalSvg(res);
+
+      const stageDefs = [
+        { key: "unit_normalization", label: "1. Unit & Bounds (Pint)" },
+        { key: "deterministic_chemistry", label: "2. Chemistry (Pymatgen/RDKit)" },
+        { key: "gnn_plausibility", label: "3. Calibrated GNN (PyTorch)" },
+      ];
+
+      const stagesHtml = stageDefs
+        .map((st) => {
+          const issues = (res.issues || []).filter((i) => i.stage === st.key);
+          const hasErr = issues.some((i) => i.severity === "error");
+          const hasWarn = issues.some((i) => i.severity === "warning");
+          const cls = hasErr ? "error" : hasWarn ? "warn" : "pass";
+          const stBadge = hasErr
+            ? `<span class="badge error">ERROR</span>`
+            : hasWarn
+            ? `<span class="badge warn">WARN</span>`
+            : `<span class="badge pass">PASS</span>`;
+
+          let bodyHtml = "";
+          if (issues.length === 0) {
+            bodyHtml =
+              st.key === "gnn_plausibility" && res.gnn_prediction === null
+                ? `<div class="stage-body">Skipped due to upstream deterministic error or uncalibrated model.</div>`
+                : `<div class="stage-body">All invariants and calibrated bounds satisfied.</div>`;
+          } else {
+            bodyHtml = issues
+              .map(
+                (iss) => `
+                  <div class="issue-item">
+                    <div class="issue-code">${escapeHtml(iss.code)}</div>
+                    <div>${escapeHtml(iss.message)}</div>
+                  </div>
+                `
+              )
+              .join("");
+          }
+
+          return `
+            <div class="stage-card ${cls}">
+              <div class="stage-head"><span>${st.label}</span>${stBadge}</div>
+              ${bodyHtml}
+            </div>
+          `;
+        })
+        .join("");
+
+      $("stages-container").innerHTML = stagesHtml;
+
+      const fbSec = $("feedback-section");
+      if (res.feedback_prompt) {
+        fbSec.style.display = "block";
+        $("feedback-text").textContent = res.feedback_prompt;
+        const quickHtml = [];
+        if (res.feedback_prompt.includes("1000x unit-prefix error") && res.expected_interval) {
+          const v = parseFloat($("f-value").value);
+          if (v / 1000 >= res.expected_interval[0] && v / 1000 <= res.expected_interval[1]) {
+            quickHtml.push(
+              `<button type="button" class="btn-secondary" onclick="applyQuickScale(0.001)">Apply Suggested Fix: ÷ 1000 (${fmt(v / 1000, 4)})</button>`
+            );
+          } else {
+            quickHtml.push(
+              `<button type="button" class="btn-secondary" onclick="applyQuickScale(1000)">Apply Suggested Fix: × 1000 (${fmt(v * 1000, 3)})</button>`
+            );
+          }
+        }
+        if (res.feedback_prompt.includes("DFT-PBE band gap")) {
+          quickHtml.push(
+            `<button type="button" class="btn-secondary" onclick="applyQuickFidelity('dft_pbe')">Apply Suggested Fix: Switch fidelity → dft_pbe</button>`
+          );
+        }
+        $("feedback-quickfixes").innerHTML = quickHtml.join("");
+      } else {
+        fbSec.style.display = "none";
+      }
+    }
+
+    window.applyQuickScale = function (factor) {
+      const cur = parseFloat($("f-value").value);
+      if (!Number.isNaN(cur)) {
+        $("f-value").value = String(Number((cur * factor).toPrecision(6)));
+        runVerify();
+      }
+    };
+
+    window.applyQuickFidelity = function (fid) {
+      $("f-fidelity").value = fid;
+      runVerify();
+    };
+
+    function renderPresets(presets) {
+      const container = $("preset-container");
+      container.innerHTML = presets
+        .map(
+          (p) => `
+            <button type="button" class="preset-btn" data-pid="${escapeHtml(p.id)}" title="${escapeHtml(p.description)}">
+              <span class="dot ${p.badge}"></span>${escapeHtml(p.label)}
+            </button>
+          `
+        )
+        .join("");
+
+      container.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = presets.find((item) => item.id === btn.dataset.pid);
+          if (!p) return;
+          container.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          populateForm(p.record);
+          runVerify();
+        });
+      });
+    }
+
+    function renderBenchmark(results) {
+      const bench = results.benchmark || {};
+      const mgv = bench.matgraphverify || {};
+      const rules = bench.rules_only || {};
+
+      const kpis = [
+        { label: "MatGraphVerify AUROC", val: fmt(mgv.auroc, 4), sub: `vs rules ${fmt(rules.auroc, 4)}` },
+        { label: "AUPRC", val: fmt(mgv.auprc, 4), sub: `vs rules ${fmt(rules.auprc, 4)}` },
+        { label: "F1 Score", val: fmt(mgv.f1, 4), sub: `Precision ${fmt((mgv.precision || 0) * 100, 1)}%` },
+        { label: "Overall Recall", val: `${fmt((mgv.recall || 0) * 100, 1)}%`, sub: `FAR reduced to ${fmt((mgv.false_acceptance_rate || 0) * 100, 1)}%` },
+        { label: "Closed-Loop Recovery", val: `${fmt((mgv.closed_loop_recovery_rate || 0) * 100, 1)}%`, sub: `${mgv.n_cases || 0} held-out cases` },
+      ];
+      $("bench-kpis").innerHTML = kpis
+        .map(
+          (k) => `
+            <div class="kpi-card">
+              <div class="label">${k.label}</div>
+              <div class="val">${k.val}</div>
+              <div class="sub">${k.sub}</div>
+            </div>
+          `
+        )
+        .join("");
+
+      // Grouped SVG chart for AUROC, AUPRC, F1, Recall, Recovery
+      const metrics = [
+        { key: "auroc", label: "AUROC" },
+        { key: "auprc", label: "AUPRC" },
+        { key: "f1", label: "F1" },
+        { key: "recall", label: "Recall" },
+        { key: "closed_loop_recovery_rate", label: "Recovery" },
+      ];
+      const variants = [
+        { key: "rules_only", label: "rules_only", color: "#94a3b8" },
+        { key: "gnn_only", label: "gnn_only", color: "#60a5fa" },
+        { key: "matgraphverify", label: "matgraphverify", color: "#1d4ed8" },
+      ];
+
+      let barsSvg = "";
+      const groupWidth = 104;
+      const barW = 24;
+      const baseLine = 195;
+      const maxH = 165;
+
+      metrics.forEach((m, gi) => {
+        const gx = 48 + gi * groupWidth;
+        variants.forEach((v, vi) => {
+          const val = (bench[v.key] && bench[v.key][m.key]) || 0;
+          const h = val * maxH;
+          const bx = gx + vi * (barW + 4);
+          const by = baseLine - h;
+          barsSvg += `<rect x="${bx}" y="${by}" width="${barW}" height="${h}" rx="3" fill="${v.color}" />`;
+          barsSvg += `<text x="${bx + barW / 2}" y="${by - 4}" text-anchor="middle" font-size="9.5" fill="#334155" font-family="ui-monospace, monospace">${val.toFixed(2)}</text>`;
+        });
+        barsSvg += `<text x="${gx + 40}" y="214" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">${m.label}</text>`;
+      });
+
+      $("ablation-chart").innerHTML = `
+        <svg viewBox="0 0 580 236" width="100%">
+          <line x1="34" y1="30" x2="565" y2="30" stroke="#e2e8f0" stroke-dasharray="3,3" />
+          <line x1="34" y1="${baseLine - maxH * 0.5}" x2="565" y2="${baseLine - maxH * 0.5}" stroke="#e2e8f0" stroke-dasharray="3,3" />
+          <line x1="34" y1="${baseLine}" x2="565" y2="${baseLine}" stroke="#94a3b8" />
+          <text x="28" y="34" text-anchor="end" font-size="10" fill="#64748b">1.0</text>
+          <text x="28" y="${baseLine - maxH * 0.5 + 3}" text-anchor="end" font-size="10" fill="#64748b">0.5</text>
+          <text x="28" y="${baseLine + 3}" text-anchor="end" font-size="10" fill="#64748b">0.0</text>
+          ${barsSvg}
+        </svg>
+        <div style="display:flex; gap:16px; justify-content:center; font-size:12px; color:#334155;">
+          <span><span class="dot" style="background:#94a3b8; width:10px; height:10px;"></span> rules_only</span>
+          <span><span class="dot" style="background:#60a5fa; width:10px; height:10px;"></span> gnn_only</span>
+          <span><span class="dot" style="background:#1d4ed8; width:10px; height:10px;"></span> <strong>matgraphverify</strong></span>
+        </div>
+      `;
+
+      const modes = [
+        { key: "unit_scale_error", label: "Unit Scale (1000x / dim)" },
+        { key: "stoichiometry_error", label: "Stoichiometry / Valence" },
+        { key: "row_swap_error", label: "Table Row / Polymorph Swap" },
+        { key: "fidelity_conflation", label: "Fidelity Conflation (PBE vs Exp)" },
+        { key: "clean", label: "Clean False-Positive Rate" },
+      ];
+
+      const rowsHtml = modes
+        .map((md) => {
+          const r1 = (bench.rules_only?.per_type?.[md.key]?.rate || 0) * 100;
+          const r2 = (bench.gnn_only?.per_type?.[md.key]?.rate || 0) * 100;
+          const r3 = (bench.matgraphverify?.per_type?.[md.key]?.rate || 0) * 100;
+          return `
+            <tr>
+              <td><strong>${md.label}</strong></td>
+              <td class="mono">${r1.toFixed(1)}%</td>
+              <td class="mono">${r2.toFixed(1)}%</td>
+              <td class="mono" style="font-weight:700; color:${md.key === "clean" ? "var(--muted)" : "var(--pass)"};">${r3.toFixed(1)}%</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      $("corruption-table-wrap").innerHTML = `
+        <table>
+          <thead>
+            <tr><th>Failure Mode</th><th>Rules Only</th><th>GNN Only</th><th>MatGraphVerify</th></tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    }
+
+    function renderCasesTable() {
+      const q = $("case-search").value.trim().toLowerCase();
+      const typeFilter = $("case-filter-type").value;
+      const propFilter = $("case-filter-prop").value;
+      const all = state.apiData?.cases_summary || [];
+
+      const filtered = all.filter((c) => {
+        if (typeFilter !== "all" && c.corruption_type !== typeFilter) return false;
+        if (propFilter !== "all" && c.property_type !== propFilter) return false;
+        if (q) {
+          const hay = `${c.record_id} ${c.material_name} ${c.formula} ${c.source_doi || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      $("case-count-label").textContent = `Showing ${Math.min(filtered.length, 60)} of ${filtered.length} matching cases (${all.length} total)`;
+
+      const slice = filtered.slice(0, 60);
+      $("cases-tbody").innerHTML = slice
+        .map(
+          (c) => `
+            <tr>
+              <td class="mono" style="font-size:11.5px;">${escapeHtml(c.record_id)}</td>
+              <td>
+                <strong>${escapeHtml(c.material_name)}</strong>
+                <div class="mono" style="font-size:11px; color:var(--muted);">
+                  ${escapeHtml(c.formula || "-")} ${c.has_structure ? "· 3D crystal" : ""}
+                </div>
+              </td>
+              <td class="mono">${escapeHtml(c.property_type)}</td>
+              <td class="mono">${fmt(c.value, 3)} ${escapeHtml(c.unit)}</td>
+              <td class="mono">${fmt(c.ground_truth_value, 3)} ${escapeHtml(c.ground_truth_unit)}</td>
+              <td class="mono">${escapeHtml(c.method_fidelity)}</td>
+              <td>
+                <span class="badge ${c.is_corrupted ? "error" : "pass"}">${escapeHtml(c.corruption_type)}</span>
+              </td>
+              <td>
+                <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:11.5px;" onclick="loadBenchmarkCase(${c.idx})">
+                  Inspect &amp; Verify
+                </button>
+              </td>
+            </tr>
+          `
+        )
+        .join("");
+    }
+
+    window.loadBenchmarkCase = async function (idx) {
+      const resp = await fetch(`/api/case/${idx}`);
+      if (!resp.ok) return;
+      const fullCase = await resp.json();
+      const rec = fullCase.record;
+      document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("selected"));
+      populateForm(
+        rec,
+        `Loaded benchmark case #${idx} (${fullCase.corruption_type}, truth=${fmt(fullCase.ground_truth_value, 3)} ${fullCase.ground_truth_unit}) with crystal structure intact`,
+        idx
+      );
+      switchToTab("verifier");
+      await runVerify();
+    };
+
+    function renderCalibration(results, calibrator) {
+      const training = results.training || {};
+      const maes = training.cal_mae || {};
+      const units = {
+        band_gap: "eV",
+        formation_energy_per_atom: "eV/atom",
+        bulk_modulus: "GPa",
+        density: "g/cm^3",
+      };
+
+      const maeRows = Object.entries(maes)
+        .map(
+          ([prop, val]) => `
+            <tr>
+              <td class="mono">${escapeHtml(prop)}</td>
+              <td class="mono">${escapeHtml(units[prop] || "")}</td>
+              <td class="mono"><strong>${fmt(val, 4)}</strong></td>
+            </tr>
+          `
+        )
+        .join("");
+
+      $("mae-table-wrap").innerHTML = `
+        <p style="font-size:12.5px; color:var(--muted); margin-top:0;">
+          Split: <strong>${training.n_train || 0}</strong> train / <strong>${training.n_cal || 0}</strong> cal / <strong>${training.n_test || 0}</strong> test · Final NLL loss: <span class="mono">${fmt(training.train_loss_final, 4)}</span>
+        </p>
+        <table>
+          <thead><tr><th>Property</th><th>Unit</th><th>Calibration MAE</th></tr></thead>
+          <tbody>${maeRows}</tbody>
+        </table>
+      `;
+
+      const calRows = Object.entries(calibrator || {})
+        .map(
+          ([key, cp]) => `
+            <tr>
+              <td class="mono" style="font-size:11.5px;">${escapeHtml(key)}</td>
+              <td class="mono">${fmt(cp.scale, 3)}</td>
+              <td class="mono">${fmt(cp.bias, 3)}</td>
+              <td class="mono"><strong>${fmt(cp.residual_quantile, 3)}</strong></td>
+              <td class="mono">${cp.n_calibration}</td>
+            </tr>
+          `
+        )
+        .join("");
+
+      $("cal-table-wrap").innerHTML = `
+        <table>
+          <thead><tr><th>Group (Property:Fidelity)</th><th>Scale</th><th>Bias</th><th>Quantile q</th><th>n_cal</th></tr></thead>
+          <tbody>${calRows}</tbody>
+        </table>
+      `;
+    }
+
+    async function bootstrap() {
+      const resp = await fetch("/api/state");
+      const data = await resp.json();
+      state.apiData = data;
+
+      $("ckpt-pill").textContent = data.has_checkpoint
+        ? "CrystalPlausibilityGNN Checkpoint Loaded"
+        : "Rules-Only Mode (No Checkpoint)";
+      $("bench-pill").textContent = `MatPhysBench: ${(data.cases_summary || []).length} Cases`;
+
+      renderPresets(data.presets || []);
+      renderBenchmark(data.results || {});
+      renderCalibration(data.results || {}, data.calibrator || {});
+      renderCasesTable();
+
+      $("verify-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        runVerify();
+      });
+      $("scale-1000-btn").addEventListener("click", () => {
+        $("f-value").value = String(Number((parseFloat($("f-value").value || "1") * 1000).toPrecision(6)));
+        runVerify();
+      });
+      $("div-1000-btn").addEventListener("click", () => {
+        $("f-value").value = String(Number((parseFloat($("f-value").value || "1") / 1000).toPrecision(6)));
+        runVerify();
+      });
+      $("clear-case-btn").addEventListener("click", () => {
+        state.attachedCaseIdx = null;
+        $("loaded-case-banner").classList.remove("visible");
+      });
+      $("case-search").addEventListener("input", renderCasesTable);
+      $("case-filter-type").addEventListener("change", renderCasesTable);
+      $("case-filter-prop").addEventListener("change", renderCasesTable);
+
+      // Auto-select preset 1 (error showcase) or preset 0 so the UI opens immediately rich with telemetry.
+      const defaultBtn = document.querySelector('.preset-btn[data-pid="unit-1000x"]') || document.querySelector(".preset-btn");
+      if (defaultBtn) defaultBtn.click();
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>
