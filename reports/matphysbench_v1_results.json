@@ -1,0 +1,241 @@
+{
+  "training": {
+    "checkpoint_dir": "artifacts/checkpoint",
+    "n_train": 74746,
+    "n_cal": 9557,
+    "n_test": 9463,
+    "train_loss_final": -1.6744991965489844,
+    "cal_mae": {
+      "band_gap": 0.3103555738925934,
+      "formation_energy_per_atom": 0.10691621154546738,
+      "bulk_modulus": 10.620837211608887,
+      "density": 0.12817208468914032
+    },
+    "conformal_summary": {
+      "band_gap:dft_pbe": {
+        "scale": 1.0,
+        "bias": 0.0,
+        "residual_quantile": 1.58717679977417,
+        "min_sigma": 0.05,
+        "n_calibration": 9557,
+        "split_threshold": null,
+        "high_regime": null
+      },
+      "band_gap:unknown": {
+        "scale": 1.0,
+        "bias": 0.0,
+        "residual_quantile": 1.58717679977417,
+        "min_sigma": 0.05,
+        "n_calibration": 9557,
+        "split_threshold": null,
+        "high_regime": null
+      },
+      "formation_energy_per_atom:dft_pbe": {
+        "scale": 1.0,
+        "bias": 0.0,
+        "residual_quantile": 1.8711373805999756,
+        "min_sigma": 0.05,
+        "n_calibration": 9557,
+        "split_threshold": null,
+        "high_regime": null
+      },
+      "formation_energy_per_atom:unknown": {
+        "scale": 1.0,
+        "bias": 0.0,
+        "residual_quantile": 1.8711373805999756,
+        "min_sigma": 0.05,
+        "n_calibration": 9557,
+        "split_threshold": null,
+        "high_regime": null
+      },
+      "bulk_modulus:dft_pbe": {
+        "scale": 1.0,
+        "bias": 0.0,
+        "residual_quantile": 1.873572587966919,
+        "min_sigma": 0.05,
+        "n_calibration": 3239,
+        "split_threshold": null,
+        "high_regime": null
+      },
+      "bulk_modulus:unknown": {
+        "scale": 1.0,
+        "bias": 0.0,
+        "residual_quantile": 1.873572587966919,
+        "min_sigma": 0.05,
+        "n_calibration": 3239,
+        "split_threshold": null,
+        "high_regime": null
+      },
+      "density:dft_pbe": {
+        "scale": 1.0,
+        "bias": 0.0,
+        "residual_quantile": 1.6829279661178589,
+        "min_sigma": 0.05,
+        "n_calibration": 9557,
+        "split_threshold": null,
+        "high_regime": null
+      },
+      "density:unknown": {
+        "scale": 1.0,
+        "bias": 0.0,
+        "residual_quantile": 1.6829279661178589,
+        "min_sigma": 0.05,
+        "n_calibration": 9557,
+        "split_threshold": null,
+        "high_regime": null
+      },
+      "band_gap:dft_scan": {
+        "scale": 2.5,
+        "bias": 0.03301473706960678,
+        "residual_quantile": 2.6291608810424805,
+        "min_sigma": 0.05,
+        "n_calibration": 2124,
+        "split_threshold": 0.25,
+        "high_regime": {
+          "scale": 1.4787540914395352,
+          "bias": 0.5112175941467285,
+          "residual_quantile": 2.538367509841919,
+          "min_sigma": 0.05,
+          "n_calibration": 894
+        }
+      },
+      "band_gap:experimental": {
+        "scale": 0.5,
+        "bias": 1.345670461654663,
+        "residual_quantile": 11.71889877319336,
+        "min_sigma": 0.2,
+        "n_calibration": 377,
+        "split_threshold": 0.25,
+        "high_regime": {
+          "scale": 1.0118001794664773,
+          "bias": 1.2962291240692139,
+          "residual_quantile": 2.6718459129333496,
+          "min_sigma": 0.2,
+          "n_calibration": 322
+        }
+      }
+    }
+  },
+  "benchmark": {
+    "rules_only": {
+      "n_cases": 720,
+      "n_clean": 400,
+      "n_corrupted": 320,
+      "auroc": 0.7703125,
+      "auprc": 0.7447916666666666,
+      "f1": 0.7018255578093306,
+      "precision": 1.0,
+      "recall": 0.540625,
+      "false_positive_rate": 0.0,
+      "false_acceptance_rate": 0.459375,
+      "closed_loop_recovery_rate": 0.540625,
+      "per_type": {
+        "clean": {
+          "count": 400,
+          "flagged": 0,
+          "rate": 0.0
+        },
+        "fidelity_conflation": {
+          "count": 80,
+          "flagged": 0,
+          "rate": 0.0
+        },
+        "row_swap_error": {
+          "count": 80,
+          "flagged": 14,
+          "rate": 0.175
+        },
+        "stoichiometry_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        },
+        "unit_scale_error": {
+          "count": 80,
+          "flagged": 79,
+          "rate": 0.9875
+        }
+      }
+    },
+    "gnn_only": {
+      "n_cases": 720,
+      "n_clean": 400,
+      "n_corrupted": 320,
+      "auroc": 0.757859375,
+      "auprc": 0.8296129403137844,
+      "f1": 0.7222222222222222,
+      "precision": 0.8863636363636364,
+      "recall": 0.609375,
+      "false_positive_rate": 0.0625,
+      "false_acceptance_rate": 0.390625,
+      "closed_loop_recovery_rate": 0.565625,
+      "per_type": {
+        "clean": {
+          "count": 400,
+          "flagged": 25,
+          "rate": 0.0625
+        },
+        "fidelity_conflation": {
+          "count": 80,
+          "flagged": 50,
+          "rate": 0.625
+        },
+        "row_swap_error": {
+          "count": 80,
+          "flagged": 78,
+          "rate": 0.975
+        },
+        "stoichiometry_error": {
+          "count": 80,
+          "flagged": 3,
+          "rate": 0.0375
+        },
+        "unit_scale_error": {
+          "count": 80,
+          "flagged": 64,
+          "rate": 0.8
+        }
+      }
+    },
+    "matgraphverify": {
+      "n_cases": 720,
+      "n_clean": 400,
+      "n_corrupted": 320,
+      "auroc": 0.9851093750000001,
+      "auprc": 0.9823476279435138,
+      "f1": 0.909952606635071,
+      "precision": 0.9201277955271565,
+      "recall": 0.9,
+      "false_positive_rate": 0.0625,
+      "false_acceptance_rate": 0.1,
+      "closed_loop_recovery_rate": 0.84375,
+      "per_type": {
+        "clean": {
+          "count": 400,
+          "flagged": 25,
+          "rate": 0.0625
+        },
+        "fidelity_conflation": {
+          "count": 80,
+          "flagged": 50,
+          "rate": 0.625
+        },
+        "row_swap_error": {
+          "count": 80,
+          "flagged": 78,
+          "rate": 0.975
+        },
+        "stoichiometry_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        },
+        "unit_scale_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        }
+      }
+    }
+  }
+}
