@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import signal
 import sys
@@ -13,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import ValidationError
+from pymatgen.core import Composition, Structure
 
 from matgraphverify.schemas import ExtractedRecord
 from matgraphverify.verifier import MatGraphVerifier
@@ -139,6 +141,48 @@ class AppState:
     cases: list[dict[str, Any]]
     cases_summary: list[dict[str, Any]]
     throughput: dict[str, float]
+
+
+def _extract_structure_summary(record: ExtractedRecord) -> dict[str, Any]:
+    summary: dict[str, Any] = {
+        "has_structure": bool(record.structure_dict),
+        "space_group": record.space_group,
+        "elements": [],
+        "lattice": None,
+        "theoretical_density": None,
+        "nsites": None,
+    }
+    comp: Composition | None = None
+    if record.structure_dict:
+        with contextlib.suppress(Exception):
+            struct = Structure.from_dict(record.structure_dict)
+            comp = struct.composition
+            lat = struct.lattice
+            summary["lattice"] = {
+                "a": round(float(lat.a), 3),
+                "b": round(float(lat.b), 3),
+                "c": round(float(lat.c), 3),
+                "alpha": round(float(lat.alpha), 2),
+                "beta": round(float(lat.beta), 2),
+                "gamma": round(float(lat.gamma), 2),
+                "volume": round(float(struct.volume), 2),
+            }
+            summary["nsites"] = len(struct)
+            summary["theoretical_density"] = round(float(struct.density), 3)
+    if comp is None and record.formula:
+        with contextlib.suppress(Exception):
+            comp = Composition(record.formula)
+    if comp is not None:
+        total = float(comp.num_atoms) or 1.0
+        summary["elements"] = [
+            {
+                "symbol": str(el),
+                "amount": round(float(amt), 3),
+                "fraction": round(amt / total, 4),
+            }
+            for el, amt in comp.get_el_amt_dict().items()
+        ]
+    return summary
 
 
 def _summarize_case(idx: int, raw_case: dict[str, Any]) -> dict[str, Any]:
@@ -281,11 +325,32 @@ def make_handler(state: AppState) -> type[BaseHTTPRequestHandler]:
                 self._send_json(HTTPStatus.OK, case)
                 return
 
+            if path == "/api/batch-sample":
+                if state.cases:
+                    by_mode: dict[str, list[dict[str, Any]]] = {}
+                    for c in state.cases:
+                        by_mode.setdefault(str(c.get("corruption_type", "unknown")), []).append(c)
+                    sample: list[dict[str, Any]] = []
+                    for mode in (
+                        "clean",
+                        "unit_scale_error",
+                        "stoichiometry_error",
+                        "row_swap_error",
+                        "fidelity_conflation",
+                    ):
+                        for item in by_mode.get(mode, [])[:4]:
+                            rec = dict(item["record"])
+                            sample.append(rec)
+                else:
+                    sample = [dict(p["record"]) for p in DEFAULT_PRESETS]
+                self._send_json(HTTPStatus.OK, {"records": sample})
+                return
+
             self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown endpoint {path}"})
 
         def do_POST(self) -> None:  # noqa: N802
             path = self.path.split("?", 1)[0]
-            if path != "/api/verify":
+            if path not in ("/api/verify", "/api/verify-batch"):
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown endpoint {path}"})
                 return
 
@@ -300,6 +365,63 @@ def make_handler(state: AppState) -> type[BaseHTTPRequestHandler]:
                 payload = json.loads(raw_body.decode("utf-8"))
             except json.JSONDecodeError as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": f"Invalid JSON: {exc}"})
+                return
+
+            if path == "/api/verify-batch":
+                records_in = payload.get("records") if isinstance(payload, dict) else None
+                if not isinstance(records_in, list) or len(records_in) > 200:
+                    self._send_json(
+                        HTTPStatus.BAD_REQUEST,
+                        {"error": "Expected JSON object with 'records' list (max 200)."},
+                    )
+                    return
+                items: list[dict[str, Any]] = []
+                plausible_count = 0
+                flagged_count = 0
+                batch_t0 = time.perf_counter()
+                for idx, raw_rec in enumerate(records_in):
+                    try:
+                        rec = ExtractedRecord.model_validate(raw_rec)
+                    except ValidationError as exc:
+                        items.append(
+                            {
+                                "index": idx,
+                                "record": raw_rec,
+                                "result": None,
+                                "verify_ms": 0.0,
+                                "error": str(exc),
+                            }
+                        )
+                        continue
+                    rt0 = time.perf_counter()
+                    res = state.verifier.verify(rec)
+                    rms = round((time.perf_counter() - rt0) * 1000.0, 2)
+                    if res.is_plausible:
+                        plausible_count += 1
+                    else:
+                        flagged_count += 1
+                    items.append(
+                        {
+                            "index": idx,
+                            "record": rec.model_dump(mode="json"),
+                            "result": res.model_dump(mode="json"),
+                            "verify_ms": rms,
+                            "error": None,
+                        }
+                    )
+                total_ms = round((time.perf_counter() - batch_t0) * 1000.0, 2)
+                n_ok = plausible_count + flagged_count
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "total": len(items),
+                        "plausible": plausible_count,
+                        "flagged": flagged_count,
+                        "total_ms": total_ms,
+                        "mean_ms": round(total_ms / max(n_ok, 1), 2),
+                        "items": items,
+                    },
+                )
                 return
 
             # Allow callers to inspect a full benchmark case by idx with optional form overrides.
@@ -333,6 +455,7 @@ def make_handler(state: AppState) -> type[BaseHTTPRequestHandler]:
                 {
                     "record": record.model_dump(mode="json"),
                     "result": result.model_dump(mode="json"),
+                    "chemistry_summary": _extract_structure_summary(record),
                     "verify_ms": verify_ms,
                 },
             )

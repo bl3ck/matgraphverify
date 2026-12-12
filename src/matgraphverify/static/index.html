@@ -3,33 +3,29 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MatGraphVerify &amp; MatPhysBench v1</title>
+  <title>MatGraphVerify — Verification Workbench</title>
   <style>
     :root {
-      --bg: #f6f8fb;
+      --bg: #fafafa;
       --surface: #ffffff;
-      --surface-subtle: #f8fafc;
-      --border: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --text: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #64748b;
-      --navy: #0b192f;
+      --surface-muted: #f4f4f5;
+      --border: #e4e4e7;
+      --border-hover: #d4d4d8;
+      --text: #09090b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+      --brand: #18181b;
       --accent: #2563eb;
-      --accent-dark: #1d4ed8;
       --accent-soft: #eff6ff;
-      --accent-border: #bfdbfe;
       --pass: #059669;
       --pass-bg: #ecfdf5;
-      --pass-border: #a7f3d0;
+      --pass-text: #065f46;
       --err: #dc2626;
       --err-bg: #fef2f2;
-      --err-border: #fecaca;
+      --err-text: #991b1b;
       --warn: #d97706;
       --warn-bg: #fffbeb;
-      --warn-border: #fde68a;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.05);
+      --warn-text: #92400e;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
     }
@@ -39,6 +35,7 @@
     body {
       margin: 0;
       font-family: var(--sans);
+      font-size: 13.5px;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
@@ -46,221 +43,240 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Top Header */
-    header {
-      background: linear-gradient(120deg, #091529 0%, #13294b 60%, #1a3a68 100%);
-      color: #f8fafc;
-      padding: 16px 28px;
-      border-bottom: 1px solid #1e3a63;
+    /* Top App Shell */
+    .topbar {
+      height: 54px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      min-width: 0;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
-    }
-
-    .brand-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 9px;
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-
-    .brand h1 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: -0.015em;
-    }
-
-    .brand p {
-      margin: 1px 0 0;
-      font-size: 12.5px;
-      color: #cbd5e1;
-    }
-
-    .header-right {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
+      gap: 9px;
       font-weight: 600;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1);
-      color: #e2e8f0;
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 14px;
+      letter-spacing: -0.015em;
+      color: var(--text);
       white-space: nowrap;
     }
 
-    .pill.live::before {
-      content: "";
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #34d399;
-      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.22);
+    .brand-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
     }
 
-    .btn-header {
-      appearance: none;
-      background: rgba(255, 255, 255, 0.14);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 7px;
-      padding: 6px 11px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    .btn-header:hover { background: rgba(255, 255, 255, 0.24); }
-
-    /* Navigation Tabs */
-    nav.tabs {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 0 28px;
+    nav.main-nav {
       display: flex;
-      gap: 6px;
+      align-items: center;
+      gap: 2px;
       overflow-x: auto;
-      position: sticky;
-      top: 0;
-      z-index: 20;
     }
 
-    nav.tabs button {
+    nav.main-nav button {
       appearance: none;
       background: transparent;
       border: none;
-      border-bottom: 2px solid transparent;
-      padding: 13px 14px;
+      border-radius: 6px;
+      padding: 6px 11px;
       font-size: 13px;
-      font-weight: 600;
-      color: var(--text-muted);
+      font-weight: 500;
+      color: var(--text-secondary);
       cursor: pointer;
       white-space: nowrap;
-      transition: color 0.15s, border-color 0.15s;
+      transition: background 0.12s, color 0.12s;
     }
 
-    nav.tabs button:hover { color: var(--text); }
-    nav.tabs button.active {
-      color: var(--accent);
-      border-bottom-color: var(--accent);
+    nav.main-nav button:hover {
+      background: var(--surface-muted);
+      color: var(--text);
     }
 
+    nav.main-nav button.active {
+      background: var(--surface-muted);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      white-space: nowrap;
+    }
+
+    .status-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--pass);
+    }
+
+    @media (max-width: 820px) {
+      .status-meta { display: none; }
+      .topbar { padding: 0 14px; }
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-muted); border-color: var(--border-hover); }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+    .btn-primary:hover { background: #27272a; border-color: #27272a; }
+
+    .btn-sm { padding: 4px 9px; font-size: 12px; }
+
+    /* Container & Views */
     main {
-      max-width: 1400px;
+      max-width: 1360px;
       margin: 0 auto;
-      padding: 22px 24px 56px;
+      padding: 20px 24px 48px;
     }
 
-    .panel-view { display: none; }
-    .panel-view.active { display: block; }
-
-    /* Grid & Cards */
-    .workbench-grid {
-      display: grid;
-      grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
-      gap: 20px;
-      align-items: start;
+    @media (max-width: 720px) {
+      main { padding: 16px 14px 40px; }
     }
 
-    @media (max-width: 980px) {
-      .workbench-grid { grid-template-columns: 1fr; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
     }
 
-    .card {
+    .page-header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .page-header p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Surface Panels */
+    .panel {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 20px;
-      box-shadow: var(--shadow-sm);
+      border-radius: 8px;
       min-width: 0;
     }
 
-    .card + .card { margin-top: 18px; }
-
-    .card-head {
+    .panel-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
     }
 
-    .card h2 {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--navy);
-      letter-spacing: -0.01em;
-    }
-
-    .card-subtitle {
-      font-size: 12.5px;
-      color: var(--text-muted);
-      margin: 0 0 14px;
-    }
-
-    /* Presets & Form */
-    .presets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-
-    .preset-btn {
-      font-size: 11.5px;
+    .panel-title {
+      font-size: 13px;
       font-weight: 600;
-      padding: 5px 9px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
       color: var(--text);
-      cursor: pointer;
+      margin: 0;
+    }
+
+    .panel-body { padding: 16px; }
+    .panel + .panel { margin-top: 16px; }
+
+    /* Workspace Layout */
+    .ws-grid {
+      display: grid;
+      grid-template-columns: 370px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .ws-grid { grid-template-columns: 1fr; }
+    }
+
+    .segmented {
       display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.15s;
+      background: var(--surface-muted);
+      padding: 2px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
     }
 
-    .preset-btn:hover { border-color: #93c5fd; background: var(--accent-soft); }
-    .preset-btn.selected {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent-dark);
-      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15);
+    .segmented button {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-radius: 4px;
+      padding: 3px 10px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
     }
 
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      display: inline-block;
-      flex-shrink: 0;
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
     }
-    .dot.pass { background: var(--pass); }
-    .dot.error { background: var(--err); }
 
     .form-grid {
       display: grid;
@@ -268,329 +284,160 @@
       gap: 10px;
     }
 
-    .form-field {
+    .field {
       display: flex;
       flex-direction: column;
       gap: 4px;
       min-width: 0;
     }
+    .field.full { grid-column: 1 / -1; }
 
-    .form-field.full { grid-column: 1 / -1; }
-
-    .form-field label {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+    .field label {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
     }
 
-    .form-field input,
-    .form-field select,
-    .form-field textarea {
+    input[type="text"],
+    input[type="number"],
+    input[type="search"],
+    select,
+    textarea {
+      width: 100%;
       font-family: inherit;
-      font-size: 13px;
-      padding: 8px 10px;
-      border: 1px solid var(--border-strong);
-      border-radius: 7px;
-      background: #fff;
+      font-size: 12.5px;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
       color: var(--text);
-      transition: border-color 0.15s, box-shadow 0.15s;
+      transition: border-color 0.12s;
     }
 
-    .form-field input:focus,
-    .form-field select:focus,
-    .form-field textarea:focus {
+    input:focus, select:focus, textarea:focus {
       outline: none;
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
 
-    .form-field textarea {
+    textarea.code-area {
       font-family: var(--mono);
-      font-size: 12px;
+      font-size: 11.5px;
+      line-height: 1.5;
       resize: vertical;
-      min-height: 60px;
     }
 
-    .form-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 14px;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 7px;
-      padding: 9px 16px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    .btn-primary:hover { background: var(--accent-dark); }
-
-    .btn-secondary {
-      background: var(--surface-subtle);
-      color: var(--text);
-      border: 1px solid var(--border-strong);
-      border-radius: 7px;
-      padding: 8px 12px;
+    .attached-bar {
+      display: none;
+      margin-bottom: 12px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
       font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
-    .btn-secondary:hover { background: #e2e8f0; }
+    .attached-bar.visible { display: flex; }
 
-    /* Telemetry & Verdict */
-    .verdict-banner {
+    /* Telemetry Strip */
+    .verdict-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 14px 16px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
     }
 
-    .verdict-banner.pass {
-      background: var(--pass-bg);
-      border-color: var(--pass-border);
-      color: #064e3b;
-    }
-
-    .verdict-banner.fail {
-      background: var(--err-bg);
-      border-color: var(--err-border);
-      color: #7f1d1d;
-    }
-
-    .verdict-title {
-      font-size: 15px;
-      font-weight: 700;
-      display: flex;
-      flex-wrap: wrap;
+    .tag {
+      display: inline-flex;
       align-items: center;
-      gap: 9px;
-    }
-
-    .badge {
-      display: inline-block;
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 999px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 5px;
       white-space: nowrap;
     }
 
-    .badge.pass { background: var(--pass); color: #fff; }
-    .badge.error { background: var(--err); color: #fff; }
-    .badge.warn { background: var(--warn); color: #fff; }
-    .badge.info { background: var(--accent); color: #fff; }
-    .badge.neutral { background: #e2e8f0; color: #334155; }
+    .tag-pass { background: var(--pass-bg); color: var(--pass-text); }
+    .tag-err { background: var(--err-bg); color: var(--err-text); }
+    .tag-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .tag-neutral { background: var(--surface-muted); color: var(--text-secondary); }
 
-    .metrics-row {
+    .kv-strip {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
-      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
     }
 
     @media (max-width: 680px) {
-      .metrics-row { grid-template-columns: repeat(2, 1fr); }
+      .kv-strip { grid-template-columns: repeat(2, 1fr); }
     }
 
-    .metric-box {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 10px 12px;
+    .kv-cell {
+      padding: 12px 16px;
+      border-right: 1px solid var(--border);
       min-width: 0;
     }
+    .kv-cell:last-child { border-right: none; }
 
-    .metric-box .k {
-      font-size: 10.5px;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-
-    .metric-box .v {
-      font-family: var(--mono);
-      font-size: 14.5px;
-      font-weight: 700;
-      margin-top: 4px;
-      color: var(--navy);
-      overflow-wrap: anywhere;
-    }
-
-    .gauge-wrap {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 12px 14px;
-      margin-bottom: 16px;
-    }
-
-    .gauge-header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      margin-bottom: 6px;
-    }
-
-    /* Stage Cards */
-    .stages-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .stage-card {
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 12px;
-      background: var(--surface);
-      min-width: 0;
-    }
-
-    .stage-card.pass { border-left: 4px solid var(--pass); }
-    .stage-card.error { border-left: 4px solid var(--err); background: #fffafa; }
-    .stage-card.warn { border-left: 4px solid var(--warn); background: #fffdf5; }
-
-    .stage-head {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 6px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--navy);
-    }
-
-    .stage-body {
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-
-    .issue-item {
-      margin-top: 6px;
-      padding: 7px 9px;
-      border-radius: 6px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
+    .kv-label {
       font-size: 11.5px;
-      color: var(--text);
-      overflow-wrap: anywhere;
-    }
-
-    .issue-code {
-      font-family: var(--mono);
-      font-weight: 700;
-      font-size: 10.5px;
-      color: var(--err);
+      color: var(--text-muted);
       margin-bottom: 2px;
     }
-    .stage-card.warn .issue-code { color: var(--warn); }
 
-    .feedback-box {
-      background: #0f172a;
-      color: #e2e8f0;
-      border-radius: 9px;
-      padding: 14px 16px;
+    .kv-val {
       font-family: var(--mono);
-      font-size: 12px;
-      white-space: pre-wrap;
-      line-height: 1.55;
-      border: 1px solid #1e293b;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .feedback-actions {
+    .section-block {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-block:last-child { border-bottom: none; }
+
+    .block-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Crystal Structure Inspector Chips */
+    .chem-grid {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
+      gap: 6px;
+      align-items: center;
     }
 
-    /* Hero KPI Strip (Tab 2) */
-    .hero-kpis {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-
-    @media (max-width: 960px) {
-      .hero-kpis { grid-template-columns: repeat(2, 1fr); }
-    }
-
-    .hero-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 18px;
-      box-shadow: var(--shadow-sm);
-      border-top: 3px solid var(--accent);
-    }
-
-    .hero-card.emerald { border-top-color: var(--pass); }
-    .hero-card.navy { border-top-color: var(--navy); }
-    .hero-card.amber { border-top-color: var(--warn); }
-
-    .hero-card .k-label {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-
-    .hero-card .k-val {
+    .chip {
       font-family: var(--mono);
-      font-size: 26px;
-      font-weight: 800;
-      color: var(--navy);
-      margin: 6px 0 4px;
-      letter-spacing: -0.02em;
-    }
-
-    .hero-card .k-sub {
-      font-size: 12px;
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
       color: var(--text-secondary);
-    }
-
-    .hero-card .k-sub strong { color: var(--pass); }
-
-    .charts-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 18px;
-      margin-bottom: 20px;
-    }
-
-    @media (max-width: 1140px) {
-      .charts-grid { grid-template-columns: minmax(0, 1fr); }
     }
 
     /* Tables */
-    .table-wrap { overflow-x: auto; }
+    .table-scroll { overflow-x: auto; }
 
     table {
       width: 100%;
@@ -600,94 +447,144 @@
 
     th, td {
       text-align: left;
-      padding: 9px 10px;
+      padding: 8px 12px;
       border-bottom: 1px solid var(--border);
-      vertical-align: middle;
+      vertical-align: top;
     }
 
     th {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
+      font-size: 11.5px;
+      font-weight: 500;
       color: var(--text-muted);
-      background: var(--surface-subtle);
-      font-weight: 700;
+      background: var(--bg);
       white-space: nowrap;
     }
 
-    tr:hover td { background: #f8fbff; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #fafafa; }
 
     .mono { font-family: var(--mono); }
+
+    /* Console Prompt Box */
+    .prompt-pre {
+      background: #18181b;
+      color: #f4f4f5;
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      margin: 0;
+    }
+
+    /* Metrics Grid (Benchmarks View) */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .stat-row { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-num {
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .stat-meta {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 1080px) {
+      .two-col { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    /* Interactive Chart Tooltip */
+    .chart-box { position: relative; }
+    .chart-tip {
+      position: absolute;
+      pointer-events: none;
+      background: #18181b;
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 5px 8px;
+      border-radius: 5px;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.1s;
+      z-index: 10;
+    }
 
     .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-
-    .toolbar input,
-    .toolbar select {
-      font-size: 13px;
-      padding: 7px 10px;
-      border: 1px solid var(--border-strong);
-      border-radius: 7px;
-      background: #fff;
-    }
-
-    .case-banner {
-      display: none;
-      margin-bottom: 12px;
-      padding: 9px 12px;
-      border-radius: 8px;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      font-size: 12px;
-      color: var(--accent-dark);
-      justify-content: space-between;
-      align-items: center;
       gap: 8px;
+      align-items: center;
     }
-    .case-banner.visible { display: flex; }
 
-    .arch-flow {
+    .arch-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
-      margin-bottom: 6px;
+      margin-bottom: 16px;
     }
 
     @media (max-width: 900px) {
-      .arch-flow { grid-template-columns: 1fr 1fr; }
+      .arch-grid { grid-template-columns: 1fr 1fr; }
     }
-
     @media (max-width: 560px) {
-      .arch-flow { grid-template-columns: 1fr; }
+      .arch-grid { grid-template-columns: 1fr; }
     }
 
-    .arch-step {
-      background: var(--surface-subtle);
+    .arch-card {
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 13px;
+      border-radius: 8px;
+      padding: 14px;
     }
-
-    .arch-num {
+    .arch-step {
       font-family: var(--mono);
-      font-size: 10.5px;
-      font-weight: 700;
-      color: var(--accent);
+      font-size: 11px;
+      color: var(--text-muted);
       margin-bottom: 4px;
     }
-
-    .arch-step h3 {
-      margin: 0 0 5px;
-      font-size: 13.5px;
-      color: var(--navy);
+    .arch-card h3 {
+      margin: 0 0 4px;
+      font-size: 13px;
+      font-weight: 600;
     }
-
-    .arch-step p {
+    .arch-card p {
       margin: 0;
       font-size: 12px;
       color: var(--text-secondary);
@@ -695,68 +592,67 @@
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <div class="brand-icon" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2">
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" />
           <line x1="12" y1="22" x2="12" y2="12" />
           <line x1="21" y1="7" x2="12" y2="12" />
           <line x1="3" y1="7" x2="12" y2="12" />
         </svg>
+        <span>MatGraphVerify</span>
+        <span class="brand-tag">v0.1.0</span>
       </div>
-      <div>
-        <h1>MatGraphVerify &amp; MatPhysBench v1</h1>
-        <p>Neuro-Symbolic &amp; Split-Conformal Crystal GNN Verification for Scientific Literature Extraction</p>
-      </div>
+      <nav class="main-nav" role="tablist">
+        <button class="active" data-tab="workspace">Workspace</button>
+        <button data-tab="batch">Batch Audit</button>
+        <button data-tab="benchmarks">Benchmarks</button>
+        <button data-tab="calibration">Calibration</button>
+      </nav>
     </div>
-    <div class="header-right">
-      <span class="pill live" id="ckpt-pill">Loading model...</span>
-      <span class="pill" id="corpus-pill">NIST JARVIS-DFT + Foundry-ML</span>
-      <span class="pill" id="speed-pill">Measuring speed...</span>
-      <button type="button" class="btn-header" id="export-full-btn">Export Benchmark JSON</button>
+    <div class="topbar-right">
+      <span class="status-meta"><span class="status-dot"></span><span id="hdr-status">Loading…</span></span>
+      <button type="button" class="btn btn-sm" id="export-full-btn">Export Results JSON</button>
     </div>
   </header>
 
-  <nav class="tabs" role="tablist">
-    <button class="active" data-tab="verifier">1. Live Verifier Workbench</button>
-    <button data-tab="impact">2. Impact, Savings &amp; Closed-Loop Uplift</button>
-    <button data-tab="explorer">3. Benchmark Explorer</button>
-    <button data-tab="calibration">4. Conformal Coverage &amp; Architecture</button>
-  </nav>
-
   <main>
-    <!-- TAB 1: LIVE VERIFIER WORKBENCH -->
-    <section id="tab-verifier" class="panel-view active">
-      <div class="workbench-grid">
-        <div>
-          <div class="card">
-            <div class="card-head">
-              <h2>Extraction Input &amp; Adversarial Presets</h2>
+    <!-- VIEW 1: WORKSPACE -->
+    <section id="view-workspace" class="view active">
+      <div class="ws-grid">
+        <!-- Left Input Panel -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Extracted Record</h2>
+            <div class="segmented" id="input-mode-toggle">
+              <button type="button" class="active" data-mode="form">Form</button>
+              <button type="button" data-mode="json">Raw JSON</button>
             </div>
-            <p class="card-subtitle">
-              Test physical invariants &amp; calibrated crystal GNN plausibility on real extraction failure modes or custom JSON fields.
-            </p>
+          </div>
+          <div class="panel-body">
+            <div class="field full" style="margin-bottom:12px;">
+              <label for="preset-select">Load Scenario Preset</label>
+              <select id="preset-select"></select>
+            </div>
 
-            <div class="presets" id="preset-container"></div>
-
-            <div class="case-banner" id="loaded-case-banner">
+            <div class="attached-bar" id="loaded-case-banner">
               <span id="loaded-case-text"></span>
-              <button type="button" class="btn-secondary" id="clear-case-btn">Detach Crystal</button>
+              <button type="button" class="btn btn-sm" id="clear-case-btn">Detach</button>
             </div>
 
             <form id="verify-form">
-              <div class="form-grid">
-                <div class="form-field">
+              <div id="form-fields-wrap" class="form-grid">
+                <div class="field">
                   <label for="f-material">Material Name</label>
                   <input id="f-material" type="text" required value="Silicon" />
                 </div>
-                <div class="form-field">
+                <div class="field">
                   <label for="f-formula">Formula</label>
                   <input id="f-formula" type="text" value="Si" />
                 </div>
-                <div class="form-field">
-                  <label for="f-property">Property Type</label>
+                <div class="field">
+                  <label for="f-property">Property</label>
                   <select id="f-property">
                     <option value="band_gap">band_gap (eV)</option>
                     <option value="formation_energy_per_atom">formation_energy_per_atom (eV/atom)</option>
@@ -764,7 +660,7 @@
                     <option value="density">density (g/cm^3)</option>
                   </select>
                 </div>
-                <div class="form-field">
+                <div class="field">
                   <label for="f-fidelity">Method Fidelity</label>
                   <select id="f-fidelity">
                     <option value="experimental">experimental</option>
@@ -774,109 +670,131 @@
                     <option value="unknown">unknown</option>
                   </select>
                 </div>
-                <div class="form-field">
-                  <label for="f-value">Extracted Value</label>
+                <div class="field">
+                  <label for="f-value">Value</label>
                   <input id="f-value" type="number" step="any" required value="1120" />
                 </div>
-                <div class="form-field">
-                  <label for="f-unit">Unit (Pint)</label>
+                <div class="field">
+                  <label for="f-unit">Unit</label>
                   <input id="f-unit" type="text" required value="meV" />
                 </div>
-                <div class="form-field full">
-                  <label for="f-smiles">SMILES (Optional Organic / RDKit Check)</label>
+                <div class="field full">
+                  <label for="f-smiles">SMILES (optional)</label>
                   <input id="f-smiles" type="text" placeholder="e.g. c1ccccc1" />
                 </div>
-                <div class="form-field full">
-                  <label for="f-span">Literature Source Span</label>
-                  <textarea id="f-span" placeholder="Excerpt or table row from paper..."></textarea>
+                <div class="field full">
+                  <label for="f-span">Source Span / Table Excerpt</label>
+                  <textarea id="f-span" class="code-area" rows="3"></textarea>
                 </div>
               </div>
-              <div class="form-actions">
-                <button type="submit" class="btn-primary">Run Verification</button>
-                <button type="button" class="btn-secondary" id="scale-1000-btn">Test ×1000 Unit Bug</button>
-                <button type="button" class="btn-secondary" id="div-1000-btn">Fix ÷1000</button>
+
+              <div id="raw-json-wrap" style="display:none;">
+                <div class="field full">
+                  <label for="raw-json-input">ExtractedRecord JSON Payload</label>
+                  <textarea id="raw-json-input" class="code-area" rows="13"></textarea>
+                </div>
+              </div>
+
+              <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
+                <button type="submit" class="btn btn-primary" style="flex:1;">Verify Record</button>
+                <button type="button" class="btn" id="scale-1000-btn" title="Multiply value by 1000">×1000</button>
+                <button type="button" class="btn" id="div-1000-btn" title="Divide value by 1000">÷1000</button>
               </div>
             </form>
           </div>
         </div>
 
+        <!-- Right Inspector -->
         <div>
-          <div class="card">
-            <div class="card-head">
-              <h2>Verification Telemetry &amp; Self-Correction Loop</h2>
-              <div style="display:flex; gap:8px; align-items:center;">
-                <span class="mono" id="latency-badge" style="font-size:11.5px; color:var(--text-muted);"></span>
-                <button type="button" class="btn-secondary" id="save-audit-btn" style="padding:5px 10px;">Save to Audit Log</button>
+          <div class="panel">
+            <div class="verdict-row">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span id="verdict-badge" class="tag tag-pass">Plausible</span>
+                <span id="verdict-headline" style="font-weight:600;">Ready</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="mono" style="font-size:12px; color:var(--text-muted);" id="verdict-meta"></span>
+                <button type="button" class="btn btn-sm" id="save-audit-btn">Save to Audit Log</button>
               </div>
             </div>
 
-            <div id="verdict-banner" class="verdict-banner pass">
-              <div class="verdict-title">
-                <span id="verdict-badge" class="badge pass">PLAUSIBLE</span>
-                <span id="verdict-headline">Ready</span>
+            <div class="kv-strip">
+              <div class="kv-cell">
+                <div class="kv-label">Canonical Value</div>
+                <div class="kv-val" id="m-canonical">-</div>
               </div>
-              <div class="mono" style="font-size:12.5px;">
-                Anomaly Score: <strong id="verdict-score">0.000</strong>
+              <div class="kv-cell">
+                <div class="kv-label">Calibrated GNN (μ ± σ)</div>
+                <div class="kv-val" id="m-gnn">-</div>
               </div>
-            </div>
-
-            <div class="metrics-row">
-              <div class="metric-box">
-                <div class="k">Canonical Value</div>
-                <div class="v" id="m-canonical">-</div>
+              <div class="kv-cell">
+                <div class="kv-label">95% Conformal Bounds</div>
+                <div class="kv-val" id="m-interval">-</div>
               </div>
-              <div class="metric-box">
-                <div class="k">Calibrated GNN <span style="text-transform:none;">(μ ± σ)</span></div>
-                <div class="v" id="m-gnn">-</div>
-              </div>
-              <div class="metric-box">
-                <div class="k">95% Conformal Interval</div>
-                <div class="v" id="m-interval">-</div>
-              </div>
-              <div class="metric-box">
-                <div class="k">Resolved Chemistry</div>
-                <div class="v" id="m-chem">-</div>
+              <div class="kv-cell">
+                <div class="kv-label">Resolved Formula / SMILES</div>
+                <div class="kv-val" id="m-chem">-</div>
               </div>
             </div>
 
-            <div class="gauge-wrap">
-              <div class="gauge-header">
+            <div class="section-block">
+              <div class="block-label">
                 <span>Split-Conformal Plausibility Window (α = 0.05)</span>
-                <span class="mono" id="gauge-caption"></span>
+                <span class="mono" id="gauge-caption" style="font-weight:500;"></span>
               </div>
-              <svg id="interval-svg" viewBox="0 0 640 88" width="100%" height="88"></svg>
+              <svg id="interval-svg" viewBox="0 0 640 76" width="100%" height="76"></svg>
             </div>
 
-            <div class="stages-grid" id="stages-container"></div>
-
-            <div id="feedback-section" style="display:none;">
-              <div class="card-head" style="margin:6px 0 8px;">
-                <h2 style="font-size:13.5px;">Closed-Loop Self-Correction Prompt (for Downstream LLM / Agent)</h2>
-                <button type="button" class="btn-secondary" id="copy-fb-btn" style="padding:4px 9px;">Copy Prompt</button>
+            <div class="section-block" id="chem-summary-block" style="display:none;">
+              <div class="block-label">
+                <span>Composition &amp; Crystal Geometry</span>
+                <span class="mono" id="chem-source-tag" style="font-weight:500; color:var(--text-muted);"></span>
               </div>
-              <div class="feedback-box" id="feedback-text"></div>
-              <div class="feedback-actions" id="feedback-quickfixes"></div>
+              <div class="chem-grid" id="chem-chips"></div>
+            </div>
+
+            <div class="section-block" style="padding:0;">
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width:185px;">Verification Stage</th>
+                      <th style="width:85px;">Status</th>
+                      <th>Diagnostics &amp; Invariants</th>
+                    </tr>
+                  </thead>
+                  <tbody id="checks-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="section-block" id="feedback-section" style="display:none;">
+              <div class="block-label">
+                <span>Closed-Loop Self-Correction Feedback</span>
+                <button type="button" class="btn btn-sm" id="copy-fb-btn">Copy Prompt</button>
+              </div>
+              <pre class="prompt-pre" id="feedback-text"></pre>
+              <div id="feedback-quickfixes" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;"></div>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-head">
-              <h2>Saved Verification Audit Log (<span id="audit-count">0</span>)</h2>
-              <div style="display:flex; gap:8px;">
-                <button type="button" class="btn-secondary" id="export-audit-json-btn" style="padding:5px 10px;">Export JSON</button>
-                <button type="button" class="btn-secondary" id="export-audit-csv-btn" style="padding:5px 10px;">Export CSV</button>
-                <button type="button" class="btn-secondary" id="clear-audit-btn" style="padding:5px 10px;">Clear</button>
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Session Verification Log (<span id="audit-count">0</span>)</h2>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-sm" id="export-audit-json-btn">Export JSON</button>
+                <button type="button" class="btn btn-sm" id="export-audit-csv-btn">Export CSV</button>
+                <button type="button" class="btn btn-sm" id="clear-audit-btn">Clear</button>
               </div>
             </div>
-            <p class="card-subtitle">Every verification checked or saved in your session can be exported as a verifiable audit artifact.</p>
-            <div class="table-wrap">
+            <div class="table-scroll">
               <table>
                 <thead>
                   <tr>
                     <th>Time</th>
                     <th>Material</th>
                     <th>Property</th>
-                    <th>Input → Canonical</th>
+                    <th>Raw → Canonical</th>
                     <th>Verdict</th>
                     <th>Latency</th>
                   </tr>
@@ -889,83 +807,178 @@
       </div>
     </section>
 
-    <!-- TAB 2: IMPACT, SAVINGS & CLOSED-LOOP UPLIFT -->
-    <section id="tab-impact" class="panel-view">
-      <div class="hero-kpis" id="impact-kpis"></div>
-
-      <div class="charts-grid">
-        <div class="card">
-          <div class="card-head">
-            <h2>Closed-Loop Recovery Uplift (Pass@1 → Pass@2)</h2>
-          </div>
-          <p class="card-subtitle" id="cl-chart-sub">240 grounded literature excerpts evaluated end-to-end with feedback re-inspection.</p>
-          <div id="closed-loop-chart"></div>
+    <!-- VIEW 2: BATCH AUDIT -->
+    <section id="view-batch" class="view">
+      <div class="page-header">
+        <div>
+          <h1>Batch Verification &amp; Audit Export</h1>
+          <p>Validate JSON or JSONL extraction batches locally against physical invariants and crystal GNN bounds.</p>
         </div>
-        <div class="card">
-          <div class="card-head">
-            <h2>3-Seed Ablation &amp; Formula-Only Modality Comparison</h2>
-          </div>
-          <p class="card-subtitle" id="ablation-chart-sub">Evaluated on held-out MatPhysBench v1 records with zero reduced-formula leakage.</p>
-          <div id="ablation-chart"></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn" id="load-batch-sample-btn">Load 20 Held-Out Samples</button>
+          <label class="btn" style="cursor:pointer;">
+            Upload JSON / JSONL
+            <input type="file" id="batch-file-input" accept=".json,.jsonl" style="display:none;" />
+          </label>
+          <button type="button" class="btn btn-primary" id="run-batch-btn">Run Batch Audit</button>
         </div>
       </div>
 
-      <div class="charts-grid">
-        <div class="card">
-          <div class="card-head">
-            <h2>Hallucination Recall by Corruption Family</h2>
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Batch Input (JSON Array or JSONL)</h2>
+            <span class="mono" style="font-size:11.5px; color:var(--text-muted);" id="batch-input-count">0 records</span>
           </div>
-          <p class="card-subtitle">Shows strict complementarity between symbolic chemistry checks and the Crystal GNN.</p>
-          <div class="table-wrap" id="corruption-table-wrap"></div>
+          <div class="panel-body">
+            <textarea id="batch-input" class="code-area" rows="12" placeholder="Paste JSON array of ExtractedRecord objects or click 'Load 20 Held-Out Samples'..."></textarea>
+          </div>
         </div>
-        <div class="card">
-          <div class="card-head">
-            <h2>Modality &amp; Operational Efficiency Summary</h2>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Batch Audit Summary &amp; Savings</h2>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-sm" id="export-batch-json-btn">Export Audit JSON</button>
+              <button type="button" class="btn btn-sm" id="export-batch-csv-btn">Export Audit CSV</button>
+            </div>
           </div>
-          <p class="card-subtitle">Formula-Only table mode vs. Full 3D crystal verification, plus local inference savings.</p>
-          <div class="table-wrap" id="modality-table-wrap"></div>
+          <div class="panel-body">
+            <div class="kv-strip" style="border:1px solid var(--border); border-radius:6px; margin-bottom:14px;">
+              <div class="kv-cell">
+                <div class="kv-label">Audited</div>
+                <div class="kv-val" id="b-total">-</div>
+              </div>
+              <div class="kv-cell">
+                <div class="kv-label">Plausible</div>
+                <div class="kv-val" id="b-plausible" style="color:var(--pass);">-</div>
+              </div>
+              <div class="kv-cell">
+                <div class="kv-label">Flagged Errors</div>
+                <div class="kv-val" id="b-flagged" style="color:var(--err);">-</div>
+              </div>
+              <div class="kv-cell">
+                <div class="kv-label">Avg Latency</div>
+                <div class="kv-val" id="b-latency">-</div>
+              </div>
+            </div>
+            <div class="toolbar">
+              <span style="font-size:12px; color:var(--text-muted);">Filter results:</span>
+              <select id="batch-filter" style="width:auto;">
+                <option value="all">All records</option>
+                <option value="flagged">Flagged hallucinations only</option>
+                <option value="plausible">Plausible only</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Per-Record Batch Verification Report</h2>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Material</th>
+                <th>Property &amp; Fidelity</th>
+                <th>Raw Input</th>
+                <th>Canonical / Interval</th>
+                <th>Status &amp; Codes</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="batch-tbody">
+              <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">Load sample records or upload JSON/JSONL, then click "Run Batch Audit".</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: BENCHMARK EXPLORER -->
-    <section id="tab-explorer" class="panel-view">
-      <div class="card">
-        <div class="card-head">
-          <h2 id="explorer-title">MatPhysBench v1 Case Inspector</h2>
+    <!-- VIEW 3: BENCHMARKS -->
+    <section id="view-benchmarks" class="view">
+      <div class="page-header">
+        <div>
+          <h1>MatPhysBench v1 &amp; Closed-Loop Recovery</h1>
+          <p id="bench-subtitle">Full NIST JARVIS-DFT and Foundry-ML evaluation with zero reduced-formula overlap.</p>
         </div>
-        <p class="card-subtitle">Browse held-out NIST JARVIS-DFT crystals and Foundry-ML experimental band gaps; click any row to inspect &amp; verify live with 3D coordinates intact.</p>
-        <div class="toolbar">
-          <input id="case-search" type="search" placeholder="Search formula, material, or DOI..." style="min-width:250px;" />
-          <select id="case-filter-type">
-            <option value="all">All corruption types</option>
-            <option value="clean">clean</option>
-            <option value="unit_scale_error">unit_scale_error</option>
-            <option value="stoichiometry_error">stoichiometry_error</option>
-            <option value="row_swap_error">row_swap_error</option>
-            <option value="fidelity_conflation">fidelity_conflation</option>
-          </select>
-          <select id="case-filter-prop">
-            <option value="all">All properties</option>
-            <option value="band_gap">band_gap</option>
-            <option value="formation_energy_per_atom">formation_energy_per_atom</option>
-            <option value="bulk_modulus">bulk_modulus</option>
-            <option value="density">density</option>
-          </select>
-          <span class="mono" id="case-count-label" style="font-size:12px; color:var(--text-muted);"></span>
+      </div>
+
+      <div class="stat-row" id="impact-kpis"></div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Closed-Loop Uplift (Pass@1 → Pass@2)</h2>
+            <span class="mono" style="font-size:11.5px; color:var(--text-muted);" id="cl-chart-sub"></span>
+          </div>
+          <div class="panel-body chart-box" id="closed-loop-chart"></div>
         </div>
-        <div class="table-wrap">
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">3-Seed Ablation &amp; Formula-Only Modality</h2>
+            <span class="mono" style="font-size:11.5px; color:var(--text-muted);">Seeds 42, 7, 13</span>
+          </div>
+          <div class="panel-body chart-box" id="ablation-chart"></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Recall by Hallucination Mode</h2>
+          </div>
+          <div class="table-scroll" id="corruption-table-wrap"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Modality &amp; Architecture Comparison</h2>
+          </div>
+          <div class="table-scroll" id="modality-table-wrap"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title" id="explorer-title">Benchmark Case Explorer</h2>
+          <div class="toolbar">
+            <input id="case-search" type="search" placeholder="Search formula or DOI…" style="width:200px;" />
+            <select id="case-filter-type" style="width:auto;">
+              <option value="all">All modes</option>
+              <option value="clean">clean</option>
+              <option value="unit_scale_error">unit_scale_error</option>
+              <option value="stoichiometry_error">stoichiometry_error</option>
+              <option value="row_swap_error">row_swap_error</option>
+              <option value="fidelity_conflation">fidelity_conflation</option>
+            </select>
+            <select id="case-filter-prop" style="width:auto;">
+              <option value="all">All properties</option>
+              <option value="band_gap">band_gap</option>
+              <option value="formation_energy_per_atom">formation_energy_per_atom</option>
+              <option value="bulk_modulus">bulk_modulus</option>
+              <option value="density">density</option>
+            </select>
+            <span class="mono" id="case-count-label" style="font-size:11.5px; color:var(--text-muted);"></span>
+          </div>
+        </div>
+        <div class="table-scroll">
           <table>
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Material / Formula</th>
+                <th>Material</th>
                 <th>Property</th>
-                <th>Extracted Value</th>
+                <th>Extracted</th>
                 <th>Ground Truth</th>
                 <th>Fidelity</th>
                 <th>Mode</th>
-                <th>Action</th>
+                <th></th>
               </tr>
             </thead>
             <tbody id="cases-tbody"></tbody>
@@ -974,166 +987,158 @@
       </div>
     </section>
 
-    <!-- TAB 4: CONFORMAL COVERAGE & ARCHITECTURE -->
-    <section id="tab-calibration" class="panel-view">
-      <div class="card" style="margin-bottom:18px;">
-        <div class="card-head">
-          <h2>4-Stage Neuro-Symbolic Verification Pipeline</h2>
-        </div>
-        <div class="arch-flow">
-          <div class="arch-step">
-            <div class="arch-num">STAGE 01 · PINT</div>
-            <h3>Dimensional Normalization</h3>
-            <p>Verifies physical dimensions, converts SI prefixes (meV → eV, kg/m³ → g/cm³), and checks physical range invariants.</p>
-          </div>
-          <div class="arch-step">
-            <div class="arch-num">STAGE 02 · PYMATGEN + RDKIT</div>
-            <h3>Stoichiometry &amp; Structure</h3>
-            <p>Rejects DummySpecies/invalid symbols, checks oxidation-state balance, verifies crystal density, and sanitizes organic SMILES.</p>
-          </div>
-          <div class="arch-step">
-            <div class="arch-num">STAGE 03 · CGCNN + CONFORMAL</div>
-            <h3>Two-Regime Conformal GNN</h3>
-            <p>Predicts Gaussian (μ, σ) calibrated per property &amp; fidelity, splitting DFT-PBE → Exp at 0.25 eV to keep insulator intervals sharp.</p>
-          </div>
-          <div class="arch-step">
-            <div class="arch-num">STAGE 04 · FEEDBACK</div>
-            <h3>Closed-Loop Diagnostics</h3>
-            <p>Generates targeted hypotheses (1000× unit drop, DFT-PBE vs. exp conflation, row swap) for automated Pass@2 recovery.</p>
-          </div>
+    <!-- VIEW 4: CALIBRATION -->
+    <section id="view-calibration" class="view">
+      <div class="page-header">
+        <div>
+          <h1>Split-Conformal Calibration &amp; System Architecture</h1>
+          <p>Empirical out-of-sample coverage verification and cross-fidelity DFT-PBE → Experimental shift parameters.</p>
         </div>
       </div>
 
-      <div class="charts-grid">
-        <div class="card">
-          <div class="card-head">
-            <h2>Empirical vs. Nominal Split-Conformal Coverage</h2>
-          </div>
-          <p class="card-subtitle">Evaluated on unseen reduced formulas across nominal coverage targets 80%, 90%, and 95%.</p>
-          <div id="coverage-chart"></div>
-          <div class="table-wrap" id="mae-table-wrap" style="margin-top:14px;"></div>
+      <div class="arch-grid">
+        <div class="arch-card">
+          <div class="arch-step">01 · PINT</div>
+          <h3>Unit Normalization</h3>
+          <p>Checks physical dimensions, normalizes SI prefixes, and enforces domain range invariants.</p>
         </div>
-        <div class="card">
-          <div class="card-head">
-            <h2>Fidelity-Conditioned Conformal Parameters (α = 0.05)</h2>
+        <div class="arch-card">
+          <div class="arch-step">02 · PYMATGEN + RDKIT</div>
+          <h3>Chemistry &amp; Lattice</h3>
+          <p>Rejects dummy elements, checks oxidation neutrality, verifies crystal density, and validates SMILES.</p>
+        </div>
+        <div class="arch-card">
+          <div class="arch-step">03 · CGCNN + CONFORMAL</div>
+          <h3>Two-Regime Calibration</h3>
+          <p>Outputs calibrated (μ, σ) per property &amp; fidelity, splitting DFT-PBE → Exp at 0.25 eV.</p>
+        </div>
+        <div class="arch-card">
+          <div class="arch-step">04 · CLOSED LOOP</div>
+          <h3>Self-Correction Prompt</h3>
+          <p>Diagnoses 1000× drops, fidelity conflation, or row swaps for Pass@2 extractor revision.</p>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Empirical vs. Nominal Coverage (80% / 90% / 95%)</h2>
           </div>
-          <p class="card-subtitle">Calibrated quantiles, two-regime DFT-PBE → Experimental shift, and TB-mBJ DFT_SCAN proxy.</p>
-          <div class="table-wrap" id="cal-table-wrap"></div>
+          <div class="panel-body">
+            <div class="chart-box" id="coverage-chart"></div>
+            <div class="table-scroll" id="mae-table-wrap" style="margin-top:14px;"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Calibrated Conformal Parameters (α = 0.05)</h2>
+          </div>
+          <div class="table-scroll" id="cal-table-wrap"></div>
         </div>
       </div>
     </section>
   </main>
 
   <script>
-    const AUDIT_STORAGE_KEY = "matgraphverify_audit_log_v1";
-
+    const AUDIT_KEY = "matgraphverify_audit_v2";
     const state = {
       apiData: null,
       attachedCaseIdx: null,
+      attachedCaseObj: null,
+      inputMode: "form",
       lastResult: null,
       lastRecord: null,
       lastVerifyMs: null,
       auditLog: [],
+      batchResults: null,
     };
 
     const $ = (id) => document.getElementById(id);
 
-    function fmt(num, digits = 3) {
-      if (num === null || num === undefined || Number.isNaN(Number(num))) return "-";
-      return Number(num).toFixed(digits);
+    function fmt(n, d = 3) {
+      if (n === null || n === undefined || Number.isNaN(Number(n))) return "-";
+      return Number(n).toFixed(d);
     }
 
-    function escapeHtml(str) {
-      return String(str ?? "")
+    function esc(s) {
+      return String(s ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
 
-    function downloadFile(filename, content, mimeType) {
-      const blob = new Blob([content], { type: mimeType });
-      const url = URL.createObjectURL(blob);
+    function downloadFile(name, content, mime) {
+      const url = URL.createObjectURL(new Blob([content], { type: mime }));
       const a = document.createElement("a");
       a.href = url;
-      a.download = filename;
+      a.download = name;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }
 
-    // Tab switching
-    document.querySelectorAll("nav.tabs button").forEach((btn) => {
+    // Navigation
+    document.querySelectorAll("nav.main-nav button").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".panel-view").forEach((v) => v.classList.remove("active"));
+        document.querySelectorAll("nav.main-nav button").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
         btn.classList.add("active");
-        $("tab-" + btn.dataset.tab).classList.add("active");
+        $("view-" + btn.dataset.tab).classList.add("active");
       });
     });
 
-    function switchToTab(tabName) {
-      const btn = document.querySelector(`nav.tabs button[data-tab="${tabName}"]`);
+    function switchToTab(name) {
+      const btn = document.querySelector(`nav.main-nav button[data-tab="${name}"]`);
       if (btn) btn.click();
     }
 
-    // Audit Log Management
-    function loadAuditLog() {
-      try {
-        const raw = localStorage.getItem(AUDIT_STORAGE_KEY);
-        state.auditLog = raw ? JSON.parse(raw) : [];
-      } catch (_e) {
-        state.auditLog = [];
-      }
-      renderAuditLog();
-    }
-
-    function saveAuditEntry(record, result, verifyMs) {
-      const entry = {
-        timestamp: new Date().toISOString(),
-        material_name: record.material_name,
-        formula: record.formula || record.smiles || "-",
-        property_type: record.property_type,
-        raw_input: `${record.value} ${record.unit}`,
-        canonical: result.canonical_value !== null ? `${fmt(result.canonical_value, 3)} ${result.canonical_unit}` : "Invalid",
-        method_fidelity: record.method_fidelity,
-        is_plausible: result.is_plausible,
-        anomaly_score: Number(result.anomaly_score.toFixed(3)),
-        verify_ms: verifyMs,
-        issue_codes: (result.issues || []).map((i) => i.code),
+    // Form <-> Raw JSON Toggle
+    function formToObject() {
+      const base = {
+        material_name: $("f-material").value.trim(),
+        formula: $("f-formula").value.trim() || null,
+        smiles: $("f-smiles").value.trim() || null,
+        property_type: $("f-property").value,
+        method_fidelity: $("f-fidelity").value,
+        value: parseFloat($("f-value").value),
+        unit: $("f-unit").value.trim(),
+        source_span: $("f-span").value.trim() || null,
       };
-      state.auditLog.unshift(entry);
-      if (state.auditLog.length > 50) state.auditLog.pop();
-      try {
-        localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(state.auditLog));
-      } catch (_e) {}
-      renderAuditLog();
+      if (state.attachedCaseObj && state.attachedCaseObj.structure_dict) {
+        base.structure_dict = state.attachedCaseObj.structure_dict;
+        base.space_group = state.attachedCaseObj.space_group;
+      }
+      return base;
     }
 
-    function renderAuditLog() {
-      $("audit-count").textContent = String(state.auditLog.length);
-      if (state.auditLog.length === 0) {
-        $("audit-tbody").innerHTML = `<tr><td colspan="6" style="color:var(--text-muted); text-align:center; padding:16px;">No saved entries yet — click "Save to Audit Log" on any verification above.</td></tr>`;
-        return;
-      }
-      $("audit-tbody").innerHTML = state.auditLog
-        .slice(0, 15)
-        .map((e) => {
-          const timeStr = new Date(e.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-          return `
-            <tr>
-              <td class="mono" style="font-size:11px; color:var(--text-muted);">${escapeHtml(timeStr)}</td>
-              <td><strong>${escapeHtml(e.material_name)}</strong> <span class="mono" style="color:var(--text-muted); font-size:11px;">(${escapeHtml(e.formula)})</span></td>
-              <td class="mono" style="font-size:11.5px;">${escapeHtml(e.property_type)}</td>
-              <td class="mono" style="font-size:11.5px;">${escapeHtml(e.raw_input)} → <strong>${escapeHtml(e.canonical)}</strong></td>
-              <td><span class="badge ${e.is_plausible ? "pass" : "error"}">${e.is_plausible ? "PLAUSIBLE" : "FLAGGED"}</span></td>
-              <td class="mono" style="font-size:11.5px;">${e.verify_ms ?? "-"} ms</td>
-            </tr>
-          `;
-        })
-        .join("");
-    }
+    document.querySelectorAll("#input-mode-toggle button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.mode;
+        if (mode === state.inputMode) return;
+        document.querySelectorAll("#input-mode-toggle button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        if (mode === "json") {
+          const obj = formToObject();
+          if (obj.structure_dict) {
+            obj.structure_dict = "[attached 3D crystal structure]";
+          }
+          $("raw-json-input").value = JSON.stringify(obj, null, 2);
+          $("form-fields-wrap").style.display = "none";
+          $("raw-json-wrap").style.display = "block";
+        } else {
+          try {
+            const parsed = JSON.parse($("raw-json-input").value);
+            populateForm(parsed, null, state.attachedCaseIdx);
+          } catch (_e) {}
+          $("raw-json-wrap").style.display = "none";
+          $("form-fields-wrap").style.display = "grid";
+        }
+        state.inputMode = mode;
+      });
+    });
 
     function populateForm(record, caseLabel = null, caseIdx = null) {
       $("f-material").value = record.material_name || "";
@@ -1145,6 +1150,14 @@
       $("f-smiles").value = record.smiles || "";
       $("f-span").value = record.source_span || "";
       state.attachedCaseIdx = caseIdx;
+      state.attachedCaseObj = caseIdx !== null ? record : null;
+
+      if (state.inputMode === "json") {
+        const copy = { ...record };
+        if (copy.structure_dict) copy.structure_dict = "[attached 3D crystal structure]";
+        $("raw-json-input").value = JSON.stringify(copy, null, 2);
+      }
+
       const banner = $("loaded-case-banner");
       if (caseIdx !== null && caseLabel) {
         $("loaded-case-text").textContent = caseLabel;
@@ -1154,7 +1167,15 @@
       }
     }
 
-    function readFormPayload() {
+    function readVerifyPayload() {
+      if (state.inputMode === "json") {
+        const parsed = JSON.parse($("raw-json-input").value);
+        if (parsed.structure_dict === "[attached 3D crystal structure]" && state.attachedCaseIdx !== null) {
+          delete parsed.structure_dict;
+          return { case_idx: state.attachedCaseIdx, overrides: parsed };
+        }
+        return parsed;
+      }
       const overrides = {
         material_name: $("f-material").value.trim(),
         formula: $("f-formula").value.trim() || null,
@@ -1172,7 +1193,13 @@
     }
 
     async function runVerify() {
-      const payload = readFormPayload();
+      let payload;
+      try {
+        payload = readVerifyPayload();
+      } catch (err) {
+        alert("Invalid JSON input: " + err.message);
+        return;
+      }
       const resp = await fetch("/api/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1180,26 +1207,24 @@
       });
       const data = await resp.json();
       if (!resp.ok) {
-        alert("Verification input error: " + (data.error || resp.statusText));
+        alert("Verification error: " + (data.error || resp.statusText));
         return;
       }
       state.lastResult = data.result;
       state.lastRecord = data.record;
       state.lastVerifyMs = data.verify_ms ?? null;
-      $("latency-badge").textContent = state.lastVerifyMs !== null ? `${state.lastVerifyMs} ms inference` : "";
-      renderResult(data.result, data.record);
+      renderWorkspaceResult(data.result, data.record, data.chemistry_summary || null, data.verify_ms);
     }
 
     function renderIntervalSvg(res) {
       const svg = $("interval-svg");
-      const caption = $("gauge-caption");
       const iv = res.expected_interval;
       const mu = res.gnn_prediction;
       const val = res.canonical_value;
 
       if (!iv || val === null || val === undefined || mu === null) {
-        caption.textContent = "No calibrated GNN interval available (failed pre-GNN check or missing model).";
-        svg.innerHTML = `<text x="320" y="46" text-anchor="middle" fill="#64748b" font-size="12" font-family="ui-monospace, monospace">Stage skipped or deterministic error triggered before GNN scoring</text>`;
+        $("gauge-caption").textContent = "Pre-GNN invariant failed or uncalibrated";
+        svg.innerHTML = `<text x="320" y="42" text-anchor="middle" fill="#71717a" font-size="11.5" font-family="ui-monospace, monospace">GNN scoring skipped because deterministic normalization or stoichiometry failed</text>`;
         return;
       }
 
@@ -1216,126 +1241,117 @@
       const xMu = mapX(mu);
       const xVal = mapX(val);
       const inside = val >= low && val <= high;
-      const dotColor = inside ? "#059669" : "#dc2626";
-      const tightInterval = (xHigh - xLow) < 62;
-      const lowX = tightInterval ? xLow - 5 : xLow;
-      const highX = tightInterval ? xHigh + 5 : xHigh;
-      const lowAnchor = tightInterval ? "end" : "middle";
-      const highAnchor = tightInterval ? "start" : "middle";
-      const valTopCollide = Math.abs(xVal - xMu) < 88;
-      const valLabelY = valTopCollide ? 78 : 17;
+      const valColor = inside ? "#059669" : "#dc2626";
+      const tight = (xHigh - xLow) < 64;
+      const lowX = tight ? xLow - 5 : xLow;
+      const highX = tight ? xHigh + 5 : xHigh;
+      const valCollide = Math.abs(xVal - xMu) < 86;
+      const valY = valCollide ? 67 : 15;
       const clampedValX = Math.min(Math.max(xVal, 64), 576);
 
-      caption.textContent = `[${fmt(low, 2)}, ${fmt(high, 2)}] ${res.canonical_unit} · extracted=${fmt(val, 3)}`;
+      $("gauge-caption").textContent = `[${fmt(low, 2)}, ${fmt(high, 2)}] ${res.canonical_unit} · z=${fmt(res.anomaly_score, 2)}`;
 
       svg.innerHTML = `
-        <line x1="42" y1="45" x2="598" y2="45" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" />
-        <rect x="${xLow}" y="33" width="${Math.max(xHigh - xLow, 5)}" height="24" rx="5" fill="#bbf7d0" stroke="#059669" stroke-width="1.5" />
-        <line x1="${xMu}" y1="26" x2="${xMu}" y2="64" stroke="#2563eb" stroke-width="2" stroke-dasharray="3,2" />
-        <circle cx="${xVal}" cy="45" r="7.5" fill="${dotColor}" stroke="#fff" stroke-width="2" />
-        <text x="${lowX}" y="77" text-anchor="${lowAnchor}" fill="#065f46" font-size="10.5" font-family="ui-monospace, monospace">${fmt(low, 2)}</text>
-        <text x="${highX}" y="77" text-anchor="${highAnchor}" fill="#065f46" font-size="10.5" font-family="ui-monospace, monospace">${fmt(high, 2)}</text>
-        <text x="${xMu}" y="17" text-anchor="middle" fill="#1d4ed8" font-size="10.5" font-weight="700" font-family="ui-monospace, monospace">μ=${fmt(mu, 2)}</text>
-        <text x="${clampedValX}" y="${valLabelY}" text-anchor="middle" fill="${dotColor}" font-size="10.5" font-weight="700" font-family="ui-monospace, monospace">val=${fmt(val, 2)}</text>
+        <line x1="42" y1="39" x2="598" y2="39" stroke="#e4e4e7" stroke-width="5" stroke-linecap="round" />
+        <rect x="${xLow}" y="29" width="${Math.max(xHigh - xLow, 5)}" height="20" rx="4" fill="#d1fae5" stroke="#059669" stroke-width="1.25" />
+        <line x1="${xMu}" y1="22" x2="${xMu}" y2="56" stroke="#2563eb" stroke-width="1.75" stroke-dasharray="3,2" />
+        <circle cx="${xVal}" cy="39" r="6" fill="${valColor}" stroke="#ffffff" stroke-width="2" />
+        <text x="${lowX}" y="67" text-anchor="${tight ? "end" : "middle"}" fill="#065f46" font-size="10.5" font-family="ui-monospace, monospace">${fmt(low, 2)}</text>
+        <text x="${highX}" y="67" text-anchor="${tight ? "start" : "middle"}" fill="#065f46" font-size="10.5" font-family="ui-monospace, monospace">${fmt(high, 2)}</text>
+        <text x="${xMu}" y="15" text-anchor="middle" fill="#1d4ed8" font-size="10.5" font-weight="600" font-family="ui-monospace, monospace">μ=${fmt(mu, 2)}</text>
+        <text x="${clampedValX}" y="${valY}" text-anchor="middle" fill="${valColor}" font-size="10.5" font-weight="600" font-family="ui-monospace, monospace">val=${fmt(val, 2)}</text>
       `;
     }
 
-    function renderResult(res, rec) {
-      const banner = $("verdict-banner");
+    function renderWorkspaceResult(res, rec, chem, verifyMs) {
       const badge = $("verdict-badge");
-      banner.className = "verdict-banner " + (res.is_plausible ? "pass" : "fail");
-      badge.className = "badge " + (res.is_plausible ? "pass" : "error");
-      badge.textContent = res.is_plausible ? "PLAUSIBLE" : "FLAGGED HALLUCINATION";
+      badge.className = "tag " + (res.is_plausible ? "tag-pass" : "tag-err");
+      badge.textContent = res.is_plausible ? "Plausible" : "Flagged";
       $("verdict-headline").textContent = `${rec.material_name} · ${rec.property_type} (${rec.method_fidelity})`;
-      $("verdict-score").textContent = fmt(res.anomaly_score, 3);
+      $("verdict-meta").textContent = `score ${fmt(res.anomaly_score, 3)}${verifyMs !== null ? ` · ${verifyMs} ms` : ""}`;
 
-      $("m-canonical").textContent =
-        res.canonical_value !== null ? `${fmt(res.canonical_value, 3)} ${res.canonical_unit}` : `N/A (${res.canonical_unit})`;
-      $("m-gnn").textContent =
-        res.gnn_prediction !== null ? `${fmt(res.gnn_prediction, 3)} ± ${fmt(res.gnn_uncertainty, 2)}` : "Skipped";
-      $("m-interval").textContent = res.expected_interval
-        ? `[${fmt(res.expected_interval[0], 2)}, ${fmt(res.expected_interval[1], 2)}]`
-        : "N/A";
+      $("m-canonical").textContent = res.canonical_value !== null ? `${fmt(res.canonical_value, 3)} ${res.canonical_unit}` : `Invalid (${res.canonical_unit})`;
+      $("m-gnn").textContent = res.gnn_prediction !== null ? `${fmt(res.gnn_prediction, 3)} ± ${fmt(res.gnn_uncertainty, 2)}` : "Skipped";
+      $("m-interval").textContent = res.expected_interval ? `[${fmt(res.expected_interval[0], 2)}, ${fmt(res.expected_interval[1], 2)}]` : "N/A";
       $("m-chem").textContent = res.canonical_formula || res.canonical_smiles || "Unresolved";
 
       renderIntervalSvg(res);
 
-      const stageDefs = [
-        { key: "unit_normalization", label: "1. Units & Bounds (Pint)" },
-        { key: "deterministic_chemistry", label: "2. Chemistry (Pymatgen/RDKit)" },
-        { key: "gnn_plausibility", label: "3. Calibrated GNN (PyTorch)" },
-      ];
+      // Chemistry & Lattice Strip
+      const block = $("chem-summary-block");
+      if (chem && ((chem.elements && chem.elements.length) || chem.lattice)) {
+        block.style.display = "block";
+        $("chem-source-tag").textContent = chem.has_structure ? "3D Periodic Graph" : "Composition Graph";
+        const chips = [];
+        (chem.elements || []).forEach((el) => {
+          chips.push(`<span class="chip">${esc(el.symbol)} ${(el.fraction * 100).toFixed(1)}%</span>`);
+        });
+        if (chem.space_group) chips.push(`<span class="chip">SPG: ${esc(chem.space_group)}</span>`);
+        if (chem.lattice) {
+          const l = chem.lattice;
+          chips.push(`<span class="chip">a=${l.a} b=${l.b} c=${l.c} Å</span>`);
+          chips.push(`<span class="chip">V=${l.volume} Å³ (${chem.nsites} sites)</span>`);
+          if (chem.theoretical_density) chips.push(`<span class="chip">ρ_calc=${chem.theoretical_density} g/cm³</span>`);
+        }
+        $("chem-chips").innerHTML = chips.join("");
+      } else {
+        block.style.display = "none";
+      }
 
-      const stagesHtml = stageDefs
+      // Pipeline Checks Table
+      const stages = [
+        { key: "unit_normalization", label: "Units & Bounds (Pint)" },
+        { key: "deterministic_chemistry", label: "Chemistry (Pymatgen / RDKit)" },
+        { key: "gnn_plausibility", label: "Conformal Crystal GNN" },
+      ];
+      $("checks-tbody").innerHTML = stages
         .map((st) => {
           const issues = (res.issues || []).filter((i) => i.stage === st.key);
           const hasErr = issues.some((i) => i.severity === "error");
           const hasWarn = issues.some((i) => i.severity === "warning");
-          const cls = hasErr ? "error" : hasWarn ? "warn" : "pass";
-          const stBadge = hasErr
-            ? `<span class="badge error">ERROR</span>`
+          const stTag = hasErr
+            ? `<span class="tag tag-err">Error</span>`
             : hasWarn
-            ? `<span class="badge warn">WARN</span>`
-            : `<span class="badge pass">PASS</span>`;
+            ? `<span class="tag tag-warn">Warning</span>`
+            : `<span class="tag tag-pass">Pass</span>`;
 
-          let bodyHtml = "";
-          if (issues.length === 0) {
-            bodyHtml =
-              st.key === "gnn_plausibility" && res.gnn_prediction === null
-                ? `<div class="stage-body">Skipped due to upstream deterministic error or uncalibrated model.</div>`
-                : `<div class="stage-body">All invariants and calibrated bounds satisfied.</div>`;
-          } else {
-            bodyHtml = issues
-              .map(
-                (iss) => `
-                  <div class="issue-item">
-                    <div class="issue-code">${escapeHtml(iss.code)}</div>
-                    <div>${escapeHtml(iss.message)}</div>
-                  </div>
-                `
-              )
-              .join("");
-          }
+          const msgHtml =
+            issues.length > 0
+              ? issues
+                  .map(
+                    (iss) =>
+                      `<div style="margin-bottom:4px;"><span class="mono" style="font-weight:600; font-size:11.5px;">${esc(iss.code)}</span> — ${esc(iss.message)}</div>`
+                  )
+                  .join("")
+              : st.key === "gnn_plausibility" && res.gnn_prediction === null
+              ? `<span style="color:var(--text-muted);">Skipped due to upstream deterministic error.</span>`
+              : `<span style="color:var(--text-secondary);">All invariants and conformal bounds satisfied.</span>`;
 
-          return `
-            <div class="stage-card ${cls}">
-              <div class="stage-head"><span>${st.label}</span>${stBadge}</div>
-              ${bodyHtml}
-            </div>
-          `;
+          return `<tr><td style="font-weight:500;">${st.label}</td><td>${stTag}</td><td>${msgHtml}</td></tr>`;
         })
         .join("");
 
-      $("stages-container").innerHTML = stagesHtml;
-
+      // Feedback & Quick Fixes
       const fbSec = $("feedback-section");
       if (res.feedback_prompt) {
         fbSec.style.display = "block";
         $("feedback-text").textContent = res.feedback_prompt;
-        const quickHtml = [];
+        const fixes = [];
         if (res.feedback_prompt.includes("1000x unit-prefix error") && res.expected_interval) {
           const v = parseFloat($("f-value").value);
           if (v / 1000 >= res.expected_interval[0] && v / 1000 <= res.expected_interval[1]) {
-            quickHtml.push(
-              `<button type="button" class="btn-secondary" onclick="applyQuickScale(0.001)">Apply Suggested Fix: ÷ 1000 (${fmt(v / 1000, 4)})</button>`
-            );
+            fixes.push(`<button type="button" class="btn btn-sm" onclick="applyQuickScale(0.001)">Apply fix: ÷ 1000 (${fmt(v / 1000, 4)})</button>`);
           } else {
-            quickHtml.push(
-              `<button type="button" class="btn-secondary" onclick="applyQuickScale(1000)">Apply Suggested Fix: × 1000 (${fmt(v * 1000, 3)})</button>`
-            );
+            fixes.push(`<button type="button" class="btn btn-sm" onclick="applyQuickScale(1000)">Apply fix: × 1000 (${fmt(v * 1000, 3)})</button>`);
           }
         }
         if (res.feedback_prompt.includes("DFT-PBE band gap")) {
-          quickHtml.push(
-            `<button type="button" class="btn-secondary" onclick="applyQuickFidelity('dft_pbe')">Apply Suggested Fix: Switch fidelity → dft_pbe</button>`
-          );
+          fixes.push(`<button type="button" class="btn btn-sm" onclick="applyQuickFidelity('dft_pbe')">Apply fix: Set fidelity → dft_pbe</button>`);
         }
         if (res.feedback_prompt.includes("hybrid/HSE06 band gap")) {
-          quickHtml.push(
-            `<button type="button" class="btn-secondary" onclick="applyQuickFidelity('experimental')">Apply Suggested Fix: Switch fidelity → experimental</button>`
-          );
+          fixes.push(`<button type="button" class="btn btn-sm" onclick="applyQuickFidelity('experimental')">Apply fix: Set fidelity → experimental</button>`);
         }
-        $("feedback-quickfixes").innerHTML = quickHtml.join("");
+        $("feedback-quickfixes").innerHTML = fixes.join("");
       } else {
         fbSec.style.display = "none";
       }
@@ -1345,41 +1361,177 @@
       const cur = parseFloat($("f-value").value);
       if (!Number.isNaN(cur)) {
         $("f-value").value = String(Number((cur * factor).toPrecision(6)));
+        if (state.inputMode === "json") {
+          const obj = formToObject();
+          $("raw-json-input").value = JSON.stringify(obj, null, 2);
+        }
         runVerify();
       }
     };
 
     window.applyQuickFidelity = function (fid) {
       $("f-fidelity").value = fid;
+      if (state.inputMode === "json") {
+        const obj = formToObject();
+        $("raw-json-input").value = JSON.stringify(obj, null, 2);
+      }
       runVerify();
     };
 
-    function renderPresets(presets) {
-      const container = $("preset-container");
-      container.innerHTML = presets
-        .map(
-          (p) => `
-            <button type="button" class="preset-btn" data-pid="${escapeHtml(p.id)}" title="${escapeHtml(p.description)}">
-              <span class="dot ${p.badge}"></span>${escapeHtml(p.label)}
-            </button>
-          `
-        )
-        .join("");
+    // Audit Log
+    function loadAuditLog() {
+      try {
+        state.auditLog = JSON.parse(localStorage.getItem(AUDIT_KEY) || "[]");
+      } catch (_e) {
+        state.auditLog = [];
+      }
+      renderAuditLog();
+    }
 
-      container.querySelectorAll(".preset-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const p = presets.find((item) => item.id === btn.dataset.pid);
-          if (!p) return;
-          container.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("selected"));
-          btn.classList.add("selected");
-          populateForm(p.record);
-          runVerify();
+    function renderAuditLog() {
+      $("audit-count").textContent = String(state.auditLog.length);
+      if (!state.auditLog.length) {
+        $("audit-tbody").innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">No saved verifications yet.</td></tr>`;
+        return;
+      }
+      $("audit-tbody").innerHTML = state.auditLog
+        .slice(0, 15)
+        .map((e) => {
+          const t = new Date(e.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          return `
+            <tr>
+              <td class="mono" style="color:var(--text-muted); font-size:11.5px;">${esc(t)}</td>
+              <td><strong>${esc(e.material_name)}</strong> <span class="mono" style="color:var(--text-muted);">${esc(e.formula)}</span></td>
+              <td class="mono">${esc(e.property_type)}</td>
+              <td class="mono">${esc(e.raw_input)} → ${esc(e.canonical)}</td>
+              <td><span class="tag ${e.is_plausible ? "tag-pass" : "tag-err"}">${e.is_plausible ? "Plausible" : "Flagged"}</span></td>
+              <td class="mono">${e.verify_ms ?? "-"} ms</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    // Batch Audit View
+    function updateBatchCount() {
+      const txt = $("batch-input").value.trim();
+      if (!txt) {
+        $("batch-input-count").textContent = "0 records";
+        return;
+      }
+      try {
+        const recs = parseBatchText(txt);
+        $("batch-input-count").textContent = `${recs.length} records`;
+      } catch (_e) {
+        $("batch-input-count").textContent = "Invalid syntax";
+      }
+    }
+
+    function parseBatchText(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return [];
+      if (trimmed.startsWith("[")) return JSON.parse(trimmed);
+      if (trimmed.startsWith("{") && !trimmed.includes("\n")) return [JSON.parse(trimmed)];
+      return trimmed
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((l) => JSON.parse(l));
+    }
+
+    async function runBatchAudit() {
+      let records;
+      try {
+        records = parseBatchText($("batch-input").value);
+      } catch (err) {
+        alert("Batch JSON/JSONL parse error: " + err.message);
+        return;
+      }
+      if (!records.length) {
+        alert("Provide at least 1 record or click 'Load 20 Held-Out Samples'.");
+        return;
+      }
+      const resp = await fetch("/api/verify-batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ records }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        alert("Batch audit error: " + (data.error || resp.statusText));
+        return;
+      }
+      state.batchResults = data;
+      $("b-total").textContent = String(data.total);
+      $("b-plausible").textContent = String(data.plausible);
+      $("b-flagged").textContent = String(data.flagged);
+      $("b-latency").textContent = `${data.mean_ms} ms`;
+      renderBatchTable();
+    }
+
+    function renderBatchTable() {
+      const res = state.batchResults;
+      if (!res || !res.items) return;
+      const mode = $("batch-filter").value;
+      const rows = res.items.filter((it) => {
+        if (mode === "flagged") return it.result && !it.result.is_plausible;
+        if (mode === "plausible") return it.result && it.result.is_plausible;
+        return true;
+      });
+
+      $("batch-tbody").innerHTML = rows
+        .map((it) => {
+          const rec = it.record || {};
+          const r = it.result;
+          if (!r) {
+            return `<tr><td class="mono">${it.index + 1}</td><td colspan="5" style="color:var(--err-text);">${esc(it.error)}</td><td></td></tr>`;
+          }
+          const codes = (r.issues || []).map((i) => i.code).join(", ") || "—";
+          const iv = r.expected_interval ? `[${fmt(r.expected_interval[0], 2)}, ${fmt(r.expected_interval[1], 2)}]` : "N/A";
+          return `
+            <tr>
+              <td class="mono" style="color:var(--text-muted);">${it.index + 1}</td>
+              <td><strong>${esc(rec.material_name)}</strong><div class="mono" style="font-size:11px; color:var(--text-muted);">${esc(rec.formula || rec.smiles || "-")}</div></td>
+              <td class="mono" style="font-size:11.5px;">${esc(rec.property_type)}<div style="color:var(--text-muted);">${esc(rec.method_fidelity)}</div></td>
+              <td class="mono">${fmt(rec.value, 3)} ${esc(rec.unit)}</td>
+              <td class="mono">${r.canonical_value !== null ? fmt(r.canonical_value, 3) + " " + esc(r.canonical_unit) : "Invalid"}<div style="font-size:11px; color:var(--text-muted);">GNN: ${iv}</div></td>
+              <td><span class="tag ${r.is_plausible ? "tag-pass" : "tag-err"}">${r.is_plausible ? "Plausible" : "Flagged"}</span><div class="mono" style="font-size:11px; color:var(--text-muted); margin-top:3px;">${esc(codes)}</div></td>
+              <td><button type="button" class="btn btn-sm" onclick="openBatchItem(${it.index})">Inspect</button></td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    window.openBatchItem = function (idx) {
+      const it = state.batchResults?.items?.[idx];
+      if (!it || !it.record) return;
+      populateForm(it.record);
+      switchToTab("workspace");
+      runVerify();
+    };
+
+    // Benchmarks View with Interactive SVG Tooltips
+    function attachChartTooltips(container) {
+      const tip = container.querySelector(".chart-tip");
+      if (!tip) return;
+      container.querySelectorAll("[data-tip]").forEach((el) => {
+        el.addEventListener("mouseenter", () => {
+          tip.textContent = el.dataset.tip;
+          tip.style.opacity = "1";
+        });
+        el.addEventListener("mousemove", (ev) => {
+          const rect = container.getBoundingClientRect();
+          tip.style.left = `${Math.min(ev.clientX - rect.left + 10, rect.width - 180)}px`;
+          tip.style.top = `${Math.max(ev.clientY - rect.top - 28, 4)}px`;
+        });
+        el.addEventListener("mouseleave", () => {
+          tip.style.opacity = "0";
         });
       });
     }
 
-    // Tab 2: Impact, Savings & Closed-Loop Uplift
-    function renderImpactTab(data) {
+    function renderBenchmarks(data) {
       const suite = data.paper_suite || {};
       const multi = suite.multi_seed_summary || {};
       const ab = suite.primary_ablation || (data.results || {}).benchmark || {};
@@ -1389,150 +1541,122 @@
 
       const mgvFar = multi.matgraphverify ? multi.matgraphverify.false_acceptance_rate.mean : (ab.matgraphverify?.false_acceptance_rate || 0);
       const rulesFar = multi.rules_only ? multi.rules_only.false_acceptance_rate.mean : (ab.rules_only?.false_acceptance_rate || 0);
-      const relFarReduction = rulesFar > 0 ? ((rulesFar - mgvFar) / rulesFar) * 100 : 0;
+      const relFarRed = rulesFar > 0 ? ((rulesFar - mgvFar) / rulesFar) * 100 : 0;
 
-      const mgvAurocMean = multi.matgraphverify ? multi.matgraphverify.auroc.mean : (ab.matgraphverify?.auroc || 0);
-      const mgvAurocStd = multi.matgraphverify ? multi.matgraphverify.auroc.std : 0;
+      const mgvAu = multi.matgraphverify ? multi.matgraphverify.auroc.mean : (ab.matgraphverify?.auroc || 0);
+      const mgvAuStd = multi.matgraphverify ? multi.matgraphverify.auroc.std : 0;
 
-      const pass1Pct = (cl.pass_at_1_accuracy || 0) * 100;
-      const pass2Pct = (cl.pass_at_2_accuracy || 0) * 100;
-      const gainPp = (cl.accuracy_gain || 0) * 100;
-
-      const meanMs = tp.mean_ms_per_record ?? 0;
-      const recPerSec = tp.records_per_sec ?? 0;
+      const p1 = (cl.pass_at_1_accuracy || 0) * 100;
+      const p2 = (cl.pass_at_2_accuracy || 0) * 100;
+      const gain = (cl.accuracy_gain || 0) * 100;
 
       $("impact-kpis").innerHTML = [
-        {
-          cls: "emerald",
-          label: "Silent Error Reduction",
-          val: `-${relFarReduction.toFixed(1)}%`,
-          sub: `FAR cut <strong>${(rulesFar * 100).toFixed(1)}% → ${(mgvFar * 100).toFixed(1)}%</strong> vs. rules-only`,
-        },
-        {
-          cls: "",
-          label: "Closed-Loop Extraction Uplift",
-          val: `${pass1Pct.toFixed(1)}% → ${pass2Pct.toFixed(1)}%`,
-          sub: `<strong>+${gainPp.toFixed(1)} pp</strong> recovery (n=${cl.n_snippets || 0}, 0% clean loss)`,
-        },
-        {
-          cls: "navy",
-          label: "Multi-Seed AUROC",
-          val: `${mgvAurocMean.toFixed(4)}`,
-          sub: multi.matgraphverify ? `± ${mgvAurocStd.toFixed(4)} across seeds ${(suite.seeds || []).join(", ")}` : `Single seed benchmark`,
-        },
-        {
-          cls: "amber",
-          label: "Local Speed & API Savings",
-          val: `${meanMs} ms`,
-          sub: `<strong>${recPerSec} rec/s</strong> on CPU · $0 LLM judge calls`,
-        },
+        { label: "Silent Error Reduction", val: `-${relFarRed.toFixed(1)}%`, meta: `FAR cut ${(rulesFar * 100).toFixed(1)}% → ${(mgvFar * 100).toFixed(1)}% vs. rules` },
+        { label: "Closed-Loop Recovery", val: `${p1.toFixed(1)}% → ${p2.toFixed(1)}%`, meta: `+${gain.toFixed(1)} pp uplift (n=${cl.n_snippets || 0}, 0% clean loss)` },
+        { label: "Multi-Seed AUROC", val: `${mgvAu.toFixed(4)} ± ${mgvAuStd.toFixed(4)}`, meta: `Formula-only: ${fmt(mod.formula_only?.auroc, 4)} (no 3D CIF)` },
+        { label: "CPU Inference Speed", val: `${tp.mean_ms_per_record || "-"} ms/rec`, meta: `${tp.records_per_sec || "-"} rec/s · $0 external LLM calls` },
       ]
         .map(
           (k) => `
-            <div class="hero-card ${k.cls}">
-              <div class="k-label">${k.label}</div>
-              <div class="k-val">${k.val}</div>
-              <div class="k-sub">${k.sub}</div>
+            <div class="stat-card">
+              <div class="stat-label">${k.label}</div>
+              <div class="stat-num">${k.val}</div>
+              <div class="stat-meta">${k.meta}</div>
             </div>
           `
         )
         .join("");
 
-      // SVG 1: Closed-Loop Pass@1 vs Pass@2
+      // SVG 1: Closed Loop
       const clModes = [
         { key: "clean", label: "Clean" },
-        { key: "dropped_si_prefix", label: "SI Prefix Drop" },
-        { key: "fidelity_omission", label: "Fidelity Mix" },
+        { key: "dropped_si_prefix", label: "SI Prefix" },
+        { key: "fidelity_omission", label: "Fidelity" },
         { key: "row_swap", label: "Row Swap" },
         { key: "stoich_ocr", label: "Stoich OCR" },
       ].filter((m) => cl.per_mode && cl.per_mode[m.key]);
 
-      if (clModes.length > 0) {
-        $("cl-chart-sub").textContent = `${cl.n_snippets} literature excerpts: Pass@1 (${pass1Pct.toFixed(1)}%) → Pass@2 (${pass2Pct.toFixed(1)}%) with zero clean degradation.`;
-        let clBars = "";
-        const gW = 104;
-        const bW = 28;
-        const baseY = 192;
-        const maxH = 152;
+      if (clModes.length) {
+        $("cl-chart-sub").textContent = `${cl.n_snippets} literature excerpts`;
+        let bars = "";
+        const baseY = 176;
+        const maxH = 144;
         clModes.forEach((m, i) => {
-          const stats = cl.per_mode[m.key];
-          const gx = 50 + i * gW;
-          const v1 = stats.pass1_acc || 0;
-          const v2 = stats.pass2_acc || 0;
-          const h1 = v1 * maxH;
-          const h2 = v2 * maxH;
-          clBars += `<rect x="${gx}" y="${baseY - h1}" width="${bW}" height="${h1}" rx="3" fill="#94a3b8" />`;
-          clBars += `<text x="${gx + bW / 2}" y="${baseY - h1 - 5}" text-anchor="middle" font-size="9.5" fill="#475569" font-family="ui-monospace, monospace">${(v1 * 100).toFixed(0)}%</text>`;
-          clBars += `<rect x="${gx + bW + 5}" y="${baseY - h2}" width="${bW}" height="${h2}" rx="3" fill="#2563eb" />`;
-          clBars += `<text x="${gx + bW + 5 + bW / 2}" y="${baseY - h2 - 5}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e3a8a" font-family="ui-monospace, monospace">${(v2 * 100).toFixed(0)}%</text>`;
-          clBars += `<text x="${gx + bW + 2}" y="212" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">${m.label}</text>`;
+          const st = cl.per_mode[m.key];
+          const gx = 46 + i * 100;
+          const v1 = st.pass1_acc || 0;
+          const v2 = st.pass2_acc || 0;
+          bars += `<rect x="${gx}" y="${baseY - v1 * maxH}" width="26" height="${v1 * maxH}" rx="3" fill="#d4d4d8" data-tip="${m.label} Pass@1: ${(v1 * 100).toFixed(1)}% (${st.pass1_correct}/${st.count})" />`;
+          bars += `<rect x="${gx + 30}" y="${baseY - v2 * maxH}" width="26" height="${v2 * maxH}" rx="3" fill="#2563eb" data-tip="${m.label} Pass@2: ${(v2 * 100).toFixed(1)}% (${st.pass2_correct}/${st.count})" />`;
+          bars += `<text x="${gx + 43}" y="${baseY - v2 * maxH - 5}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#18181b" font-family="ui-monospace, monospace">${(v2 * 100).toFixed(0)}%</text>`;
+          bars += `<text x="${gx + 28}" y="194" text-anchor="middle" font-size="11" fill="#52525b">${m.label}</text>`;
         });
-
         $("closed-loop-chart").innerHTML = `
-          <svg viewBox="0 0 580 232" width="100%">
-            <line x1="36" y1="40" x2="565" y2="40" stroke="#e2e8f0" stroke-dasharray="3,3" />
-            <line x1="36" y1="${baseY - maxH * 0.5}" x2="565" y2="${baseY - maxH * 0.5}" stroke="#e2e8f0" stroke-dasharray="3,3" />
-            <line x1="36" y1="${baseY}" x2="565" y2="${baseY}" stroke="#94a3b8" />
-            <text x="30" y="44" text-anchor="end" font-size="10" fill="#64748b">100%</text>
-            <text x="30" y="${baseY - maxH * 0.5 + 3}" text-anchor="end" font-size="10" fill="#64748b">50%</text>
-            <text x="30" y="${baseY + 3}" text-anchor="end" font-size="10" fill="#64748b">0%</text>
-            ${clBars}
+          <div class="chart-tip"></div>
+          <svg viewBox="0 0 550 205" width="100%">
+            <line x1="36" y1="32" x2="535" y2="32" stroke="#e4e4e7" stroke-dasharray="2,3" />
+            <line x1="36" y1="${baseY - maxH * 0.5}" x2="535" y2="${baseY - maxH * 0.5}" stroke="#e4e4e7" stroke-dasharray="2,3" />
+            <line x1="36" y1="${baseY}" x2="535" y2="${baseY}" stroke="#d4d4d8" />
+            <text x="30" y="36" text-anchor="end" font-size="10" fill="#71717a">100%</text>
+            <text x="30" y="${baseY - maxH * 0.5 + 3}" text-anchor="end" font-size="10" fill="#71717a">50%</text>
+            <text x="30" y="${baseY + 3}" text-anchor="end" font-size="10" fill="#71717a">0%</text>
+            ${bars}
           </svg>
-          <div style="display:flex; gap:18px; justify-content:center; font-size:12px; color:var(--text-secondary);">
-            <span><span class="dot" style="background:#94a3b8; width:10px; height:10px;"></span> Pass@1 (Unverified)</span>
-            <span><span class="dot" style="background:#2563eb; width:10px; height:10px;"></span> <strong>Pass@2 (+ MatGraphVerify Loop)</strong></span>
+          <div style="display:flex; gap:16px; justify-content:center; font-size:11.5px; color:var(--text-secondary);">
+            <span><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#d4d4d8; margin-right:4px;"></span>Pass@1 (Unverified)</span>
+            <span><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#2563eb; margin-right:4px;"></span>Pass@2 (+ MatGraphVerify)</span>
           </div>
         `;
+        attachChartTooltips($("closed-loop-chart"));
       }
 
-      // SVG 2: Ablation + Formula-Only Modality
-      const metricDefs = [
+      // SVG 2: Ablation + Modality
+      const mDefs = [
         { key: "auroc", label: "AUROC" },
         { key: "auprc", label: "AUPRC" },
         { key: "f1", label: "F1" },
         { key: "recall", label: "Recall" },
       ];
-      const variantDefs = [
-        { label: "Rules Only", src: ab.rules_only, color: "#94a3b8" },
-        { label: "GNN Only", src: ab.gnn_only, color: "#60a5fa" },
-        { label: "Formula-Only", src: mod.formula_only, color: "#38bdf8" },
-        { label: "Full (3D+Rules)", src: ab.matgraphverify, color: "#1d4ed8" },
+      const vDefs = [
+        { label: "Rules Only", src: ab.rules_only, color: "#d4d4d8" },
+        { label: "GNN Only", src: ab.gnn_only, color: "#93c5fd" },
+        { label: "Formula-Only", src: mod.formula_only, color: "#3b82f6" },
+        { label: "Full 3D+Rules", src: ab.matgraphverify, color: "#18181b" },
       ].filter((v) => v.src);
 
       let abBars = "";
-      const abGW = 128;
-      const abBW = 22;
-      const baseY2 = 192;
-      const maxH2 = 152;
-      metricDefs.forEach((m, gi) => {
-        const gx = 52 + gi * abGW;
-        variantDefs.forEach((v, vi) => {
+      const baseY2 = 176;
+      const maxH2 = 144;
+      mDefs.forEach((m, gi) => {
+        const gx = 48 + gi * 124;
+        vDefs.forEach((v, vi) => {
           const val = v.src[m.key] || 0;
-          const h = val * maxH2;
-          const bx = gx + vi * (abBW + 4);
-          abBars += `<rect x="${bx}" y="${baseY2 - h}" width="${abBW}" height="${h}" rx="3" fill="${v.color}" />`;
-          abBars += `<text x="${bx + abBW / 2}" y="${baseY2 - h - 4}" text-anchor="middle" font-size="8.5" fill="#334155" font-family="ui-monospace, monospace">${val.toFixed(2)}</text>`;
+          const bx = gx + vi * 25;
+          abBars += `<rect x="${bx}" y="${baseY2 - val * maxH2}" width="21" height="${val * maxH2}" rx="3" fill="${v.color}" data-tip="${v.label} ${m.label}: ${val.toFixed(4)}" />`;
+          abBars += `<text x="${bx + 10.5}" y="${baseY2 - val * maxH2 - 4}" text-anchor="middle" font-size="8.5" fill="#52525b" font-family="ui-monospace, monospace">${val.toFixed(2)}</text>`;
         });
-        abBars += `<text x="${gx + (variantDefs.length * (abBW + 4)) / 2 - 2}" y="212" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">${m.label}</text>`;
+        abBars += `<text x="${gx + (vDefs.length * 25) / 2 - 2}" y="194" text-anchor="middle" font-size="11" fill="#52525b">${m.label}</text>`;
       });
 
       $("ablation-chart").innerHTML = `
-        <svg viewBox="0 0 580 232" width="100%">
-          <line x1="36" y1="40" x2="565" y2="40" stroke="#e2e8f0" stroke-dasharray="3,3" />
-          <line x1="36" y1="${baseY2 - maxH2 * 0.5}" x2="565" y2="${baseY2 - maxH2 * 0.5}" stroke="#e2e8f0" stroke-dasharray="3,3" />
-          <line x1="36" y1="${baseY2}" x2="565" y2="${baseY2}" stroke="#94a3b8" />
-          <text x="30" y="44" text-anchor="end" font-size="10" fill="#64748b">1.0</text>
-          <text x="30" y="${baseY2 - maxH2 * 0.5 + 3}" text-anchor="end" font-size="10" fill="#64748b">0.5</text>
-          <text x="30" y="${baseY2 + 3}" text-anchor="end" font-size="10" fill="#64748b">0.0</text>
+        <div class="chart-tip"></div>
+        <svg viewBox="0 0 550 205" width="100%">
+          <line x1="36" y1="32" x2="535" y2="32" stroke="#e4e4e7" stroke-dasharray="2,3" />
+          <line x1="36" y1="${baseY2 - maxH2 * 0.5}" x2="535" y2="${baseY2 - maxH2 * 0.5}" stroke="#e4e4e7" stroke-dasharray="2,3" />
+          <line x1="36" y1="${baseY2}" x2="535" y2="${baseY2}" stroke="#d4d4d8" />
+          <text x="30" y="36" text-anchor="end" font-size="10" fill="#71717a">1.0</text>
+          <text x="30" y="${baseY2 - maxH2 * 0.5 + 3}" text-anchor="end" font-size="10" fill="#71717a">0.5</text>
+          <text x="30" y="${baseY2 + 3}" text-anchor="end" font-size="10" fill="#71717a">0.0</text>
           ${abBars}
         </svg>
-        <div style="display:flex; flex-wrap:wrap; gap:14px; justify-content:center; font-size:12px; color:var(--text-secondary);">
-          ${variantDefs.map((v) => `<span><span class="dot" style="background:${v.color}; width:10px; height:10px;"></span> ${v.label}</span>`).join("")}
+        <div style="display:flex; flex-wrap:wrap; gap:14px; justify-content:center; font-size:11.5px; color:var(--text-secondary);">
+          ${vDefs.map((v) => `<span><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:${v.color}; margin-right:4px;"></span>${v.label}</span>`).join("")}
         </div>
       `;
+      attachChartTooltips($("ablation-chart"));
 
-      // Corruption Breakdown Table
-      const modes = [
+      // Tables
+      const cModes = [
         { key: "unit_scale_error", label: "Unit Scale (1000× / Dim)" },
         { key: "stoichiometry_error", label: "Stoichiometry / Valence" },
         { key: "row_swap_error", label: "Table Row / Polymorph Swap" },
@@ -1541,103 +1665,68 @@
       ];
       $("corruption-table-wrap").innerHTML = `
         <table>
-          <thead><tr><th>Failure Mode</th><th>Rules Only</th><th>GNN Only</th><th>Formula-Only</th><th>Full MatGraphVerify</th></tr></thead>
+          <thead><tr><th>Mode</th><th>Rules</th><th>GNN</th><th>Formula-Only</th><th>Full</th></tr></thead>
           <tbody>
-            ${modes
+            ${cModes
               .map((md) => {
                 const r1 = (ab.rules_only?.per_type?.[md.key]?.rate || 0) * 100;
                 const r2 = (ab.gnn_only?.per_type?.[md.key]?.rate || 0) * 100;
-                const rF = (mod.formula_only?.per_type?.[md.key]?.rate || 0) * 100;
+                const rf = (mod.formula_only?.per_type?.[md.key]?.rate || 0) * 100;
                 const r3 = (ab.matgraphverify?.per_type?.[md.key]?.rate || 0) * 100;
-                return `
-                  <tr>
-                    <td><strong>${md.label}</strong></td>
-                    <td class="mono">${r1.toFixed(1)}%</td>
-                    <td class="mono">${r2.toFixed(1)}%</td>
-                    <td class="mono">${rF.toFixed(1)}%</td>
-                    <td class="mono" style="font-weight:700; color:${md.key === "clean" ? "var(--text-muted)" : "var(--pass)"};">${r3.toFixed(1)}%</td>
-                  </tr>
-                `;
+                return `<tr><td>${md.label}</td><td class="mono">${r1.toFixed(1)}%</td><td class="mono">${r2.toFixed(1)}%</td><td class="mono">${rf.toFixed(1)}%</td><td class="mono" style="font-weight:600;">${r3.toFixed(1)}%</td></tr>`;
               })
               .join("")}
           </tbody>
         </table>
       `;
 
-      // Modality & Operational Table
       const modRows = [
-        { label: "Full 3D Crystal + Rules (3-seed mean)", a: multi.matgraphverify ? `${multi.matgraphverify.auroc.mean.toFixed(4)} ± ${multi.matgraphverify.auroc.std.toFixed(4)}` : fmt(ab.matgraphverify?.auroc, 4), f1: multi.matgraphverify ? `${multi.matgraphverify.f1.mean.toFixed(4)} ± ${multi.matgraphverify.f1.std.toFixed(4)}` : fmt(ab.matgraphverify?.f1, 4), rec: multi.matgraphverify ? `${(multi.matgraphverify.recall.mean * 100).toFixed(1)}%` : `${((ab.matgraphverify?.recall || 0) * 100).toFixed(1)}%`, far: multi.matgraphverify ? `${(multi.matgraphverify.false_acceptance_rate.mean * 100).toFixed(1)}%` : "-" },
-        { label: "Formula-Only (No 3D Coordinates, s42)", a: fmt(mod.formula_only?.auroc, 4), f1: fmt(mod.formula_only?.f1, 4), rec: `${((mod.formula_only?.recall || 0) * 100).toFixed(1)}%`, far: `${((mod.formula_only?.false_acceptance_rate || 0) * 100).toFixed(1)}%` },
-        { label: "GNN Only (3-seed mean)", a: multi.gnn_only ? `${multi.gnn_only.auroc.mean.toFixed(4)} ± ${multi.gnn_only.auroc.std.toFixed(4)}` : fmt(ab.gnn_only?.auroc, 4), f1: multi.gnn_only ? `${multi.gnn_only.f1.mean.toFixed(4)} ± ${multi.gnn_only.f1.std.toFixed(4)}` : fmt(ab.gnn_only?.f1, 4), rec: multi.gnn_only ? `${(multi.gnn_only.recall.mean * 100).toFixed(1)}%` : "-", far: multi.gnn_only ? `${(multi.gnn_only.false_acceptance_rate.mean * 100).toFixed(1)}%` : "-" },
-        { label: "Rules Only (3-seed mean)", a: multi.rules_only ? `${multi.rules_only.auroc.mean.toFixed(4)} ± ${multi.rules_only.auroc.std.toFixed(4)}` : fmt(ab.rules_only?.auroc, 4), f1: multi.rules_only ? `${multi.rules_only.f1.mean.toFixed(4)} ± ${multi.rules_only.f1.std.toFixed(4)}` : fmt(ab.rules_only?.f1, 4), rec: multi.rules_only ? `${(multi.rules_only.recall.mean * 100).toFixed(1)}%` : "-", far: multi.rules_only ? `${(multi.rules_only.false_acceptance_rate.mean * 100).toFixed(1)}%` : "-" },
+        { label: "Full 3D + Rules (3-seed)", a: multi.matgraphverify ? `${multi.matgraphverify.auroc.mean.toFixed(4)} ± ${multi.matgraphverify.auroc.std.toFixed(4)}` : fmt(ab.matgraphverify?.auroc, 4), f1: multi.matgraphverify ? `${multi.matgraphverify.f1.mean.toFixed(4)} ± ${multi.matgraphverify.f1.std.toFixed(4)}` : fmt(ab.matgraphverify?.f1, 4), far: multi.matgraphverify ? `${(multi.matgraphverify.false_acceptance_rate.mean * 100).toFixed(1)}%` : "-" },
+        { label: "Formula-Only (No CIF, s42)", a: fmt(mod.formula_only?.auroc, 4), f1: fmt(mod.formula_only?.f1, 4), far: `${((mod.formula_only?.false_acceptance_rate || 0) * 100).toFixed(1)}%` },
+        { label: "GNN Only (3-seed)", a: multi.gnn_only ? `${multi.gnn_only.auroc.mean.toFixed(4)} ± ${multi.gnn_only.auroc.std.toFixed(4)}` : fmt(ab.gnn_only?.auroc, 4), f1: multi.gnn_only ? `${multi.gnn_only.f1.mean.toFixed(4)} ± ${multi.gnn_only.f1.std.toFixed(4)}` : fmt(ab.gnn_only?.f1, 4), far: multi.gnn_only ? `${(multi.gnn_only.false_acceptance_rate.mean * 100).toFixed(1)}%` : "-" },
+        { label: "Rules Only (3-seed)", a: multi.rules_only ? `${multi.rules_only.auroc.mean.toFixed(4)} ± ${multi.rules_only.auroc.std.toFixed(4)}` : fmt(ab.rules_only?.auroc, 4), f1: multi.rules_only ? `${multi.rules_only.f1.mean.toFixed(4)} ± ${multi.rules_only.f1.std.toFixed(4)}` : fmt(ab.rules_only?.f1, 4), far: multi.rules_only ? `${(multi.rules_only.false_acceptance_rate.mean * 100).toFixed(1)}%` : "-" },
       ];
       $("modality-table-wrap").innerHTML = `
         <table>
-          <thead><tr><th>Configuration</th><th>AUROC</th><th>F1</th><th>Recall</th><th>FAR (↓)</th></tr></thead>
+          <thead><tr><th>Variant</th><th>AUROC</th><th>F1</th><th>FAR (↓)</th></tr></thead>
           <tbody>
-            ${modRows
-              .map(
-                (r) => `
-                  <tr>
-                    <td><strong>${r.label}</strong></td>
-                    <td class="mono">${r.a}</td>
-                    <td class="mono">${r.f1}</td>
-                    <td class="mono">${r.rec}</td>
-                    <td class="mono">${r.far}</td>
-                  </tr>
-                `
-              )
-              .join("")}
+            ${modRows.map((r) => `<tr><td style="font-weight:500;">${r.label}</td><td class="mono">${r.a}</td><td class="mono">${r.f1}</td><td class="mono">${r.far}</td></tr>`).join("")}
           </tbody>
         </table>
       `;
     }
 
-    // Tab 3: Benchmark Explorer
     function renderCasesTable() {
       const q = $("case-search").value.trim().toLowerCase();
-      const typeFilter = $("case-filter-type").value;
-      const propFilter = $("case-filter-prop").value;
+      const typeF = $("case-filter-type").value;
+      const propF = $("case-filter-prop").value;
       const all = state.apiData?.cases_summary || [];
-
-      $("explorer-title").textContent = `MatPhysBench v1 Case Inspector (${all.length} Held-Out Records)`;
+      $("explorer-title").textContent = `Benchmark Case Explorer (${all.length} Held-Out Records)`;
 
       const filtered = all.filter((c) => {
-        if (typeFilter !== "all" && c.corruption_type !== typeFilter) return false;
-        if (propFilter !== "all" && c.property_type !== propFilter) return false;
+        if (typeF !== "all" && c.corruption_type !== typeF) return false;
+        if (propF !== "all" && c.property_type !== propF) return false;
         if (q) {
           const hay = `${c.record_id} ${c.material_name} ${c.formula} ${c.source_doi || ""}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
+      $("case-count-label").textContent = `${Math.min(filtered.length, 60)} / ${filtered.length} shown`;
 
-      $("case-count-label").textContent = `Showing ${Math.min(filtered.length, 60)} of ${filtered.length} matching (${all.length} total)`;
-
-      const slice = filtered.slice(0, 60);
-      $("cases-tbody").innerHTML = slice
+      $("cases-tbody").innerHTML = filtered
+        .slice(0, 60)
         .map(
           (c) => `
             <tr>
-              <td class="mono" style="font-size:11.5px;">${escapeHtml(c.record_id)}</td>
-              <td>
-                <strong>${escapeHtml(c.material_name)}</strong>
-                <div class="mono" style="font-size:11px; color:var(--text-muted);">
-                  ${escapeHtml(c.formula || "-")} ${c.has_structure ? "· 3D crystal" : ""}
-                </div>
-              </td>
-              <td class="mono">${escapeHtml(c.property_type)}</td>
-              <td class="mono">${fmt(c.value, 3)} ${escapeHtml(c.unit)}</td>
-              <td class="mono">${fmt(c.ground_truth_value, 3)} ${escapeHtml(c.ground_truth_unit)}</td>
-              <td class="mono">${escapeHtml(c.method_fidelity)}</td>
-              <td>
-                <span class="badge ${c.is_corrupted ? "error" : "pass"}">${escapeHtml(c.corruption_type)}</span>
-              </td>
-              <td>
-                <button type="button" class="btn-secondary" style="padding:5px 9px; font-size:11.5px;" onclick="loadBenchmarkCase(${c.idx})">
-                  Inspect &amp; Verify
-                </button>
-              </td>
+              <td class="mono" style="font-size:11.5px; color:var(--text-muted);">${esc(c.record_id)}</td>
+              <td><strong>${esc(c.material_name)}</strong> <span class="mono" style="font-size:11px; color:var(--text-muted);">${c.has_structure ? "3D" : "Comp"}</span></td>
+              <td class="mono">${esc(c.property_type)}</td>
+              <td class="mono">${fmt(c.value, 3)} ${esc(c.unit)}</td>
+              <td class="mono">${fmt(c.ground_truth_value, 3)} ${esc(c.ground_truth_unit)}</td>
+              <td class="mono">${esc(c.method_fidelity)}</td>
+              <td><span class="tag ${c.is_corrupted ? "tag-err" : "tag-pass"}">${esc(c.corruption_type)}</span></td>
+              <td><button type="button" class="btn btn-sm" onclick="loadBenchmarkCase(${c.idx})">Inspect</button></td>
             </tr>
           `
         )
@@ -1648,85 +1737,71 @@
       const resp = await fetch(`/api/case/${idx}`);
       if (!resp.ok) return;
       const fullCase = await resp.json();
-      const rec = fullCase.record;
-      document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("selected"));
+      $("preset-select").value = "";
       populateForm(
-        rec,
-        `Loaded case #${idx} (${fullCase.corruption_type}, truth=${fmt(fullCase.ground_truth_value, 3)} ${fullCase.ground_truth_unit}) with crystal graph intact`,
+        fullCase.record,
+        `Case #${idx} (${fullCase.corruption_type}, truth=${fmt(fullCase.ground_truth_value, 3)} ${fullCase.ground_truth_unit})`,
         idx
       );
-      switchToTab("verifier");
+      switchToTab("workspace");
       await runVerify();
     };
 
-    // Tab 4: Conformal Coverage & Parameters
     function renderCalibration(data) {
       const suite = data.paper_suite || {};
       const training = suite.primary_training || (data.results || {}).training || {};
       const maes = training.cal_mae || {};
-      const cov = suite.conformal_coverage || {};
-      const curves = cov.curves || {};
+      const curves = (suite.conformal_coverage || {}).curves || {};
       const calibrator = data.calibrator || {};
 
-      // Empirical Coverage SVG Chart
       const series = [
-        { key: "band_gap", label: "Band Gap (DFT-PBE)", color: "#2563eb" },
+        { key: "band_gap", label: "Band Gap (PBE)", color: "#2563eb" },
         { key: "formation_energy_per_atom", label: "Formation Energy", color: "#059669" },
         { key: "bulk_modulus", label: "Bulk Modulus", color: "#d97706" },
         { key: "density", label: "Density", color: "#7c3aed" },
         { key: "band_gap:experimental", label: "Band Gap (Exp.)", color: "#dc2626" },
       ];
-      const mapX = (nom) => 60 + ((nom - 0.78) / (0.97 - 0.78)) * 470;
-      const mapY = (emp) => 190 - ((emp - 0.72) / (1.01 - 0.72)) * 160;
+      const mapX = (n) => 55 + ((n - 0.78) / (0.97 - 0.78)) * 455;
+      const mapY = (e) => 176 - ((e - 0.72) / (1.01 - 0.72)) * 144;
 
-      let linesSvg = `<line x1="${mapX(0.78)}" y1="${mapY(0.78)}" x2="${mapX(0.97)}" y2="${mapY(0.97)}" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="4,4" />`;
+      let lines = `<line x1="${mapX(0.78)}" y1="${mapY(0.78)}" x2="${mapX(0.97)}" y2="${mapY(0.97)}" stroke="#71717a" stroke-width="1.25" stroke-dasharray="4,4" />`;
       series.forEach((s) => {
         const pts = (curves[s.key] || []).slice().sort((a, b) => a.nominal - b.nominal);
         if (!pts.length) return;
         const d = pts.map((p, idx) => `${idx === 0 ? "M" : "L"}${mapX(p.nominal)},${mapY(p.empirical_coverage)}`).join(" ");
-        linesSvg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.2" />`;
+        lines += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" />`;
         pts.forEach((p) => {
-          linesSvg += `<circle cx="${mapX(p.nominal)}" cy="${mapY(p.empirical_coverage)}" r="4" fill="${s.color}" stroke="#fff" stroke-width="1.2" />`;
+          lines += `<circle cx="${mapX(p.nominal)}" cy="${mapY(p.empirical_coverage)}" r="4" fill="${s.color}" stroke="#fff" stroke-width="1.2" data-tip="${s.label} (${(p.nominal * 100).toFixed(0)}% nominal): ${(p.empirical_coverage * 100).toFixed(2)}% empirical" />`;
         });
       });
 
       $("coverage-chart").innerHTML = `
-        <svg viewBox="0 0 560 220" width="100%">
-          ${[0.80, 0.90, 0.95].map((n) => `<line x1="${mapX(n)}" y1="26" x2="${mapX(n)}" y2="190" stroke="#e2e8f0" /><text x="${mapX(n)}" y="208" text-anchor="middle" font-size="10.5" fill="#64748b">${(n * 100).toFixed(0)}%</text>`).join("")}
-          ${[0.75, 0.85, 0.95, 1.0].map((y) => `<line x1="60" y1="${mapY(y)}" x2="530" y2="${mapY(y)}" stroke="#e2e8f0" stroke-dasharray="3,3" /><text x="52" y="${mapY(y) + 3}" text-anchor="end" font-size="10" fill="#64748b">${(y * 100).toFixed(0)}%</text>`).join("")}
-          ${linesSvg}
+        <div class="chart-tip"></div>
+        <svg viewBox="0 0 540 202" width="100%">
+          ${[0.80, 0.90, 0.95].map((n) => `<line x1="${mapX(n)}" y1="24" x2="${mapX(n)}" y2="176" stroke="#e4e4e7" /><text x="${mapX(n)}" y="192" text-anchor="middle" font-size="10.5" fill="#71717a">${(n * 100).toFixed(0)}%</text>`).join("")}
+          ${[0.75, 0.85, 0.95, 1.0].map((y) => `<line x1="55" y1="${mapY(y)}" x2="510" y2="${mapY(y)}" stroke="#e4e4e7" stroke-dasharray="2,3" /><text x="48" y="${mapY(y) + 3}" text-anchor="end" font-size="10" fill="#71717a">${(y * 100).toFixed(0)}%</text>`).join("")}
+          ${lines}
         </svg>
         <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center; font-size:11.5px; color:var(--text-secondary);">
-          <span>--- Ideal y=x</span>
-          ${series.map((s) => `<span><span class="dot" style="background:${s.color}; width:9px; height:9px;"></span> ${s.label}</span>`).join("")}
+          ${series.map((s) => `<span><span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:${s.color}; margin-right:4px;"></span>${s.label}</span>`).join("")}
         </div>
       `;
+      attachChartTooltips($("coverage-chart"));
 
       const units = { band_gap: "eV", formation_energy_per_atom: "eV/atom", bulk_modulus: "GPa", density: "g/cm^3" };
       const maeRows = Object.entries(maes)
         .map(([prop, val]) => {
           const c95 = (curves[prop] || []).find((c) => Math.abs(c.alpha - 0.05) < 1e-3);
-          return `
-            <tr>
-              <td class="mono">${escapeHtml(prop)}</td>
-              <td class="mono">${escapeHtml(units[prop] || "")}</td>
-              <td class="mono"><strong>${fmt(val, 4)}</strong></td>
-              <td class="mono">${c95 ? (c95.empirical_coverage * 100).toFixed(2) + "% (n=" + c95.n_test + ")" : "-"}</td>
-            </tr>
-          `;
+          return `<tr><td class="mono">${esc(prop)}</td><td class="mono">${esc(units[prop] || "")}</td><td class="mono">${fmt(val, 4)}</td><td class="mono">${c95 ? (c95.empirical_coverage * 100).toFixed(2) + "%" : "-"}</td></tr>`;
         })
         .join("");
       const exp95 = (curves["band_gap:experimental"] || []).find((c) => Math.abs(c.alpha - 0.05) < 1e-3);
-
       $("mae-table-wrap").innerHTML = `
-        <p style="font-size:12px; color:var(--text-muted); margin:0 0 8px;">
-          Disjoint formula split: <strong>${(training.n_train || 0).toLocaleString()}</strong> train / <strong>${(training.n_cal || 0).toLocaleString()}</strong> cal / <strong>${(training.n_test || 0).toLocaleString()}</strong> test · Final Gaussian NLL: <span class="mono">${fmt(training.train_loss_final, 4)}</span>
-        </p>
         <table>
-          <thead><tr><th>Property</th><th>Unit</th><th>Cal MAE</th><th>Empirical 95% Cov.</th></tr></thead>
+          <thead><tr><th>Property</th><th>Unit</th><th>Cal MAE</th><th>95% Coverage</th></tr></thead>
           <tbody>
             ${maeRows}
-            ${exp95 ? `<tr><td class="mono">band_gap:experimental</td><td class="mono">eV</td><td class="mono">Two-Regime</td><td class="mono"><strong>${(exp95.empirical_coverage * 100).toFixed(2)}%</strong> (n=${exp95.n_test})</td></tr>` : ""}
+            ${exp95 ? `<tr><td class="mono">band_gap:experimental</td><td class="mono">eV</td><td class="mono">Two-Regime</td><td class="mono" style="font-weight:600;">${(exp95.empirical_coverage * 100).toFixed(2)}% (n=${exp95.n_test})</td></tr>` : ""}
           </tbody>
         </table>
       `;
@@ -1736,36 +1811,35 @@
         if (cp.high_regime) {
           calRows.push(`
             <tr>
-              <td class="mono" style="font-size:11.5px;">${escapeHtml(key)} &lt; ${cp.split_threshold}</td>
+              <td class="mono">${esc(key)} &lt; ${cp.split_threshold}</td>
               <td class="mono">${fmt(cp.scale, 3)}</td>
               <td class="mono">${fmt(cp.bias, 3)}</td>
-              <td class="mono"><strong>${fmt(cp.residual_quantile, 3)}</strong></td>
+              <td class="mono">${fmt(cp.residual_quantile, 3)}</td>
               <td class="mono">${cp.n_calibration - Number(cp.high_regime.n_calibration || 0)}</td>
             </tr>
             <tr>
-              <td class="mono" style="font-size:11.5px;">${escapeHtml(key)} ≥ ${cp.split_threshold}</td>
+              <td class="mono">${esc(key)} ≥ ${cp.split_threshold}</td>
               <td class="mono">${fmt(cp.high_regime.scale, 3)}</td>
               <td class="mono">${fmt(cp.high_regime.bias, 3)}</td>
-              <td class="mono"><strong>${fmt(cp.high_regime.residual_quantile, 3)}</strong></td>
+              <td class="mono" style="font-weight:600;">${fmt(cp.high_regime.residual_quantile, 3)}</td>
               <td class="mono">${cp.high_regime.n_calibration}</td>
             </tr>
           `);
         } else {
           calRows.push(`
             <tr>
-              <td class="mono" style="font-size:11.5px;">${escapeHtml(key)}</td>
+              <td class="mono">${esc(key)}</td>
               <td class="mono">${fmt(cp.scale, 3)}</td>
               <td class="mono">${fmt(cp.bias, 3)}</td>
-              <td class="mono"><strong>${fmt(cp.residual_quantile, 3)}</strong></td>
+              <td class="mono">${fmt(cp.residual_quantile, 3)}</td>
               <td class="mono">${cp.n_calibration}</td>
             </tr>
           `);
         }
       });
-
       $("cal-table-wrap").innerHTML = `
         <table>
-          <thead><tr><th>Property : Fidelity Regime</th><th>Scale</th><th>Bias</th><th>Quantile q</th><th>n_cal</th></tr></thead>
+          <thead><tr><th>Property : Fidelity</th><th>Scale</th><th>Bias</th><th>q</th><th>n_cal</th></tr></thead>
           <tbody>${calRows.join("")}</tbody>
         </table>
       `;
@@ -1777,19 +1851,24 @@
       const data = await resp.json();
       state.apiData = data;
 
-      const train = (data.paper_suite || {}).primary_training || (data.results || {}).training || {};
-      const totalCrystals = (train.n_train || 0) + (train.n_cal || 0) + (train.n_test || 0);
-      $("ckpt-pill").textContent = data.has_checkpoint
-        ? `CrystalGNN Ready · ${totalCrystals ? totalCrystals.toLocaleString() + " Crystals" : "Loaded"}`
-        : "Rules-Only Fallback";
-      $("corpus-pill").textContent = `MatPhysBench: ${(data.cases_summary || []).length} Cases`;
+      const tr = (data.paper_suite || {}).primary_training || (data.results || {}).training || {};
+      const totalCrystals = (tr.n_train || 0) + (tr.n_cal || 0) + (tr.n_test || 0);
       const tp = data.throughput || {};
-      $("speed-pill").textContent = tp.mean_ms_per_record
-        ? `${tp.mean_ms_per_record} ms/rec (${tp.records_per_sec} rec/s)`
-        : "Local CPU";
+      $("hdr-status").textContent = `${totalCrystals ? totalCrystals.toLocaleString() + " crystals" : "Model ready"} · ${tp.mean_ms_per_record || "-"} ms/rec`;
 
-      renderPresets(data.presets || []);
-      renderImpactTab(data);
+      const presets = data.presets || [];
+      $("preset-select").innerHTML =
+        `<option value="">Custom / Attached Record</option>` +
+        presets.map((p) => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join("");
+      $("preset-select").addEventListener("change", () => {
+        const p = presets.find((x) => x.id === $("preset-select").value);
+        if (p) {
+          populateForm(p.record);
+          runVerify();
+        }
+      });
+
+      renderBenchmarks(data);
       renderCasesTable();
       renderCalibration(data);
 
@@ -1797,60 +1876,118 @@
         e.preventDefault();
         runVerify();
       });
-      $("scale-1000-btn").addEventListener("click", () => {
-        $("f-value").value = String(Number((parseFloat($("f-value").value || "1") * 1000).toPrecision(6)));
-        runVerify();
-      });
-      $("div-1000-btn").addEventListener("click", () => {
-        $("f-value").value = String(Number((parseFloat($("f-value").value || "1") / 1000).toPrecision(6)));
-        runVerify();
-      });
+      $("scale-1000-btn").addEventListener("click", () => applyQuickScale(1000));
+      $("div-1000-btn").addEventListener("click", () => applyQuickScale(0.001));
       $("clear-case-btn").addEventListener("click", () => {
         state.attachedCaseIdx = null;
+        state.attachedCaseObj = null;
         $("loaded-case-banner").classList.remove("visible");
       });
+
       $("save-audit-btn").addEventListener("click", () => {
-        if (state.lastRecord && state.lastResult) {
-          saveAuditEntry(state.lastRecord, state.lastResult, state.lastVerifyMs);
-        }
+        if (!state.lastRecord || !state.lastResult) return;
+        const r = state.lastResult;
+        state.auditLog.unshift({
+          timestamp: new Date().toISOString(),
+          material_name: state.lastRecord.material_name,
+          formula: state.lastRecord.formula || state.lastRecord.smiles || "-",
+          property_type: state.lastRecord.property_type,
+          raw_input: `${state.lastRecord.value} ${state.lastRecord.unit}`,
+          canonical: r.canonical_value !== null ? `${fmt(r.canonical_value, 3)} ${r.canonical_unit}` : "Invalid",
+          method_fidelity: state.lastRecord.method_fidelity,
+          is_plausible: r.is_plausible,
+          anomaly_score: Number(r.anomaly_score.toFixed(3)),
+          verify_ms: state.lastVerifyMs,
+        });
+        if (state.auditLog.length > 50) state.auditLog.pop();
+        try { localStorage.setItem(AUDIT_KEY, JSON.stringify(state.auditLog)); } catch (_e) {}
+        renderAuditLog();
       });
       $("clear-audit-btn").addEventListener("click", () => {
         state.auditLog = [];
-        try { localStorage.removeItem(AUDIT_STORAGE_KEY); } catch (_e) {}
+        try { localStorage.removeItem(AUDIT_KEY); } catch (_e) {}
         renderAuditLog();
       });
-      $("export-audit-json-btn").addEventListener("click", () => {
-        downloadFile("matgraphverify_audit_log.json", JSON.stringify(state.auditLog, null, 2), "application/json");
-      });
+      $("export-audit-json-btn").addEventListener("click", () => downloadFile("matgraphverify_audit.json", JSON.stringify(state.auditLog, null, 2), "application/json"));
       $("export-audit-csv-btn").addEventListener("click", () => {
         const cols = ["timestamp", "material_name", "formula", "property_type", "raw_input", "canonical", "method_fidelity", "is_plausible", "anomaly_score", "verify_ms"];
-        const lines = [cols.join(",")].concat(
-          state.auditLog.map((row) => cols.map((c) => JSON.stringify(row[c] ?? "")).join(","))
-        );
-        downloadFile("matgraphverify_audit_log.csv", lines.join("\n"), "text/csv");
+        const lines = [cols.join(",")].concat(state.auditLog.map((row) => cols.map((c) => JSON.stringify(row[c] ?? "")).join(",")));
+        downloadFile("matgraphverify_audit.csv", lines.join("\n"), "text/csv");
       });
-      $("export-full-btn").addEventListener("click", () => {
-        const bundle = {
-          paper_suite: data.paper_suite || {},
-          results: data.results || {},
-          throughput: data.throughput || {},
-        };
-        downloadFile("matgraphverify_benchmark_bundle.json", JSON.stringify(bundle, null, 2), "application/json");
-      });
+      $("export-full-btn").addEventListener("click", () => downloadFile("matgraphverify_results.json", JSON.stringify({ paper_suite: data.paper_suite, throughput: data.throughput }, null, 2), "application/json"));
       $("copy-fb-btn").addEventListener("click", async () => {
-        const txt = $("feedback-text").textContent || "";
-        if (navigator.clipboard && txt) {
-          await navigator.clipboard.writeText(txt);
-          $("copy-fb-btn").textContent = "Copied!";
+        if (navigator.clipboard) {
+          await navigator.clipboard.writeText($("feedback-text").textContent || "");
+          $("copy-fb-btn").textContent = "Copied";
           setTimeout(() => { $("copy-fb-btn").textContent = "Copy Prompt"; }, 1200);
         }
       });
+
+      // Batch events
+      $("batch-input").addEventListener("input", updateBatchCount);
+      $("load-batch-sample-btn").addEventListener("click", async () => {
+        const r = await fetch("/api/batch-sample");
+        const d = await r.json();
+        const slim = (d.records || []).map((rec) => {
+          const out = { ...rec };
+          delete out.structure_dict;
+          return out;
+        });
+        $("batch-input").value = JSON.stringify(slim, null, 2);
+        updateBatchCount();
+        await runBatchAudit();
+      });
+      $("batch-file-input").addEventListener("change", (ev) => {
+        const f = ev.target.files?.[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          $("batch-input").value = String(reader.result || "");
+          updateBatchCount();
+        };
+        reader.readAsText(f);
+      });
+      $("run-batch-btn").addEventListener("click", runBatchAudit);
+      $("batch-filter").addEventListener("change", renderBatchTable);
+      $("export-batch-json-btn").addEventListener("click", () => {
+        if (state.batchResults) downloadFile("matgraphverify_batch_audit.json", JSON.stringify(state.batchResults, null, 2), "application/json");
+      });
+      $("export-batch-csv-btn").addEventListener("click", () => {
+        if (!state.batchResults?.items) return;
+        const cols = ["index", "material_name", "formula", "property_type", "raw_value", "unit", "canonical_value", "is_plausible", "anomaly_score", "issues", "verify_ms"];
+        const lines = [cols.join(",")].concat(
+          state.batchResults.items.map((it) => {
+            const rec = it.record || {};
+            const r = it.result || {};
+            return [
+              it.index + 1,
+              JSON.stringify(rec.material_name || ""),
+              JSON.stringify(rec.formula || ""),
+              JSON.stringify(rec.property_type || ""),
+              rec.value ?? "",
+              JSON.stringify(rec.unit || ""),
+              r.canonical_value ?? "",
+              r.is_plausible ?? "",
+              r.anomaly_score ?? "",
+              JSON.stringify((r.issues || []).map((i) => i.code).join(";")),
+              it.verify_ms ?? "",
+            ].join(",");
+          })
+        );
+        downloadFile("matgraphverify_batch_audit.csv", lines.join("\n"), "text/csv");
+      });
+
       $("case-search").addEventListener("input", renderCasesTable);
       $("case-filter-type").addEventListener("change", renderCasesTable);
       $("case-filter-prop").addEventListener("change", renderCasesTable);
 
-      const defaultBtn = document.querySelector('.preset-btn[data-pid="unit-1000x"]') || document.querySelector(".preset-btn");
-      if (defaultBtn) defaultBtn.click();
+      if (presets.length > 1) {
+        $("preset-select").value = "unit-1000x";
+        populateForm(presets[1].record);
+      } else if (presets.length) {
+        populateForm(presets[0].record);
+      }
+      await runVerify();
     }
 
     bootstrap();
