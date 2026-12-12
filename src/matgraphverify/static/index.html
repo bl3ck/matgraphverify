@@ -61,7 +61,7 @@
     .topbar-left {
       display: flex;
       align-items: center;
-      gap: 24px;
+      gap: 14px;
       min-width: 0;
     }
 
@@ -589,6 +589,31 @@
       font-size: 12px;
       color: var(--text-secondary);
     }
+
+    .dropzone {
+      border: 1.5px dashed var(--border-hover);
+      border-radius: 8px;
+      padding: 18px 16px;
+      text-align: center;
+      background: var(--surface);
+      transition: border-color 0.15s, background 0.15s;
+      margin-bottom: 16px;
+      cursor: pointer;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .dropzone-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
   </style>
 </head>
 <body>
@@ -606,7 +631,7 @@
       </div>
       <nav class="main-nav" role="tablist">
         <button class="active" data-tab="workspace">Workspace</button>
-        <button data-tab="batch">Batch Audit</button>
+        <button data-tab="batch">Paper Audit</button>
         <button data-tab="benchmarks">Benchmarks</button>
         <button data-tab="calibration">Calibration</button>
       </nav>
@@ -807,22 +832,48 @@
       </div>
     </section>
 
-    <!-- VIEW 2: BATCH AUDIT -->
+    <!-- VIEW 2: PAPER & BATCH AUDIT -->
     <section id="view-batch" class="view">
       <div class="page-header">
         <div>
-          <h1>Batch Verification &amp; Audit Export</h1>
-          <p>Validate JSON or JSONL extraction batches locally against physical invariants and crystal GNN bounds.</p>
+          <h1>Paper PDF Drop &amp; Batch Audit</h1>
+          <p>Drag and drop a real scientific paper (.pdf) or extracted JSON/JSONL batch to verify locally and run Pass@2 self-correction.</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn" id="load-batch-sample-btn">Load 20 Held-Out Samples</button>
+          <button type="button" class="btn" id="test-sample-pdf-btn">Try Sample Paper PDF</button>
+          <button type="button" class="btn" id="load-batch-sample-btn">Load 20 Held-Out Cases</button>
           <label class="btn" style="cursor:pointer;">
-            Upload JSON / JSONL
-            <input type="file" id="batch-file-input" accept=".json,.jsonl" style="display:none;" />
+            Upload File (.pdf / .json)
+            <input type="file" id="batch-file-input" accept=".pdf,.json,.jsonl" style="display:none;" />
           </label>
           <button type="button" class="btn btn-primary" id="run-batch-btn">Run Batch Audit</button>
         </div>
       </div>
+
+      <div class="dropzone" id="paper-dropzone">
+        <div class="dropzone-title">Drop a scientific paper (.pdf) or extracted dataset (.json / .jsonl) here</div>
+        <div class="dropzone-sub" id="dropzone-status">Extracts candidate property measurements locally via pypdf (or live OpenAI/Gemini API if key provided below) and verifies against CrystalPlausibilityGNN.</div>
+      </div>
+
+      <details style="margin-bottom:16px;">
+        <summary style="cursor:pointer; font-size:12px; color:var(--text-secondary); font-weight:500;">Optional Live LLM Extractor Config (defaults to zero-key offline scientific parser)</summary>
+        <div class="panel" style="margin-top:8px;">
+          <div class="panel-body form-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+            <div class="field">
+              <label for="llm-api-key">API Key (never stored)</label>
+              <input id="llm-api-key" type="password" placeholder="sk-… or blank for offline mode" />
+            </div>
+            <div class="field">
+              <label for="llm-model">Model</label>
+              <input id="llm-model" type="text" value="gpt-4o-mini" />
+            </div>
+            <div class="field">
+              <label for="llm-base-url">Base URL (optional)</label>
+              <input id="llm-base-url" type="text" placeholder="https://api.openai.com/v1" />
+            </div>
+          </div>
+        </div>
+      </details>
 
       <div class="two-col">
         <div class="panel">
@@ -863,12 +914,14 @@
               </div>
             </div>
             <div class="toolbar">
-              <span style="font-size:12px; color:var(--text-muted);">Filter results:</span>
+              <span style="font-size:12px; color:var(--text-muted);">Filter:</span>
               <select id="batch-filter" style="width:auto;">
                 <option value="all">All records</option>
                 <option value="flagged">Flagged hallucinations only</option>
                 <option value="plausible">Plausible only</option>
               </select>
+              <button type="button" class="btn btn-sm" id="retry-all-flagged-btn" style="display:none;">Retry All Flagged (Pass@2)</button>
+              <span class="mono" id="pdf-meta-badge" style="font-size:11.5px; color:var(--text-muted);"></span>
             </div>
           </div>
         </div>
@@ -938,10 +991,17 @@
 
         <div class="panel">
           <div class="panel-header">
-            <h2 class="panel-title">Modality &amp; Architecture Comparison</h2>
+            <h2 class="panel-title">Baseline &amp; Operating-Point Comparison</h2>
           </div>
           <div class="table-scroll" id="modality-table-wrap"></div>
         </div>
+      </div>
+
+      <div class="panel" id="op-points-panel" style="display:none;">
+        <div class="panel-header">
+          <h2 class="panel-title">Conformal Operating-Point Trade-off (Clean FPR vs. Recall)</h2>
+        </div>
+        <div class="table-scroll" id="op-points-wrap"></div>
       </div>
 
       <div class="panel">
@@ -1439,6 +1499,41 @@
         .map((l) => JSON.parse(l));
     }
 
+    function getLlmConfig() {
+      const apiKey = ($("llm-api-key")?.value || "").trim();
+      if (!apiKey) return null;
+      return {
+        api_key: apiKey,
+        model: ($("llm-model")?.value || "gpt-4o-mini").trim(),
+        base_url: ($("llm-base-url")?.value || "").trim(),
+      };
+    }
+
+    async function runPdfBytesVerification(filename, pdfBase64) {
+      $("dropzone-status").textContent = `Parsing & verifying ${filename}…`;
+      const resp = await fetch("/api/verify-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename, pdf_base64: pdfBase64, llm_config: getLlmConfig() }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        $("dropzone-status").textContent = "PDF parse failed — see alert.";
+        alert("PDF verification error: " + (data.error || resp.statusText));
+        return;
+      }
+      state.batchResults = data;
+      $("b-total").textContent = String(data.total);
+      $("b-plausible").textContent = String(data.plausible);
+      $("b-flagged").textContent = String(data.flagged);
+      $("b-latency").textContent = `${data.mean_ms} ms`;
+      $("pdf-meta-badge").textContent = `${data.filename} · ${data.num_pages}p · ${data.extractor_mode}`;
+      $("dropzone-status").textContent = `Verified ${data.total} extractions from ${data.filename} (${data.flagged} flagged) in ${data.total_ms} ms.`;
+      $("batch-input").value = JSON.stringify((data.items || []).map((it) => it.record), null, 2);
+      updateBatchCount();
+      renderBatchTable();
+    }
+
     async function runBatchAudit() {
       let records;
       try {
@@ -1448,7 +1543,7 @@
         return;
       }
       if (!records.length) {
-        alert("Provide at least 1 record or click 'Load 20 Held-Out Samples'.");
+        alert("Provide at least 1 record, drop a PDF, or click 'Load 20 Held-Out Cases'.");
         return;
       }
       const resp = await fetch("/api/verify-batch", {
@@ -1466,13 +1561,54 @@
       $("b-plausible").textContent = String(data.plausible);
       $("b-flagged").textContent = String(data.flagged);
       $("b-latency").textContent = `${data.mean_ms} ms`;
+      $("pdf-meta-badge").textContent = "";
       renderBatchTable();
     }
+
+    function updateBatchCountsFromState() {
+      const items = state.batchResults?.items || [];
+      let p = 0;
+      let f = 0;
+      items.forEach((it) => {
+        if (it.result) {
+          if (it.result.is_plausible) p += 1;
+          else f += 1;
+        }
+      });
+      $("b-total").textContent = String(items.length);
+      $("b-plausible").textContent = String(p);
+      $("b-flagged").textContent = String(f);
+    }
+
+    window.retryBatchItem = async function (idx) {
+      const it = state.batchResults?.items?.[idx];
+      if (!it || !it.record) return;
+      const resp = await fetch("/api/retry-pdf-item", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          record: it.record,
+          source_span: it.source_span || it.record.source_span || "",
+          llm_config: getLlmConfig(),
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) return;
+      it.record = data.record;
+      it.result = data.result;
+      it.verify_ms = data.verify_ms;
+      it.retried_pass2 = true;
+      updateBatchCountsFromState();
+      renderBatchTable();
+    };
 
     function renderBatchTable() {
       const res = state.batchResults;
       if (!res || !res.items) return;
       const mode = $("batch-filter").value;
+      const hasFlagged = res.items.some((it) => it.result && !it.result.is_plausible);
+      $("retry-all-flagged-btn").style.display = hasFlagged ? "inline-flex" : "none";
+
       const rows = res.items.filter((it) => {
         if (mode === "flagged") return it.result && !it.result.is_plausible;
         if (mode === "plausible") return it.result && it.result.is_plausible;
@@ -1488,15 +1624,22 @@
           }
           const codes = (r.issues || []).map((i) => i.code).join(", ") || "—";
           const iv = r.expected_interval ? `[${fmt(r.expected_interval[0], 2)}, ${fmt(r.expected_interval[1], 2)}]` : "N/A";
+          const spanNote = it.source_span ? `<div style="font-size:11px; color:var(--text-muted); max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${esc(it.source_span)}">${it.page ? `p${it.page}: ` : ""}${esc(it.source_span)}</div>` : "";
+          const statusLabel = r.is_plausible ? (it.retried_pass2 ? "Fixed (Pass@2)" : "Plausible") : "Flagged";
           return `
             <tr>
-              <td class="mono" style="color:var(--text-muted);">${it.index + 1}</td>
-              <td><strong>${esc(rec.material_name)}</strong><div class="mono" style="font-size:11px; color:var(--text-muted);">${esc(rec.formula || rec.smiles || "-")}</div></td>
+              <td class="mono" style="color:var(--text-muted); width:28px;">${it.index + 1}</td>
+              <td style="max-width:180px;"><strong>${esc(rec.material_name)}</strong> <span class="mono" style="font-size:11px; color:var(--text-muted);">${esc(rec.formula || rec.smiles || "-")}</span>${spanNote}</td>
               <td class="mono" style="font-size:11.5px;">${esc(rec.property_type)}<div style="color:var(--text-muted);">${esc(rec.method_fidelity)}</div></td>
-              <td class="mono">${fmt(rec.value, 3)} ${esc(rec.unit)}</td>
-              <td class="mono">${r.canonical_value !== null ? fmt(r.canonical_value, 3) + " " + esc(r.canonical_unit) : "Invalid"}<div style="font-size:11px; color:var(--text-muted);">GNN: ${iv}</div></td>
-              <td><span class="tag ${r.is_plausible ? "tag-pass" : "tag-err"}">${r.is_plausible ? "Plausible" : "Flagged"}</span><div class="mono" style="font-size:11px; color:var(--text-muted); margin-top:3px;">${esc(codes)}</div></td>
-              <td><button type="button" class="btn btn-sm" onclick="openBatchItem(${it.index})">Inspect</button></td>
+              <td class="mono" style="font-size:11.5px;">${fmt(rec.value, 3)} ${esc(rec.unit)}</td>
+              <td class="mono" style="font-size:11.5px;">${r.canonical_value !== null ? fmt(r.canonical_value, 3) + " " + esc(r.canonical_unit) : "Invalid"}<div style="font-size:11px; color:var(--text-muted);">GNN: ${iv}</div></td>
+              <td style="max-width:190px; overflow-wrap:anywhere;"><span class="tag ${r.is_plausible ? "tag-pass" : "tag-err"}">${statusLabel}</span><div class="mono" style="font-size:10.5px; color:var(--text-muted); margin-top:3px;">${esc(codes)}</div></td>
+              <td style="white-space:nowrap;">
+                <div style="display:flex; gap:4px;">
+                  <button type="button" class="btn btn-sm" onclick="openBatchItem(${it.index})">Inspect</button>
+                  ${!r.is_plausible ? `<button type="button" class="btn btn-sm" onclick="retryBatchItem(${it.index})">Pass@2</button>` : ""}
+                </div>
+              </td>
             </tr>
           `;
         })
@@ -1680,9 +1823,12 @@
         </table>
       `;
 
+      const ridge = suite.ridge_baseline || {};
       const modRows = [
         { label: "Full 3D + Rules (3-seed)", a: multi.matgraphverify ? `${multi.matgraphverify.auroc.mean.toFixed(4)} ± ${multi.matgraphverify.auroc.std.toFixed(4)}` : fmt(ab.matgraphverify?.auroc, 4), f1: multi.matgraphverify ? `${multi.matgraphverify.f1.mean.toFixed(4)} ± ${multi.matgraphverify.f1.std.toFixed(4)}` : fmt(ab.matgraphverify?.f1, 4), far: multi.matgraphverify ? `${(multi.matgraphverify.false_acceptance_rate.mean * 100).toFixed(1)}%` : "-" },
         { label: "Formula-Only (No CIF, s42)", a: fmt(mod.formula_only?.auroc, 4), f1: fmt(mod.formula_only?.f1, 4), far: `${((mod.formula_only?.false_acceptance_rate || 0) * 100).toFixed(1)}%` },
+        ...(ridge.ridge_plus_rules ? [{ label: "Composition Ridge + Rules", a: fmt(ridge.ridge_plus_rules.auroc, 4), f1: fmt(ridge.ridge_plus_rules.f1, 4), far: `${(ridge.ridge_plus_rules.false_acceptance_rate * 100).toFixed(1)}%` }] : []),
+        ...(ridge.ridge_only ? [{ label: "Composition Ridge Only", a: fmt(ridge.ridge_only.auroc, 4), f1: fmt(ridge.ridge_only.f1, 4), far: `${(ridge.ridge_only.false_acceptance_rate * 100).toFixed(1)}%` }] : []),
         { label: "GNN Only (3-seed)", a: multi.gnn_only ? `${multi.gnn_only.auroc.mean.toFixed(4)} ± ${multi.gnn_only.auroc.std.toFixed(4)}` : fmt(ab.gnn_only?.auroc, 4), f1: multi.gnn_only ? `${multi.gnn_only.f1.mean.toFixed(4)} ± ${multi.gnn_only.f1.std.toFixed(4)}` : fmt(ab.gnn_only?.f1, 4), far: multi.gnn_only ? `${(multi.gnn_only.false_acceptance_rate.mean * 100).toFixed(1)}%` : "-" },
         { label: "Rules Only (3-seed)", a: multi.rules_only ? `${multi.rules_only.auroc.mean.toFixed(4)} ± ${multi.rules_only.auroc.std.toFixed(4)}` : fmt(ab.rules_only?.auroc, 4), f1: multi.rules_only ? `${multi.rules_only.f1.mean.toFixed(4)} ± ${multi.rules_only.f1.std.toFixed(4)}` : fmt(ab.rules_only?.f1, 4), far: multi.rules_only ? `${(multi.rules_only.false_acceptance_rate.mean * 100).toFixed(1)}%` : "-" },
       ];
@@ -1694,6 +1840,33 @@
           </tbody>
         </table>
       `;
+
+      const opPts = suite.operating_points || [];
+      if (opPts.length) {
+        $("op-points-panel").style.display = "block";
+        $("op-points-wrap").innerHTML = `
+          <table>
+            <thead><tr><th>Strictness α</th><th>Nominal Coverage</th><th>Clean FPR (↓)</th><th>Recall</th><th>Precision</th><th>F1</th><th>FAR (↓)</th></tr></thead>
+            <tbody>
+              ${opPts
+                .map(
+                  (pt) => `
+                    <tr>
+                      <td class="mono">α = ${pt.alpha.toFixed(2)}</td>
+                      <td class="mono">${(pt.nominal * 100).toFixed(0)}%</td>
+                      <td class="mono">${(pt.false_positive_rate * 100).toFixed(1)}%</td>
+                      <td class="mono">${(pt.recall * 100).toFixed(1)}%</td>
+                      <td class="mono">${(pt.precision * 100).toFixed(1)}%</td>
+                      <td class="mono">${pt.f1.toFixed(4)}</td>
+                      <td class="mono">${(pt.false_acceptance_rate * 100).toFixed(1)}%</td>
+                    </tr>
+                  `
+                )
+                .join("")}
+            </tbody>
+          </table>
+        `;
+      }
     }
 
     function renderCasesTable() {
@@ -1923,7 +2096,58 @@
         }
       });
 
-      // Batch events
+      // Batch & PDF Drag-and-Drop events
+      function handleUploadedFile(file) {
+        if (!file) return;
+        if (file.name.toLowerCase().endsWith(".pdf")) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const dataUrl = String(reader.result || "");
+            const b64 = dataUrl.includes(",") ? dataUrl.split(",", 2)[1] : dataUrl;
+            runPdfBytesVerification(file.name, b64);
+          };
+          reader.readAsDataURL(file);
+        } else {
+          const reader = new FileReader();
+          reader.onload = () => {
+            $("batch-input").value = String(reader.result || "");
+            updateBatchCount();
+            runBatchAudit();
+          };
+          reader.readAsText(file);
+        }
+      }
+
+      const dz = $("paper-dropzone");
+      dz.addEventListener("click", () => $("batch-file-input").click());
+      dz.addEventListener("dragover", (ev) => {
+        ev.preventDefault();
+        dz.classList.add("dragover");
+      });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", (ev) => {
+        ev.preventDefault();
+        dz.classList.remove("dragover");
+        const f = ev.dataTransfer?.files?.[0];
+        handleUploadedFile(f);
+      });
+
+      $("test-sample-pdf-btn").addEventListener("click", async () => {
+        $("dropzone-status").textContent = "Generating & parsing sample materials paper PDF…";
+        const r = await fetch("/api/sample-pdf");
+        const d = await r.json();
+        await runPdfBytesVerification(d.filename, d.pdf_base64);
+      });
+
+      $("retry-all-flagged-btn").addEventListener("click", async () => {
+        const items = state.batchResults?.items || [];
+        for (const it of items) {
+          if (it.result && !it.result.is_plausible) {
+            await window.retryBatchItem(it.index);
+          }
+        }
+      });
+
       $("batch-input").addEventListener("input", updateBatchCount);
       $("load-batch-sample-btn").addEventListener("click", async () => {
         const r = await fetch("/api/batch-sample");
@@ -1938,14 +2162,7 @@
         await runBatchAudit();
       });
       $("batch-file-input").addEventListener("change", (ev) => {
-        const f = ev.target.files?.[0];
-        if (!f) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          $("batch-input").value = String(reader.result || "");
-          updateBatchCount();
-        };
-        reader.readAsText(f);
+        handleUploadedFile(ev.target.files?.[0]);
       });
       $("run-batch-btn").addEventListener("click", runBatchAudit);
       $("batch-filter").addEventListener("change", renderBatchTable);

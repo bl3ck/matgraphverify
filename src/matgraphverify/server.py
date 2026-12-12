@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import json
 import signal
@@ -16,6 +17,11 @@ from typing import Any
 from pydantic import ValidationError
 from pymatgen.core import Composition, Structure
 
+from matgraphverify.pdf_ingest import (
+    create_sample_paper_pdf,
+    extract_candidates_from_pdf,
+    retry_pdf_record,
+)
 from matgraphverify.schemas import ExtractedRecord
 from matgraphverify.verifier import MatGraphVerifier
 
@@ -346,11 +352,25 @@ def make_handler(state: AppState) -> type[BaseHTTPRequestHandler]:
                 self._send_json(HTTPStatus.OK, {"records": sample})
                 return
 
+            if path == "/api/sample-pdf":
+                pdf_b64 = base64.b64encode(create_sample_paper_pdf()).decode("ascii")
+                self._send_json(
+                    HTTPStatus.OK,
+                    {"filename": "demo_materials_paper.pdf", "pdf_base64": pdf_b64},
+                )
+                return
+
             self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown endpoint {path}"})
 
         def do_POST(self) -> None:  # noqa: N802
             path = self.path.split("?", 1)[0]
-            if path not in ("/api/verify", "/api/verify-batch"):
+            allowed_posts = (
+                "/api/verify",
+                "/api/verify-batch",
+                "/api/verify-pdf",
+                "/api/retry-pdf-item",
+            )
+            if path not in allowed_posts:
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown endpoint {path}"})
                 return
 
@@ -365,6 +385,109 @@ def make_handler(state: AppState) -> type[BaseHTTPRequestHandler]:
                 payload = json.loads(raw_body.decode("utf-8"))
             except json.JSONDecodeError as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": f"Invalid JSON: {exc}"})
+                return
+
+            if path == "/api/verify-pdf":
+                if not isinstance(payload, dict) or not payload.get("pdf_base64"):
+                    self._send_json(
+                        HTTPStatus.BAD_REQUEST,
+                        {"error": "Expected JSON object with 'pdf_base64'."},
+                    )
+                    return
+                try:
+                    pdf_bytes = base64.b64decode(payload["pdf_base64"])
+                except Exception as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": f"Invalid base64: {exc}"})
+                    return
+                llm_cfg = payload.get("llm_config") if isinstance(payload, dict) else None
+                try:
+                    mode, extracted, num_pages = extract_candidates_from_pdf(
+                        pdf_bytes,
+                        llm_config=llm_cfg if isinstance(llm_cfg, dict) else None,
+                    )
+                except Exception as exc:
+                    self._send_json(
+                        HTTPStatus.UNPROCESSABLE_ENTITY,
+                        {"error": f"PDF parsing/extraction failed: {exc}"},
+                    )
+                    return
+
+                verified_items: list[dict[str, Any]] = []
+                plausible_n = 0
+                flagged_n = 0
+                t_all = time.perf_counter()
+                for idx, entry in enumerate(extracted):
+                    rec = ExtractedRecord.model_validate(entry["record"])
+                    rt0 = time.perf_counter()
+                    res = state.verifier.verify(rec)
+                    rms = round((time.perf_counter() - rt0) * 1000.0, 2)
+                    if res.is_plausible:
+                        plausible_n += 1
+                    else:
+                        flagged_n += 1
+                    verified_items.append(
+                        {
+                            "index": idx,
+                            "page": entry.get("page", 1),
+                            "source_span": entry.get("source_span", ""),
+                            "record": rec.model_dump(mode="json"),
+                            "result": res.model_dump(mode="json"),
+                            "chemistry_summary": _extract_structure_summary(rec),
+                            "verify_ms": rms,
+                        }
+                    )
+                total_ms = round((time.perf_counter() - t_all) * 1000.0, 2)
+                n_items = len(verified_items)
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "filename": payload.get("filename", "paper.pdf"),
+                        "num_pages": num_pages,
+                        "extractor_mode": mode,
+                        "total": n_items,
+                        "plausible": plausible_n,
+                        "flagged": flagged_n,
+                        "total_ms": total_ms,
+                        "mean_ms": round(total_ms / max(n_items, 1), 2),
+                        "items": verified_items,
+                    },
+                )
+                return
+
+            if path == "/api/retry-pdf-item":
+                if not isinstance(payload, dict) or not payload.get("record"):
+                    self._send_json(
+                        HTTPStatus.BAD_REQUEST,
+                        {"error": "Expected JSON object with 'record'."},
+                    )
+                    return
+                try:
+                    rec1 = ExtractedRecord.model_validate(payload["record"])
+                except ValidationError as exc:
+                    self._send_json(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": str(exc)})
+                    return
+                res1 = state.verifier.verify(rec1)
+                span = str(payload.get("source_span") or rec1.source_span or "")
+                llm_cfg = payload.get("llm_config") if isinstance(payload, dict) else None
+                rec2 = retry_pdf_record(
+                    rec1,
+                    res1,
+                    span,
+                    llm_config=llm_cfg if isinstance(llm_cfg, dict) else None,
+                )
+                rt0 = time.perf_counter()
+                res2 = state.verifier.verify(rec2)
+                rms = round((time.perf_counter() - rt0) * 1000.0, 2)
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "record": rec2.model_dump(mode="json"),
+                        "result": res2.model_dump(mode="json"),
+                        "chemistry_summary": _extract_structure_summary(rec2),
+                        "verify_ms": rms,
+                        "changed": rec2 != rec1,
+                    },
+                )
                 return
 
             if path == "/api/verify-batch":
