@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import signal
 import sys
+import time
 from dataclasses import dataclass
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -134,8 +135,10 @@ class AppState:
     verifier: MatGraphVerifier
     has_checkpoint: bool
     results: dict[str, Any]
+    paper_suite: dict[str, Any]
     cases: list[dict[str, Any]]
     cases_summary: list[dict[str, Any]]
+    throughput: dict[str, float]
 
 
 def _summarize_case(idx: int, raw_case: dict[str, Any]) -> dict[str, Any]:
@@ -174,11 +177,15 @@ def load_app_state(
     )
 
     results: dict[str, Any] = {}
+    paper_suite: dict[str, Any] = {}
     cases: list[dict[str, Any]] = []
     if report_dir:
         results_path = report_dir / "matphysbench_v1_results.json"
         if results_path.exists():
             results = json.loads(results_path.read_text(encoding="utf-8"))
+        paper_path = report_dir / "paper_suite_results.json"
+        if paper_path.exists():
+            paper_suite = json.loads(paper_path.read_text(encoding="utf-8"))
         jsonl_path = report_dir / "matphysbench_v1.jsonl"
         if jsonl_path.exists():
             for line in jsonl_path.read_text(encoding="utf-8").splitlines():
@@ -186,13 +193,28 @@ def load_app_state(
                 if line:
                     cases.append(json.loads(line))
 
+    sample_records = [ExtractedRecord.model_validate(c["record"]) for c in cases[:20]] or [
+        ExtractedRecord.model_validate(p["record"]) for p in DEFAULT_PRESETS
+    ]
+    t0 = time.perf_counter()
+    for rec in sample_records:
+        verifier.verify(rec)
+    total_ms = max((time.perf_counter() - t0) * 1000.0, 0.01)
+    mean_ms = total_ms / max(len(sample_records), 1)
+
     cases_summary = [_summarize_case(idx, case) for idx, case in enumerate(cases)]
     return AppState(
         verifier=verifier,
         has_checkpoint=has_checkpoint,
         results=results,
+        paper_suite=paper_suite,
         cases=cases,
         cases_summary=cases_summary,
+        throughput={
+            "mean_ms_per_record": round(mean_ms, 2),
+            "records_per_sec": round(1000.0 / mean_ms, 1),
+            "measured_sample_count": float(len(sample_records)),
+        },
     )
 
 
@@ -240,6 +262,8 @@ def make_handler(state: AppState) -> type[BaseHTTPRequestHandler]:
                         "has_checkpoint": state.has_checkpoint,
                         "calibrator": cal_dict,
                         "results": state.results,
+                        "paper_suite": state.paper_suite,
+                        "throughput": state.throughput,
                         "presets": DEFAULT_PRESETS,
                         "cases_summary": state.cases_summary,
                     },
@@ -301,12 +325,15 @@ def make_handler(state: AppState) -> type[BaseHTTPRequestHandler]:
                 self._send_json(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": str(exc)})
                 return
 
+            t0 = time.perf_counter()
             result = state.verifier.verify(record)
+            verify_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             self._send_json(
                 HTTPStatus.OK,
                 {
                     "record": record.model_dump(mode="json"),
                     "result": result.model_dump(mode="json"),
+                    "verify_ms": verify_ms,
                 },
             )
 
