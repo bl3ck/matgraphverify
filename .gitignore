@@ -6,6 +6,7 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+py_dist/
 data/raw/
 artifacts/*
 !artifacts/checkpoint/
