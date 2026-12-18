@@ -96,22 +96,23 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Download built distributions
         uses: actions/download-artifact@v4
         with:
           name: matgraphverify-dist
-          path: dist
+          path: py_dist
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Run GoReleaser
+        uses: goreleaser/goreleaser-action@v6
         with:
-          generate_notes: true
-          files: |
-            dist/*
-            reports/matphysbench_v1_report.md
-            artifacts/checkpoint/model_weights.pt
-            artifacts/checkpoint/calibrator.json
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   deploy-cloudrun:
     needs: [test, publish-ghcr]

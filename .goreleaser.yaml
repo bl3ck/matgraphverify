@@ -1,0 +1,50 @@
+version: 2
+
+project_name: matgraphverify
+
+builds:
+  - skip: true
+
+archives:
+  - skip: true
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  use: git
+  sort: asc
+  abbrev: 7
+  filters:
+    exclude:
+      - "^Merge pull request"
+      - "^Merge branch"
+  groups:
+    - title: "Breaking Changes"
+      regexp: '^.*!:|^BREAKING CHANGE:'
+      order: 0
+    - title: "Features"
+      regexp: '^feat(\(.*\))?!?:'
+      order: 1
+    - title: "Bug Fixes"
+      regexp: '^fix(\(.*\))?!?:'
+      order: 2
+    - title: "Tests & Benchmarks"
+      regexp: '^test(\(.*\))?!?:'
+      order: 3
+    - title: "Documentation & Paper"
+      regexp: '^docs(\(.*\))?!?:'
+      order: 4
+    - title: "Build & CI"
+      regexp: '^(build|ci)(\(.*\))?!?:'
+      order: 5
+    - title: "Other Changes"
+      order: 99
+
+release:
+  extra_files:
+    - glob: ./py_dist/*.whl
+    - glob: ./py_dist/*.tar.gz
+    - glob: ./reports/matphysbench_v1_report.md
+    - glob: ./artifacts/checkpoint/model_weights.pt
+    - glob: ./artifacts/checkpoint/calibrator.json
