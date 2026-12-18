@@ -1,0 +1,54 @@
+steps:
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - "build"
+      - "-t"
+      - "gcr.io/$PROJECT_ID/${_SERVICE_NAME}:$COMMIT_SHA"
+      - "-t"
+      - "gcr.io/$PROJECT_ID/${_SERVICE_NAME}:latest"
+      - "."
+    timeout: "1200s"
+
+  - name: "gcr.io/cloud-builders/docker"
+    args: ["push", "gcr.io/$PROJECT_ID/${_SERVICE_NAME}:$COMMIT_SHA"]
+    timeout: "600s"
+
+  - name: "gcr.io/cloud-builders/docker"
+    args: ["push", "gcr.io/$PROJECT_ID/${_SERVICE_NAME}:latest"]
+
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
+    entrypoint: gcloud
+    args:
+      - "run"
+      - "deploy"
+      - "${_SERVICE_NAME}"
+      - "--image=gcr.io/$PROJECT_ID/${_SERVICE_NAME}:$COMMIT_SHA"
+      - "--region=${_REGION}"
+      - "--platform=managed"
+      - "--allow-unauthenticated"
+      - "--port=8080"
+      - "--memory=${_MEMORY}"
+      - "--cpu=${_CPU}"
+      - "--max-instances=${_MAX_INSTANCES}"
+      - "--min-instances=${_MIN_INSTANCES}"
+      - "--timeout=300"
+      - "--concurrency=20"
+      - "--cpu-throttling"
+      - "--set-env-vars=PYTHONUNBUFFERED=1,MPLCONFIGDIR=/tmp/mpl"
+    timeout: "600s"
+
+substitutions:
+  _SERVICE_NAME: "matgraphverify"
+  _REGION: "us-central1"
+  _MEMORY: "2Gi"
+  _CPU: "2"
+  _MAX_INSTANCES: "3"
+  _MIN_INSTANCES: "0"
+
+images:
+  - "gcr.io/$PROJECT_ID/${_SERVICE_NAME}:$COMMIT_SHA"
+  - "gcr.io/$PROJECT_ID/${_SERVICE_NAME}:latest"
+
+options:
+  dynamic_substitutions: true
+  logging: CLOUD_LOGGING_ONLY

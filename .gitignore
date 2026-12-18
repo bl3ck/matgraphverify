@@ -7,7 +7,8 @@ __pycache__/
 build/
 dist/
 data/raw/
-artifacts/
+artifacts/*
+!artifacts/checkpoint/
 *.aux
 *.bbl
 *.blg

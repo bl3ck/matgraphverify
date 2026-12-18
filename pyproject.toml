@@ -32,6 +32,11 @@ data = [
     "datasets>=3.0",
 ]
 
+[project.urls]
+Repository = "https://github.com/bl3ck/matgraphverify"
+Dataset = "https://huggingface.co/datasets/eugenbleck/matphysbench-v1"
+Container = "https://ghcr.io/bl3ck/matgraphverify"
+
 [project.scripts]
 matgraphverify = "matgraphverify.cli:main"
 

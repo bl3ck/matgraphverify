@@ -29,6 +29,6 @@ RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 
 
 USER user
 
-EXPOSE 7860
+EXPOSE 8080
 
-CMD ["matgraphverify", "serve", "--host", "0.0.0.0", "--port", "7860", "--checkpoint-dir", "artifacts/checkpoint", "--report-dir", "reports"]
+CMD ["sh", "-c", "exec matgraphverify serve --host 0.0.0.0 --port ${PORT:-8080} --checkpoint-dir artifacts/checkpoint --report-dir reports"]
