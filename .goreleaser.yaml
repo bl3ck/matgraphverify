@@ -5,9 +5,6 @@ project_name: matgraphverify
 builds:
   - skip: true
 
-archives:
-  - skip: true
-
 checksum:
   name_template: "checksums.txt"
 
