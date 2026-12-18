@@ -1,0 +1,13 @@
+.git/
+.venv/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+data/
+paper/
+artifacts/checkpoint_seed7/
+artifacts/checkpoint_seed13/

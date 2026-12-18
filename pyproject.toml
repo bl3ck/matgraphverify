@@ -11,6 +11,7 @@ requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Eugen-Bleck Mbunwo" }]
 dependencies = [
+    "matplotlib>=3.8",
     "numpy>=1.26",
     "pint>=0.24",
     "pydantic>=2.10",
