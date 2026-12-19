@@ -1,0 +1,142 @@
+{
+  "n_total": 154,
+  "n_annotated": 154,
+  "n_papers": 22,
+  "pass_at_1_accuracy": 0.7012987012987013,
+  "pass_at_2_accuracy": 0.7207792207792207,
+  "accuracy_gain": 0.01948051948051948,
+  "clean_preservation_rate": 0.9629629629629629,
+  "verifier_detection": {
+    "n_cases": 154,
+    "n_clean": 108,
+    "n_corrupted": 46,
+    "auroc": 0.8135064412238324,
+    "auprc": 0.7291864195004056,
+    "f1": 0.6178861788617886,
+    "precision": 0.4935064935064935,
+    "recall": 0.8260869565217391,
+    "false_positive_rate": 0.3611111111111111,
+    "false_acceptance_rate": 0.17391304347826086,
+    "per_type": {
+      "clean": {
+        "count": 108,
+        "flagged": 39,
+        "rate": 0.3611111111111111
+      },
+      "false_positive_metric": {
+        "count": 1,
+        "flagged": 0,
+        "rate": 0.0
+      },
+      "fidelity_mismatch": {
+        "count": 2,
+        "flagged": 2,
+        "rate": 1.0
+      },
+      "formula_ocr": {
+        "count": 5,
+        "flagged": 5,
+        "rate": 1.0
+      },
+      "hallucinated_missing_entry": {
+        "count": 1,
+        "flagged": 0,
+        "rate": 0.0
+      },
+      "non_target_property": {
+        "count": 28,
+        "flagged": 24,
+        "rate": 0.8571428571428571
+      },
+      "symbolic_formula": {
+        "count": 4,
+        "flagged": 4,
+        "rate": 1.0
+      },
+      "total_or_cohesive_energy": {
+        "count": 3,
+        "flagged": 3,
+        "rate": 1.0
+      },
+      "wrong_property_type": {
+        "count": 2,
+        "flagged": 0,
+        "rate": 0.0
+      }
+    }
+  },
+  "per_category": {
+    "hallucinated_missing_entry": {
+      "count": 1,
+      "pass1_correct": 0,
+      "flagged": 0,
+      "pass2_correct": 0,
+      "pass1_acc": 0.0,
+      "pass2_acc": 0.0
+    },
+    "clean": {
+      "count": 108,
+      "pass1_correct": 108,
+      "flagged": 39,
+      "pass2_correct": 104,
+      "pass1_acc": 1.0,
+      "pass2_acc": 0.9629629629629629
+    },
+    "total_or_cohesive_energy": {
+      "count": 3,
+      "pass1_correct": 0,
+      "flagged": 3,
+      "pass2_correct": 0,
+      "pass1_acc": 0.0,
+      "pass2_acc": 0.0
+    },
+    "formula_ocr": {
+      "count": 5,
+      "pass1_correct": 0,
+      "flagged": 5,
+      "pass2_correct": 5,
+      "pass1_acc": 0.0,
+      "pass2_acc": 1.0
+    },
+    "non_target_property": {
+      "count": 28,
+      "pass1_correct": 0,
+      "flagged": 24,
+      "pass2_correct": 0,
+      "pass1_acc": 0.0,
+      "pass2_acc": 0.0
+    },
+    "symbolic_formula": {
+      "count": 4,
+      "pass1_correct": 0,
+      "flagged": 4,
+      "pass2_correct": 2,
+      "pass1_acc": 0.0,
+      "pass2_acc": 0.5
+    },
+    "fidelity_mismatch": {
+      "count": 2,
+      "pass1_correct": 0,
+      "flagged": 2,
+      "pass2_correct": 0,
+      "pass1_acc": 0.0,
+      "pass2_acc": 0.0
+    },
+    "false_positive_metric": {
+      "count": 1,
+      "pass1_correct": 0,
+      "flagged": 0,
+      "pass2_correct": 0,
+      "pass1_acc": 0.0,
+      "pass2_acc": 0.0
+    },
+    "wrong_property_type": {
+      "count": 2,
+      "pass1_correct": 0,
+      "flagged": 0,
+      "pass2_correct": 0,
+      "pass1_acc": 0.0,
+      "pass2_acc": 0.0
+    }
+  }
+}

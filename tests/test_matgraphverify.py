@@ -405,7 +405,9 @@ def _call_handler(
     return status, payload
 
 
-def test_ui_server_endpoints(tmp_path: Path) -> None:
+def test_ui_server_endpoints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     report_dir = tmp_path / "reports"
     report_dir.mkdir()
     (report_dir / "matphysbench_v1_results.json").write_text(
@@ -414,6 +416,14 @@ def test_ui_server_endpoints(tmp_path: Path) -> None:
     )
     (report_dir / "paper_suite_results.json").write_text(
         json.dumps({"seeds": [42], "closed_loop": {"n_snippets": 10}}),
+        encoding="utf-8",
+    )
+    (report_dir / "matphysbench_real_results.json").write_text(
+        json.dumps({"n_annotated": 154, "n_papers": 22, "pass_at_1_accuracy": 0.70}),
+        encoding="utf-8",
+    )
+    (report_dir / "llm_judge_gemini_results.json").write_text(
+        json.dumps({"auroc": 0.9069, "records": [{"record_id": "drop-me"}]}),
         encoding="utf-8",
     )
     sample_case = {
@@ -450,6 +460,9 @@ def test_ui_server_endpoints(tmp_path: Path) -> None:
     assert len(st_json["presets"]) >= 4
     assert st_json["throughput"]["mean_ms_per_record"] > 0
     assert st_json["paper_suite"]["closed_loop"]["n_snippets"] == 10
+    assert st_json["real_results"]["n_annotated"] == 154
+    assert st_json["llm_judge_v1"]["auroc"] == pytest.approx(0.9069)
+    assert "records" not in st_json["llm_judge_v1"]
 
     status, case_raw = _call_handler(handler_cls, "GET", "/api/case/0")
     assert status == 200
@@ -651,3 +664,777 @@ def test_pdf_heuristic_skips_acronyms_dummy_species_and_parses_unicode_minus() -
         ("Al2O3", pytest.approx(7.57)),
         ("Si", pytest.approx(5.0)),
     ]
+
+
+def test_gemini_and_openai_provider_resolution_and_chat_meta(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import urllib.request
+
+    from matgraphverify.agent_loop import (
+        OpenAICompatibleExtractor,
+        has_llm_credentials,
+        resolve_llm_config,
+    )
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.delenv("GEMINI_BASE_URL", raising=False)
+    assert not has_llm_credentials()
+
+    monkeypatch.setenv("GEMINI_API_KEY", "gem-test-key")
+    assert has_llm_credentials()
+    prov, model, key, base_url = resolve_llm_config()
+    assert prov == "gemini"
+    assert model == "gemini-3.5-flash-lite"
+    assert key == "gem-test-key"
+    assert "generativelanguage.googleapis.com" in base_url
+
+    prov_o, model_o, key_o, base_o = resolve_llm_config(
+        provider="openai",
+        api_key="oa-test-key",
+    )
+    assert prov_o == "openai"
+    assert model_o == "gpt-4o-mini"
+    assert key_o == "oa-test-key"
+    assert base_o == "https://api.openai.com/v1"
+
+    class _FakeResp:
+        def __init__(self, body: dict[str, object]) -> None:
+            self._raw = json.dumps(body).encode("utf-8")
+
+        def read(self) -> bytes:
+            return self._raw
+
+        def __enter__(self) -> _FakeResp:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    seen_urls: list[str] = []
+
+    def _fake_urlopen(req: urllib.request.Request, timeout: float = 30.0) -> _FakeResp:
+        del timeout
+        seen_urls.append(req.full_url)
+        return _FakeResp(
+            {
+                "choices": [{"message": {"content": '```json\n{"ok": true, "value": 1.23}\n```'}}],
+                "usage": {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150},
+            }
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
+    ext = OpenAICompatibleExtractor()
+    parsed, meta = ext._chat_json_with_meta("ping")
+    assert parsed == {"ok": True, "value": 1.23}
+    assert meta["prompt_tokens"] == 120
+    assert meta["completion_tokens"] == 30
+    assert meta["total_tokens"] == 150
+    assert meta["latency_ms"] >= 0.0
+    assert seen_urls == ["https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"]
+
+
+def test_llm_judge_evaluation_pricing_errors_and_comparison(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import urllib.request
+
+    from matgraphverify.agent_loop import OpenAICompatibleExtractor
+    from matgraphverify.benchmark import BenchmarkCase, load_benchmark_cases, save_benchmark_cases
+    from matgraphverify.llm_judge import evaluate_llm_judge
+
+    monkeypatch.setenv("GEMINI_API_KEY", "gem-judge-key")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    cases = [
+        BenchmarkCase(
+            record=ExtractedRecord(
+                record_id="clean-1",
+                material_name="Si",
+                formula="Si",
+                property_type=PropertyType.BAND_GAP,
+                value=1.12,
+                unit="eV",
+                method_fidelity=MethodFidelity.EXPERIMENTAL,
+                source_span="Si measured optical gap = 1.12 eV.",
+            ),
+            is_corrupted=False,
+            corruption_type="clean",
+            ground_truth_value=1.12,
+            ground_truth_unit="eV",
+        ),
+        BenchmarkCase(
+            record=ExtractedRecord(
+                record_id="corrupt-unit",
+                material_name="Si",
+                formula="Si",
+                property_type=PropertyType.BAND_GAP,
+                value=1120.0,
+                unit="eV",
+                method_fidelity=MethodFidelity.EXPERIMENTAL,
+                source_span="Si measured optical gap = 1120 meV.",
+            ),
+            is_corrupted=True,
+            corruption_type="dropped_si_prefix",
+            ground_truth_value=1.12,
+            ground_truth_unit="eV",
+        ),
+        BenchmarkCase(
+            record=ExtractedRecord(
+                record_id="corrupt-err",
+                material_name="NaCl",
+                formula="NaCl",
+                property_type=PropertyType.BULK_MODULUS,
+                value=440.0,
+                unit="GPa",
+                method_fidelity=MethodFidelity.DFT_PBE,
+            ),
+            is_corrupted=True,
+            corruption_type="row_swap",
+            ground_truth_value=24.0,
+            ground_truth_unit="GPa",
+        ),
+    ]
+
+    class _FakeResp:
+        def __init__(self, payload: dict[str, object]) -> None:
+            self._raw = json.dumps(payload).encode("utf-8")
+
+        def read(self) -> bytes:
+            return self._raw
+
+        def __enter__(self) -> _FakeResp:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    def _fake_urlopen(req: urllib.request.Request, timeout: float = 30.0) -> _FakeResp:
+        del timeout
+        body = json.loads(req.data.decode("utf-8"))
+        prompt = body["messages"][0]["content"]
+        if '"record_id"' not in prompt and '"value": 440.0' in prompt:
+            raise TimeoutError("simulated timeout")
+        if '"value": 1120.0' in prompt:
+            # Verify string "false" boolean coercion and NaN score recovery.
+            return _FakeResp(
+                {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": json.dumps(
+                                    {
+                                        "is_plausible": "false",
+                                        "anomaly_score": "nan",
+                                        "suspected_issue": "unit_prefix",
+                                        "reason": "1120 eV is unphysical for Si",
+                                    }
+                                )
+                            }
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 200, "completion_tokens": 40},
+                }
+            )
+        return _FakeResp(
+            {
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "is_plausible": True,
+                                    "anomaly_score": 0.05,
+                                    "suspected_issue": "none",
+                                    "reason": "Consistent",
+                                }
+                            )
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 180, "completion_tokens": 25},
+            }
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
+    ext = OpenAICompatibleExtractor(provider="gemini")
+    verifier = MatGraphVerifier()
+    report = evaluate_llm_judge(
+        cases,
+        ext,
+        include_source_span=True,
+        max_workers=2,
+        verifier_for_comparison=verifier,
+    )
+    assert report["provider"] == "gemini"
+    assert report["model"] == "gemini-3.5-flash-lite"
+    assert report["n_cases"] == 3
+    assert report["n_errors"] == 1
+    assert report["false_positive_rate"] == 0.0
+    assert report["per_type"]["dropped_si_prefix"]["flagged"] == 1
+    assert report["total_prompt_tokens"] == 380
+    assert report["estimated_cost_usd"] > 0.0
+    assert "matgraphverify_comparison" in report
+
+    # Roundtrip save/load helper check.
+    tmp_file = tmp_path / "test_matphysbench_roundtrip.jsonl"
+    save_benchmark_cases(cases, tmp_file)
+    loaded = load_benchmark_cases(tmp_file)
+    assert len(loaded) == 3
+    assert loaded[1].corruption_type == "dropped_si_prefix"
+
+
+def test_real_bench_arxiv_collect_merge_eval_and_judge_bridge(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import csv
+    import urllib.request
+
+    from matgraphverify.pdf_ingest import create_sample_paper_pdf
+    from matgraphverify.real_bench import (
+        collect_real_bench_claims,
+        evaluate_real_bench,
+        fetch_arxiv_pdf,
+        load_real_claims,
+        merge_annotations_csv,
+        normalize_arxiv_id,
+        real_claims_to_benchmark_cases,
+        save_real_claims,
+    )
+
+    assert normalize_arxiv_id("arXiv:2512.11935") == "2512.11935"
+    assert normalize_arxiv_id("https://arxiv.org/pdf/2512.11935v2.pdf") == "2512.11935v2"
+    with pytest.raises(ValueError):
+        normalize_arxiv_id("../bad/path")
+
+    sample_pdf = create_sample_paper_pdf()
+    fetch_calls = 0
+
+    class _PdfResp:
+        def __init__(self, data: bytes) -> None:
+            self._data = data
+
+        def read(self) -> bytes:
+            return self._data
+
+        def __enter__(self) -> _PdfResp:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    def _fake_urlopen(req: urllib.request.Request, timeout: float = 30.0) -> _PdfResp:
+        nonlocal fetch_calls
+        del timeout
+        url = req.full_url
+        if "arxiv.org/pdf/" in url:
+            fetch_calls += 1
+            return _PdfResp(sample_pdf)
+        body = json.loads(req.data.decode("utf-8"))
+        prompt = body["messages"][0]["content"]
+        if "Previous extraction:" in prompt:
+            # Pass@2 fix for corrupted Si gap (1500 eV -> 1.12 eV).
+            return _PdfResp(
+                json.dumps(
+                    {
+                        "choices": [
+                            {
+                                "message": {
+                                    "content": json.dumps(
+                                        {
+                                            "material_name": "Si",
+                                            "formula": "Si",
+                                            "property_type": "band_gap",
+                                            "value": 1.12,
+                                            "unit": "eV",
+                                            "method_fidelity": "experimental",
+                                        }
+                                    )
+                                }
+                            }
+                        ],
+                        "usage": {"prompt_tokens": 90, "completion_tokens": 25},
+                    }
+                ).encode("utf-8")
+            )
+        return _PdfResp(
+            json.dumps(
+                {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": json.dumps(
+                                    {
+                                        "records": [
+                                            {
+                                                "material_name": "GaN",
+                                                "formula": "GaN",
+                                                "property_type": "band_gap",
+                                                "value": 3.4,
+                                                "unit": "eV",
+                                                "method_fidelity": "experimental",
+                                                "source_span": (
+                                                    "Wurtzite GaN exhibits optical band gap "
+                                                    "3.4 eV."
+                                                ),
+                                            },
+                                            {
+                                                "material_name": "Si",
+                                                "formula": "Si",
+                                                "property_type": "band_gap",
+                                                "value": 1500.0,
+                                                "unit": "eV",
+                                                "method_fidelity": "experimental",
+                                                "source_span": (
+                                                    "Silicon shows measured band gap 1.12 eV."
+                                                ),
+                                            },
+                                        ]
+                                    }
+                                )
+                            }
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 150, "completion_tokens": 60},
+                }
+            ).encode("utf-8")
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
+    monkeypatch.setenv("GEMINI_API_KEY", "gem-real-key")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    cache_dir = tmp_path / "pdf_cache"
+    p1 = fetch_arxiv_pdf("arXiv:2512.11935", cache_dir=cache_dir)
+    p2 = fetch_arxiv_pdf("2512.11935", cache_dir=cache_dir)
+    assert p1 == p2 and fetch_calls == 1
+
+    claims = collect_real_bench_claims(
+        ["2512.11935"],
+        MatGraphVerifier(),
+        cache_dir=cache_dir,
+        llm_config={"provider": "gemini"},
+    )
+    assert len(claims) == 2
+    assert claims[0].pass1_verification.is_plausible
+    assert not claims[1].pass1_verification.is_plausible
+    assert claims[1].pass2_record is not None
+    assert claims[1].pass2_record.value == pytest.approx(1.12)
+
+    jsonl_path = tmp_path / "real_claims.jsonl"
+    csv_path = tmp_path / "real_annotations.csv"
+    save_real_claims(claims, jsonl_path, csv_path=csv_path)
+
+    # Simulate human annotation of CSV sheet.
+    with csv_path.open("r", newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+        fieldnames = list(rows[0].keys())
+    rows[0].update(
+        {
+            "truth_is_valid_claim": "true",
+            "truth_formula": "GaN",
+            "truth_property_type": "band_gap",
+            "truth_value": "3.4",
+            "truth_unit": "eV",
+            "truth_fidelity": "experimental",
+            "error_category": "clean",
+        }
+    )
+    rows[1].update(
+        {
+            "truth_is_valid_claim": "true",
+            "truth_formula": "Si",
+            "truth_property_type": "band_gap",
+            "truth_value": "1120",
+            "truth_unit": "meV",
+            "truth_fidelity": "experimental",
+            "error_category": "unit_prefix",
+        }
+    )
+    with csv_path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    merged = merge_annotations_csv(jsonl_path, csv_path)
+    assert len(merged) == 2
+    reloaded = load_real_claims(jsonl_path)
+    metrics = evaluate_real_bench(reloaded)
+    assert metrics["n_annotated"] == 2
+    assert metrics["pass_at_1_accuracy"] == pytest.approx(0.5)
+    assert metrics["pass_at_2_accuracy"] == pytest.approx(1.0)
+    assert metrics["clean_preservation_rate"] == pytest.approx(1.0)
+    assert metrics["verifier_detection"]["recall"] == pytest.approx(1.0)
+    assert metrics["verifier_detection"]["false_positive_rate"] == pytest.approx(0.0)
+
+    bench_cases = real_claims_to_benchmark_cases(reloaded)
+    assert len(bench_cases) == 2
+    assert [c.is_corrupted for c in bench_cases] == [False, True]
+
+
+def test_cli_real_bench_and_llm_judge_end_to_end(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import csv
+    import urllib.request
+
+    from matgraphverify.pdf_ingest import create_sample_paper_pdf
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    pdf_path = tmp_path / "sample.pdf"
+    pdf_path.write_bytes(create_sample_paper_pdf())
+    claims_jsonl = tmp_path / "claims.jsonl"
+    claims_csv = tmp_path / "claims.csv"
+    eval_json = tmp_path / "real_eval.json"
+
+    rc_collect = cli_main(
+        [
+            "real-bench-collect",
+            "--sources",
+            str(pdf_path),
+            "--output-jsonl",
+            str(claims_jsonl),
+            "--output-csv",
+            str(claims_csv),
+        ]
+    )
+    assert rc_collect == 0
+    assert claims_jsonl.exists() and claims_csv.exists()
+
+    with claims_csv.open("r", newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+        fieldnames = list(rows[0].keys())
+    assert len(rows) >= 1
+    rows[0].update(
+        {
+            "truth_is_valid_claim": "true",
+            "truth_formula": rows[0]["pass1_formula"],
+            "truth_property_type": rows[0]["pass1_property_type"],
+            "truth_value": rows[0]["pass1_value"],
+            "truth_unit": rows[0]["pass1_unit"],
+            "truth_fidelity": rows[0]["pass1_fidelity"],
+            "error_category": "clean",
+        }
+    )
+    with claims_csv.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    rc_merge = cli_main(
+        [
+            "real-bench-merge",
+            "--claims-jsonl",
+            str(claims_jsonl),
+            "--annotated-csv",
+            str(claims_csv),
+        ]
+    )
+    assert rc_merge == 0
+
+    rc_eval = cli_main(
+        [
+            "real-bench-eval",
+            "--claims-jsonl",
+            str(claims_jsonl),
+            "--output-json",
+            str(eval_json),
+        ]
+    )
+    assert rc_eval == 0
+    assert json.loads(eval_json.read_text(encoding="utf-8"))["n_annotated"] == 1
+
+    class _JudgeResp:
+        def read(self) -> bytes:
+            return json.dumps(
+                {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": json.dumps(
+                                    {"is_plausible": True, "anomaly_score": 0.1, "reason": "ok"}
+                                )
+                            }
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 50, "completion_tokens": 10},
+                }
+            ).encode("utf-8")
+
+        def __enter__(self) -> _JudgeResp:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    monkeypatch.setenv("GEMINI_API_KEY", "gem-cli-key")
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=30.0: _JudgeResp())
+
+    judge_out = tmp_path / "judge.json"
+    rc_judge = cli_main(
+        [
+            "llm-judge-eval",
+            "--input",
+            str(claims_jsonl),
+            "--provider",
+            "gemini",
+            "--output-json",
+            str(judge_out),
+            "--max-workers",
+            "1",
+        ]
+    )
+    assert rc_judge == 0
+    judge_payload = json.loads(judge_out.read_text(encoding="utf-8"))
+    assert judge_payload["model"] == "gemini-3.5-flash-lite"
+    assert judge_payload["n_cases"] == 1
+
+
+def test_real_bench_edge_cases_and_checkpoint_loading(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import csv
+    import urllib.request
+
+    from matgraphverify.cli import _load_verifier
+    from matgraphverify.pdf_ingest import create_sample_paper_pdf
+    from matgraphverify.real_bench import (
+        RealClaimRecord,
+        collect_real_bench_claims,
+        evaluate_real_bench,
+        fetch_arxiv_pdf,
+        merge_annotations_csv,
+        save_real_claims,
+    )
+
+    class _HtmlResp:
+        def read(self) -> bytes:
+            return b"<html>not a pdf</html>"
+
+        def __enter__(self) -> _HtmlResp:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=30.0: _HtmlResp())
+    with pytest.raises(ValueError, match="PDF"):
+        fetch_arxiv_pdf("2512.99999", cache_dir=tmp_path / "bad_cache")
+
+    # Verify pretrained checkpoint loads via CLI helper when present on disk.
+    ckpt_dir = Path("artifacts/checkpoint")
+    if ckpt_dir.exists():
+        loaded_verifier = _load_verifier(ckpt_dir)
+        assert loaded_verifier.model is not None
+
+    # Directory expansion works in collect_real_bench_claims (offline mode).
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    pdf_dir = tmp_path / "pdfs"
+    pdf_dir.mkdir()
+    (pdf_dir / "paper_a.pdf").write_bytes(create_sample_paper_pdf())
+    dir_claims = collect_real_bench_claims([pdf_dir], MatGraphVerifier())
+    assert len(dir_claims) >= 1
+
+    # False-positive claim handling in merge + evaluate_real_bench.
+    v = MatGraphVerifier()
+    fp_rec = ExtractedRecord(
+        record_id="fp-1",
+        material_name="SiO2",
+        formula="O2Si",
+        property_type=PropertyType.BAND_GAP,
+        value=0.48,
+        unit="eV",
+        method_fidelity=MethodFidelity.DFT_PBE,
+        source_span="MBJ MAE = 0.48 eV on SiO2.",
+    )
+    fp_claim = RealClaimRecord(
+        claim_id="fp-1",
+        paper_id="test-paper",
+        page=1,
+        extractor_mode="offline-parser",
+        source_span=fp_rec.source_span or "",
+        pass1_record=fp_rec,
+        pass1_verification=v.verify(fp_rec),
+    )
+    jsonl_p = tmp_path / "fp.jsonl"
+    csv_p = tmp_path / "fp.csv"
+    save_real_claims([fp_claim], jsonl_p, csv_path=csv_p)
+    with csv_p.open("r", newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+        fnames = list(rows[0].keys())
+    rows[0].update(
+        {
+            "truth_is_valid_claim": "false",
+            "error_category": "false_positive_metric",
+        }
+    )
+    with csv_p.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=fnames)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    merged = merge_annotations_csv(jsonl_p, csv_p)
+    assert merged[0].truth_is_valid_claim is False
+    summary = evaluate_real_bench(merged)
+    assert summary["pass_at_1_accuracy"] == 0.0
+    assert summary["per_category"]["false_positive_metric"]["count"] == 1
+
+
+def test_revise_unwraps_list_json_and_handles_abstention(monkeypatch: pytest.MonkeyPatch) -> None:
+    import urllib.request
+
+    from matgraphverify.agent_loop import (
+        LiteratureSnippet,
+        OpenAICompatibleExtractor,
+        RevisionAbstainedError,
+    )
+
+    monkeypatch.setenv("GEMINI_API_KEY", "gem-wrap-key")
+    ext = OpenAICompatibleExtractor(provider="gemini")
+    snip = LiteratureSnippet(
+        snippet_id="s-wrap",
+        material_name="Si",
+        formula="Si",
+        property_type=PropertyType.BAND_GAP,
+        source_text="Si gap = 1.12 eV",
+        corruption_mode="dropped_si_prefix",
+        truth_formula="Si",
+        truth_value=1.12,
+        truth_unit="eV",
+        truth_fidelity=MethodFidelity.EXPERIMENTAL,
+    )
+    prev = ExtractedRecord(
+        record_id="s-wrap",
+        material_name="Si",
+        formula="Si",
+        property_type=PropertyType.BAND_GAP,
+        value=1120.0,
+        unit="eV",
+        method_fidelity=MethodFidelity.EXPERIMENTAL,
+    )
+    res = MatGraphVerifier().verify(prev)
+
+    class _ListResp:
+        def __init__(self, payload: object) -> None:
+            msg = {"message": {"content": json.dumps(payload)}}
+            self._raw = json.dumps({"choices": [msg]}).encode("utf-8")
+
+        def read(self) -> bytes:
+            return self._raw
+
+        def __enter__(self) -> _ListResp:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    monkeypatch.setattr(
+        urllib.request,
+        "urlopen",
+        lambda req, timeout=30.0: _ListResp(
+            [
+                {
+                    "material_name": "Si",
+                    "formula": "Si",
+                    "property_type": "band_gap",
+                    "value": 1.12,
+                    "unit": "eV",
+                    "method_fidelity": "experimental",
+                }
+            ]
+        ),
+    )
+    rev = ext.revise_with_feedback(snip, prev, res)
+    assert rev.value == pytest.approx(1.12)
+
+    monkeypatch.setattr(
+        urllib.request,
+        "urlopen",
+        lambda req, timeout=30.0: _ListResp({"is_valid_claim": False, "reason": "Debye temp"}),
+    )
+    with pytest.raises(RevisionAbstainedError, match="Debye temp"):
+        ext.revise_with_feedback(snip, prev, res)
+
+
+def test_load_dotenv_respects_existing_env(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import os
+
+    from matgraphverify.agent_loop import load_dotenv
+
+    dotenv = tmp_path / ".env"
+    dotenv.write_text(
+        '# comment\nGEMINI_API_KEY="from-dotenv"\nexport OPENAI_API_KEY=from-dotenv-oa\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("OPENAI_API_KEY", "already-set")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    count = load_dotenv(dotenv)
+    assert count == 1
+    assert os.environ["GEMINI_API_KEY"] == "from-dotenv"
+    assert os.environ["OPENAI_API_KEY"] == "already-set"
+
+
+def test_generate_real_and_judge_figure(tmp_path: Path) -> None:
+    from matgraphverify.paper_eval import generate_real_and_judge_figure
+
+    stub_v1 = {
+        "auroc": 0.91,
+        "auprc": 0.89,
+        "f1": 0.87,
+        "recall": 0.83,
+        "per_type": {
+            "row_swap_error": {"count": 10, "flagged": 4},
+            "fidelity_conflation": {"count": 10, "flagged": 9},
+        },
+        "matgraphverify_comparison": {
+            "auroc": 0.98,
+            "auprc": 0.97,
+            "f1": 0.90,
+            "recall": 0.90,
+            "per_type": {
+                "row_swap_error": {"count": 10, "flagged": 9},
+                "fidelity_conflation": {"count": 10, "flagged": 6},
+            },
+        },
+    }
+    stub_real = {
+        "auroc": 0.79,
+        "auprc": 0.64,
+        "f1": 0.61,
+        "recall": 0.59,
+        "per_type": {
+            "formula_ocr": {"count": 5, "flagged": 0},
+            "symbolic_formula": {"count": 4, "flagged": 0},
+            "non_target_property": {"count": 10, "flagged": 8},
+            "total_or_cohesive_energy": {"count": 3, "flagged": 1},
+        },
+        "matgraphverify_comparison": {
+            "auroc": 0.81,
+            "auprc": 0.73,
+            "f1": 0.62,
+            "recall": 0.83,
+            "per_type": {
+                "formula_ocr": {"count": 5, "flagged": 5},
+                "symbolic_formula": {"count": 4, "flagged": 4},
+                "non_target_property": {"count": 10, "flagged": 8},
+                "total_or_cohesive_energy": {"count": 3, "flagged": 3},
+            },
+        },
+    }
+    outs = generate_real_and_judge_figure(stub_v1, stub_real, tmp_path / "figs")
+    assert len(outs) == 2
+    assert all(p.exists() and p.stat().st_size > 0 for p in outs)

@@ -1,10 +1,11 @@
-.PHONY: help test lint build serve paper-eval docker-build docker-run deploy-cloudrun deploy-cloudbuild release clean
+.PHONY: help test lint build serve paper-eval secret-env llm-judge-gemini docker-build docker-run deploy-cloudrun deploy-cloudbuild release clean
 
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 PORT ?= 8765
 HOST ?= 127.0.0.1
 REGION ?= us-central1
 SERVICE ?= matgraphverify
+GCP_PROJECT ?= matgraphverify-app
 IMAGE ?= ghcr.io/bl3ck/matgraphverify:latest
 
 help:
@@ -15,6 +16,8 @@ help:
 	@echo "  make build             Build Python sdist and wheel into dist/"
 	@echo "  make serve             Start local Verification Workbench (PORT=$(PORT))"
 	@echo "  make paper-eval        Run full 3-seed NIST JARVIS-DFT + Foundry-ML suite"
+	@echo "  make secret-env        Sync GEMINI_API_KEY from GCP Secret Manager to .env"
+	@echo "  make llm-judge-gemini  Run Gemini LLM-as-judge vs MatGraphVerify on v1"
 	@echo "  make docker-build      Build container image locally"
 	@echo "  make docker-run        Run container locally on port 8080"
 	@echo "  make deploy-cloudrun   Deploy container directly to Google Cloud Run"
@@ -36,6 +39,12 @@ serve:
 
 paper-eval:
 	MPLCONFIGDIR=/tmp/mpl $(PYTHON) -m matgraphverify.cli paper-eval --epochs 16 --batch-size 256 --max-bench-clean 400 --seeds 42 7 13
+
+secret-env:
+	@umask 077 && printf 'GEMINI_API_KEY=' > .env && gcloud secrets versions access latest --secret=GEMINI_API_KEY --project=$(GCP_PROJECT) >> .env && printf '\n' >> .env && chmod 600 .env && echo "Synced GEMINI_API_KEY into .env (0600)"
+
+llm-judge-gemini:
+	MPLCONFIGDIR=/tmp/mpl $(PYTHON) -m matgraphverify.cli llm-judge-eval --input reports/matphysbench_v1.jsonl --provider gemini --model gemini-3.5-flash-lite --include-source-span --output-json reports/llm_judge_gemini_results.json
 
 docker-build:
 	docker build -t $(IMAGE) .

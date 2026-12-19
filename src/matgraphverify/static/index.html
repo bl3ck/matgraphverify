@@ -858,18 +858,26 @@
       <details style="margin-bottom:16px;">
         <summary style="cursor:pointer; font-size:12px; color:var(--text-secondary); font-weight:500;">Optional Live LLM Extractor Config (defaults to zero-key offline scientific parser)</summary>
         <div class="panel" style="margin-top:8px;">
-          <div class="panel-body form-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+          <div class="panel-body form-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+            <div class="field">
+              <label for="llm-provider">Provider</label>
+              <select id="llm-provider">
+                <option value="">Auto-detect</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="openai">OpenAI</option>
+              </select>
+            </div>
             <div class="field">
               <label for="llm-api-key">API Key (never stored)</label>
-              <input id="llm-api-key" type="password" placeholder="sk-… or blank for offline mode" />
+              <input id="llm-api-key" type="password" placeholder="AIza… or sk-… (blank = offline)" />
             </div>
             <div class="field">
               <label for="llm-model">Model</label>
-              <input id="llm-model" type="text" value="gpt-4o-mini" />
+              <input id="llm-model" type="text" value="gemini-3.5-flash-lite" placeholder="gemini-3.5-flash-lite / gpt-4o-mini" />
             </div>
             <div class="field">
               <label for="llm-base-url">Base URL (optional)</label>
-              <input id="llm-base-url" type="text" placeholder="https://api.openai.com/v1" />
+              <input id="llm-base-url" type="text" placeholder="Auto from provider or custom URL" />
             </div>
           </div>
         </div>
@@ -1002,6 +1010,14 @@
           <h2 class="panel-title">Conformal Operating-Point Trade-off (Clean FPR vs. Recall)</h2>
         </div>
         <div class="table-scroll" id="op-points-wrap"></div>
+      </div>
+
+      <div class="panel" id="real-judge-panel" style="display:none;">
+        <div class="panel-header">
+          <h2 class="panel-title">MatPhysBench-Real (22 arXiv PDFs) &amp; LLM-as-Judge Comparison</h2>
+          <span class="mono" style="font-size:11.5px; color:var(--text-muted);" id="real-judge-sub"></span>
+        </div>
+        <div class="table-scroll" id="real-judge-wrap"></div>
       </div>
 
       <div class="panel">
@@ -1502,11 +1518,27 @@
     function getLlmConfig() {
       const apiKey = ($("llm-api-key")?.value || "").trim();
       if (!apiKey) return null;
-      return {
-        api_key: apiKey,
-        model: ($("llm-model")?.value || "gpt-4o-mini").trim(),
-        base_url: ($("llm-base-url")?.value || "").trim(),
-      };
+      const provider = ($("llm-provider")?.value || "").trim();
+      const model = ($("llm-model")?.value || "").trim();
+      const baseUrl = ($("llm-base-url")?.value || "").trim();
+      const cfg = { api_key: apiKey };
+      if (provider) cfg.provider = provider;
+      if (model) cfg.model = model;
+      if (baseUrl) cfg.base_url = baseUrl;
+      return cfg;
+    }
+
+    if ($("llm-provider")) {
+      $("llm-provider").addEventListener("change", (ev) => {
+        const prov = ev.target.value;
+        const modelEl = $("llm-model");
+        if (!modelEl) return;
+        if (prov === "openai" && modelEl.value.startsWith("gemini")) {
+          modelEl.value = "gpt-4o-mini";
+        } else if (prov === "gemini" && !modelEl.value.startsWith("gemini")) {
+          modelEl.value = "gemini-3.5-flash-lite";
+        }
+      });
     }
 
     async function runPdfBytesVerification(filename, pdfBase64) {
@@ -1866,6 +1898,80 @@
             </tbody>
           </table>
         `;
+      }
+
+      const jV1 = data.llm_judge_v1 || {};
+      const jReal = data.llm_judge_real || {};
+      const rRes = data.real_results || {};
+      const judgeRows = [];
+      if (jV1.auroc !== undefined) {
+        judgeRows.push({
+          bench: `MatPhysBench v1 (n=${jV1.n_cases})`,
+          verifier: `Gemini ${esc(jV1.model || "LLM")} Judge`,
+          metrics: jV1,
+          cost: `$${Number(jV1.cost_per_1k_usd || 0).toFixed(3)}`,
+        });
+        if (jV1.matgraphverify_comparison) {
+          judgeRows.push({
+            bench: `MatPhysBench v1 (n=${jV1.n_cases})`,
+            verifier: "MatGraphVerify (GNN + Rules)",
+            metrics: jV1.matgraphverify_comparison,
+            cost: "$0.000",
+            bold: true,
+          });
+        }
+      }
+      if (jReal.auroc !== undefined) {
+        judgeRows.push({
+          bench: `MatPhysBench-Real (n=${jReal.n_cases})`,
+          verifier: `Gemini ${esc(jReal.model || "LLM")} Judge`,
+          metrics: jReal,
+          cost: `$${Number(jReal.cost_per_1k_usd || 0).toFixed(3)}`,
+        });
+        if (jReal.matgraphverify_comparison) {
+          judgeRows.push({
+            bench: `MatPhysBench-Real (n=${jReal.n_cases})`,
+            verifier: "MatGraphVerify (GNN + Rules)",
+            metrics: jReal.matgraphverify_comparison,
+            cost: "$0.000",
+            bold: true,
+          });
+        }
+      }
+      if (judgeRows.length || rRes.n_annotated) {
+        $("real-judge-panel").style.display = "block";
+        const realSummary = rRes.n_annotated
+          ? `${rRes.n_papers || 0} arXiv PDFs · ${rRes.n_annotated} audited claims · Pass@1→2: ${(rRes.pass_at_1_accuracy * 100).toFixed(1)}%→${(rRes.pass_at_2_accuracy * 100).toFixed(1)}%`
+          : "Live LLM-as-Judge vs. MatGraphVerify";
+        $("real-judge-sub").textContent = realSummary;
+        $("real-judge-wrap").innerHTML = judgeRows.length
+          ? `
+            <table>
+              <thead><tr><th>Benchmark</th><th>Verifier</th><th>AUROC</th><th>AUPRC</th><th>F1</th><th>Recall</th><th>FAR (↓)</th><th>Latency</th><th>Cost / 1k</th></tr></thead>
+              <tbody>
+                ${judgeRows
+                  .map((row) => {
+                    const m = row.metrics;
+                    const fw = row.bold ? "font-weight:600;" : "";
+                    return `
+                      <tr style="${fw}">
+                        <td>${row.bench}</td>
+                        <td>${row.verifier}</td>
+                        <td class="mono">${fmt(m.auroc, 4)}</td>
+                        <td class="mono">${fmt(m.auprc, 4)}</td>
+                        <td class="mono">${fmt(m.f1, 4)}</td>
+                        <td class="mono">${((m.recall || 0) * 100).toFixed(1)}%</td>
+                        <td class="mono">${((m.false_acceptance_rate || 0) * 100).toFixed(1)}%</td>
+                        <td class="mono">${Number(m.mean_latency_ms || 0).toFixed(2)} ms</td>
+                        <td class="mono">${row.cost}</td>
+                      </tr>
+                    `;
+                  })
+                  .join("")}
+              </tbody>
+            </table>
+          `
+          : "";
       }
     }
 

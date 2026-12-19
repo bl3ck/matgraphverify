@@ -4,22 +4,44 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from dataclasses import asdict
 from pathlib import Path
 
+from matgraphverify.agent_loop import OpenAICompatibleExtractor, load_dotenv
 from matgraphverify.benchmark import (
     build_matphysbench_v1,
     evaluate_matphysbench,
+    load_benchmark_cases,
     save_benchmark_cases,
 )
+from matgraphverify.llm_judge import evaluate_llm_judge
 from matgraphverify.paper_eval import run_paper_suite
+from matgraphverify.real_bench import (
+    collect_real_bench_claims,
+    evaluate_real_bench,
+    load_real_claims,
+    merge_annotations_csv,
+    real_claims_to_benchmark_cases,
+    save_real_claims,
+)
 from matgraphverify.schemas import ExtractedRecord
 from matgraphverify.server import serve_ui
 from matgraphverify.train import train_and_calibrate
 from matgraphverify.verifier import MatGraphVerifier
 
 
+def _load_verifier(checkpoint_dir: Path | None) -> MatGraphVerifier:
+    if checkpoint_dir is not None and (checkpoint_dir / "model_weights.pt").exists():
+        return MatGraphVerifier.from_checkpoint(checkpoint_dir)
+    if checkpoint_dir is not None and checkpoint_dir != Path("artifacts/checkpoint"):
+        return MatGraphVerifier.from_checkpoint(checkpoint_dir)
+    return MatGraphVerifier()
+
+
 def main(argv: list[str] | None = None) -> int:
+    if not os.environ.get("PYTEST_CURRENT_TEST"):
+        load_dotenv()
     parser = argparse.ArgumentParser(prog="matgraphverify")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -53,6 +75,62 @@ def main(argv: list[str] | None = None) -> int:
     p_paper.add_argument("--batch-size", type=int, default=128)
     p_paper.add_argument("--max-bench-clean", type=int, default=400)
     p_paper.add_argument("--seeds", type=int, nargs="+", default=[42, 7, 13])
+
+    p_real_collect = sub.add_parser(
+        "real-bench-collect",
+        help="Extract Pass@1 -> verify -> Pass@2 claims from PDFs or arXiv IDs",
+    )
+    p_real_collect.add_argument("--sources", nargs="*", default=[])
+    p_real_collect.add_argument("--manifest", type=Path, default=None)
+    p_real_collect.add_argument("--checkpoint-dir", type=Path, default=Path("artifacts/checkpoint"))
+    p_real_collect.add_argument("--cache-dir", type=Path, default=Path("data/raw/pdfs"))
+    p_real_collect.add_argument(
+        "--output-jsonl", type=Path, default=Path("reports/matphysbench_real_claims.jsonl")
+    )
+    p_real_collect.add_argument(
+        "--output-csv", type=Path, default=Path("reports/matphysbench_real_annotations.csv")
+    )
+    p_real_collect.add_argument("--provider", type=str, default=None)
+    p_real_collect.add_argument("--model", type=str, default=None)
+    p_real_collect.add_argument("--base-url", type=str, default=None)
+    p_real_collect.add_argument("--max-records-per-paper", type=int, default=20)
+    p_real_collect.add_argument("--max-pages", type=int, default=12)
+    p_real_collect.add_argument("--skip-errors", action="store_true")
+
+    p_real_merge = sub.add_parser(
+        "real-bench-merge",
+        help="Sync human CSV annotations back into MatPhysBench-Real JSONL",
+    )
+    p_real_merge.add_argument("--claims-jsonl", type=Path, required=True)
+    p_real_merge.add_argument("--annotated-csv", type=Path, required=True)
+    p_real_merge.add_argument("--output-jsonl", type=Path, default=None)
+
+    p_real_eval = sub.add_parser(
+        "real-bench-eval",
+        help="Score annotated MatPhysBench-Real claims (Pass@1 vs Pass@2 & verifier F1)",
+    )
+    p_real_eval.add_argument("--claims-jsonl", type=Path, required=True)
+    p_real_eval.add_argument(
+        "--output-json", type=Path, default=Path("reports/matphysbench_real_results.json")
+    )
+
+    p_judge = sub.add_parser(
+        "llm-judge-eval",
+        help="Evaluate LLM-as-judge baseline against MatGraphVerify",
+    )
+    p_judge.add_argument("--input", type=Path, default=Path("reports/matphysbench_v1.jsonl"))
+    p_judge.add_argument("--checkpoint-dir", type=Path, default=Path("artifacts/checkpoint"))
+    p_judge.add_argument(
+        "--output-json", type=Path, default=Path("reports/llm_judge_results.json")
+    )
+    p_judge.add_argument("--provider", type=str, default=None)
+    p_judge.add_argument("--model", type=str, default=None)
+    p_judge.add_argument("--base-url", type=str, default=None)
+    p_judge.add_argument("--include-source-span", action="store_true")
+    p_judge.add_argument("--max-cases", type=int, default=None)
+    p_judge.add_argument("--max-workers", type=int, default=4)
+    p_judge.add_argument("--input-cost-per-1m", type=float, default=None)
+    p_judge.add_argument("--output-cost-per-1m", type=float, default=None)
 
     args = parser.parse_args(argv)
 
@@ -121,6 +199,102 @@ def main(argv: list[str] | None = None) -> int:
             seeds=tuple(args.seeds),
         )
         summary = {k: res[k] for k in ("seeds", "multi_seed_summary", "closed_loop")}
+        print(json.dumps(summary, indent=2))
+        return 0
+
+    if args.command == "real-bench-collect":
+        sources: list[str | Path] = list(args.sources)
+        if args.manifest is not None:
+            for ln in args.manifest.read_text(encoding="utf-8").splitlines():
+                stripped = ln.strip()
+                if stripped and not stripped.startswith("#"):
+                    sources.append(stripped)
+        if not sources:
+            parser.error("Provide at least one --sources item or --manifest file.")
+        verifier = _load_verifier(args.checkpoint_dir)
+        llm_cfg = {
+            k: v
+            for k, v in {
+                "provider": args.provider,
+                "model": args.model,
+                "base_url": args.base_url,
+            }.items()
+            if v is not None
+        }
+        claims = collect_real_bench_claims(
+            sources,
+            verifier,
+            cache_dir=args.cache_dir,
+            max_records_per_paper=args.max_records_per_paper,
+            max_pages=args.max_pages,
+            llm_config=llm_cfg or None,
+            skip_errors=args.skip_errors,
+        )
+        save_real_claims(claims, args.output_jsonl, csv_path=args.output_csv)
+        print(
+            json.dumps(
+                {
+                    "n_papers": len({c.paper_id for c in claims}),
+                    "n_claims": len(claims),
+                    "n_flagged_pass1": sum(
+                        1 for c in claims if not c.pass1_verification.is_plausible
+                    ),
+                    "output_jsonl": str(args.output_jsonl),
+                    "output_csv": str(args.output_csv),
+                },
+                indent=2,
+            )
+        )
+        return 0
+
+    if args.command == "real-bench-merge":
+        updated = merge_annotations_csv(
+            claims_jsonl=args.claims_jsonl,
+            annotated_csv=args.annotated_csv,
+            output_jsonl=args.output_jsonl,
+        )
+        n_ann = sum(1 for c in updated if c.truth_is_valid_claim is not None)
+        print(json.dumps({"n_total": len(updated), "n_annotated": n_ann}, indent=2))
+        return 0
+
+    if args.command == "real-bench-eval":
+        claims = load_real_claims(args.claims_jsonl)
+        report = evaluate_real_bench(claims)
+        args.output_json.parent.mkdir(parents=True, exist_ok=True)
+        args.output_json.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "llm-judge-eval":
+        raw_lines = args.input.read_text(encoding="utf-8").splitlines()
+        first_line = next((ln.strip() for ln in raw_lines if ln.strip()), "")
+        if not first_line:
+            parser.error(f"Input JSONL {args.input} is empty.")
+        sample_obj = json.loads(first_line)
+        if "pass1_record" in sample_obj:
+            cases = real_claims_to_benchmark_cases(load_real_claims(args.input))
+        else:
+            cases = load_benchmark_cases(args.input)
+        if args.max_cases is not None:
+            cases = cases[: args.max_cases]
+        extractor = OpenAICompatibleExtractor(
+            provider=args.provider,
+            model=args.model,
+            base_url=args.base_url,
+        )
+        verifier = _load_verifier(args.checkpoint_dir)
+        report = evaluate_llm_judge(
+            cases,
+            extractor,
+            include_source_span=args.include_source_span,
+            max_workers=args.max_workers,
+            verifier_for_comparison=verifier,
+            input_cost_per_1m=args.input_cost_per_1m,
+            output_cost_per_1m=args.output_cost_per_1m,
+        )
+        args.output_json.parent.mkdir(parents=True, exist_ok=True)
+        args.output_json.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        summary = {k: v for k, v in report.items() if k != "records"}
         print(json.dumps(summary, indent=2))
         return 0
 

@@ -6,8 +6,11 @@ import json
 import os
 import random
 import re
+import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Protocol
 
 from pymatgen.core import Composition
@@ -213,24 +216,170 @@ class NoisyTableExtractor:
         return previous.model_copy(update=updates)
 
 
+_PROVIDER_DEFAULTS: dict[str, tuple[str, str]] = {
+    "openai": ("https://api.openai.com/v1", "gpt-4o-mini"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite"),
+}
+
+
+def load_dotenv(dotenv_path: Path = Path(".env"), *, override: bool = False) -> int:
+    """Load simple KEY=VALUE entries from a local ``.env`` file into ``os.environ``.
+
+    Existing process environment variables (for example, Cloud Run / Secret Manager injections
+    or shell exports) are preserved unless ``override=True``.
+    """
+    if not dotenv_path.is_file():
+        return 0
+    loaded = 0
+    for raw_line in dotenv_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        if line.startswith("export "):
+            line = line[7:].strip()
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip()
+        if not key:
+            continue
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in {'"', "'"}:
+            val = val[1:-1]
+        if override or not os.environ.get(key):
+            os.environ[key] = val
+            loaded += 1
+    return loaded
+
+
+def resolve_llm_config(
+    provider: str | None = None,
+    model: str | None = None,
+    api_key: str | None = None,
+    base_url: str | None = None,
+) -> tuple[str, str, str, str]:
+    """Resolve provider, model name, API key, and OpenAI-compatible base URL."""
+    norm_provider = provider.strip().lower() if provider else ""
+    if not norm_provider:
+        if (
+            (base_url and "generativelanguage.googleapis.com" in base_url)
+            or (model and model.strip().lower().startswith("gemini"))
+            or (os.environ.get("GEMINI_API_KEY") and not os.environ.get("OPENAI_API_KEY"))
+        ):
+            norm_provider = "gemini"
+        else:
+            norm_provider = "openai"
+
+    default_base, default_model = _PROVIDER_DEFAULTS.get(
+        norm_provider,
+        _PROVIDER_DEFAULTS["openai"],
+    )
+    resolved_model = (model or "").strip() or default_model
+    resolved_base = (
+        (base_url or "").strip()
+        or os.environ.get("OPENAI_BASE_URL", "").strip()
+        or (os.environ.get("GEMINI_BASE_URL", "").strip() if norm_provider == "gemini" else "")
+        or default_base
+    ).rstrip("/")
+
+    if (api_key or "").strip():
+        resolved_key = str(api_key).strip()
+    elif norm_provider == "gemini":
+        resolved_key = (
+            os.environ.get("GEMINI_API_KEY", "").strip()
+            or os.environ.get("OPENAI_API_KEY", "").strip()
+        )
+    else:
+        resolved_key = (
+            os.environ.get("OPENAI_API_KEY", "").strip()
+            or os.environ.get("GEMINI_API_KEY", "").strip()
+        )
+        # Route automatic GEMINI_API_KEY fallback to Gemini unless base_url is set.
+        if (
+            resolved_key
+            and not os.environ.get("OPENAI_API_KEY", "").strip()
+            and not (base_url or "").strip()
+            and not os.environ.get("OPENAI_BASE_URL", "").strip()
+        ):
+            norm_provider = "gemini"
+            resolved_base = _PROVIDER_DEFAULTS["gemini"][0]
+            if not (model or "").strip():
+                resolved_model = _PROVIDER_DEFAULTS["gemini"][1]
+
+    return norm_provider, resolved_model, resolved_key, resolved_base
+
+
+def has_llm_credentials(llm_config: dict[str, Any] | None = None) -> bool:
+    """Return True when an API key is supplied in ``llm_config`` or environment variables."""
+    cfg = llm_config or {}
+    _, _, api_key, _ = resolve_llm_config(
+        provider=cfg.get("provider"),
+        model=cfg.get("model"),
+        api_key=cfg.get("api_key"),
+        base_url=cfg.get("base_url"),
+    )
+    return bool(api_key)
+
+
+def _strip_json_fences(raw_text: str) -> str:
+    text = raw_text.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+    return text.strip()
+
+
+def _unwrap_record_dict(raw: Any) -> dict[str, Any]:
+    """Extract a flat record dict from an LLM JSON response (handling list/envelope wrappers)."""
+    obj = raw[0] if isinstance(raw, list) and raw else raw
+    if isinstance(obj, dict):
+        if isinstance(obj.get("records"), list) and obj["records"]:
+            first = obj["records"][0]
+            if isinstance(first, dict):
+                return first
+        if isinstance(obj.get("record"), dict):
+            return obj["record"]
+        return obj
+    return {}
+
+
+class RevisionAbstainedError(ValueError):
+    """Raised cleanly when Pass@2 feedback reveals the source text is not a valid claim."""
+
+
 class OpenAICompatibleExtractor:
-    """Optional live LLM extractor supporting any OpenAI-compatible chat endpoint."""
+    """Live LLM extractor supporting OpenAI, Gemini, and any OpenAI-compatible endpoint."""
 
     def __init__(
         self,
-        model: str = "gpt-4o-mini",
+        model: str | None = None,
         api_key: str | None = None,
         base_url: str | None = None,
+        provider: str | None = None,
+        timeout: float = 45.0,
     ) -> None:
-        self.model = model
-        self.api_key = api_key or os.environ.get("OPENAI_API_KEY", "")
-        self.base_url = (
-            base_url or os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
-        ).rstrip("/")
+        self.provider, self.model, self.api_key, self.base_url = resolve_llm_config(
+            provider=provider,
+            model=model,
+            api_key=api_key,
+            base_url=base_url,
+        )
+        self.timeout = timeout
         if not self.api_key:
-            raise ValueError("OPENAI_API_KEY must be set to use OpenAICompatibleExtractor.")
+            raise ValueError(
+                "GEMINI_API_KEY or OPENAI_API_KEY must be set to use OpenAICompatibleExtractor."
+            )
 
-    def _chat_json(self, prompt: str) -> dict[str, Any]:
+    @classmethod
+    def from_config(cls, llm_config: dict[str, Any] | None = None) -> OpenAICompatibleExtractor:
+        """Instantiate from an optional configuration dictionary."""
+        cfg = llm_config or {}
+        return cls(
+            model=cfg.get("model"),
+            api_key=cfg.get("api_key"),
+            base_url=cfg.get("base_url"),
+            provider=cfg.get("provider"),
+        )
+
+    def _chat_json_with_meta(self, prompt: str) -> tuple[dict[str, Any], dict[str, Any]]:
         payload = {
             "model": self.model,
             "temperature": 0.0,
@@ -246,19 +395,44 @@ class OpenAICompatibleExtractor:
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        t0 = time.perf_counter()
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            err_body = ""
+            try:
+                err_body = exc.read().decode("utf-8", errors="replace")[:300]
+            except Exception:
+                err_body = ""
+            msg = f"HTTP {exc.code} {exc.reason}"
+            if err_body:
+                msg = f"{msg}: {err_body}"
+            raise RuntimeError(msg) from exc
+        latency_ms = (time.perf_counter() - t0) * 1000.0
         content = data["choices"][0]["message"]["content"]
-        return json.loads(content)
+        parsed = json.loads(_strip_json_fences(content))
+        usage = data.get("usage") or {}
+        meta = {
+            "latency_ms": latency_ms,
+            "prompt_tokens": int(usage.get("prompt_tokens", 0) or 0),
+            "completion_tokens": int(usage.get("completion_tokens", 0) or 0),
+            "total_tokens": int(usage.get("total_tokens", 0) or 0),
+        }
+        return parsed, meta
+
+    def _chat_json(self, prompt: str) -> dict[str, Any]:
+        parsed, _ = self._chat_json_with_meta(prompt)
+        return parsed
 
     def extract_initial(self, snippet: LiteratureSnippet) -> ExtractedRecord:
         prompt = (
-            "Extract a single JSON object with keys: material_name, formula, property_type "
-            f"('{snippet.property_type.value}'), value (number), unit, method_fidelity "
-            "('experimental'|'dft_pbe'|'unknown') from this text:\n\n"
-            f"{snippet.source_text}"
+            "Extract a single flat JSON object (not an array) with keys: material_name, formula, "
+            f"property_type ('{snippet.property_type.value}'), value (number), unit, "
+            "method_fidelity ('experimental'|'dft_pbe'|'dft_hse06'|'dft_scan'|'unknown') "
+            f"from this text:\n\n{snippet.source_text}"
         )
-        raw = self._chat_json(prompt)
+        raw = _unwrap_record_dict(self._chat_json(prompt))
         raw.setdefault("material_name", snippet.material_name)
         raw.setdefault("property_type", snippet.property_type.value)
         raw["record_id"] = snippet.snippet_id
@@ -273,12 +447,23 @@ class OpenAICompatibleExtractor:
     ) -> ExtractedRecord:
         if verification.is_plausible or not verification.feedback_prompt:
             return previous
+        allowed_props = ", ".join(p.value for p in PropertyType)
+        allowed_fids = ", ".join(f.value for f in MethodFidelity)
         prompt = (
             f"Previous extraction:\n{previous.model_dump_json()}\n\n"
             f"Physical verifier feedback:\n{verification.feedback_prompt}\n\n"
-            f"Re-read the source text carefully and return corrected JSON:\n{snippet.source_text}"
+            "Re-read the source text carefully and return strictly ONE flat JSON object "
+            "(not a JSON array) with keys: material_name, formula, property_type "
+            f"(strictly one of: {allowed_props}), value (float), unit, method_fidelity "
+            f"(strictly one of: {allowed_fids}).\n"
+            "If the excerpt does NOT actually measure one of those 4 supported properties "
+            "(for example, it reports temperature in K, time step, lattice parameter, or "
+            'energy above hull), return {"is_valid_claim": false, "reason": "<brief>"}.\n\n'
+            f"Source text:\n{snippet.source_text}"
         )
-        raw = self._chat_json(prompt)
+        raw = _unwrap_record_dict(self._chat_json(prompt))
+        if raw.get("is_valid_claim") is False or raw.get("abstain") is True:
+            raise RevisionAbstainedError(str(raw.get("reason") or "Abstained by Pass@2 extractor"))
         raw.setdefault("material_name", snippet.material_name)
         raw.setdefault("property_type", snippet.property_type.value)
         raw["record_id"] = snippet.snippet_id

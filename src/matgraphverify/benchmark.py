@@ -290,16 +290,15 @@ def build_matphysbench_v1(
     return cases
 
 
-def _score_config(
+def compute_detection_metrics(
     cases: list[BenchmarkCase],
-    verifier: MatGraphVerifier,
-    use_rules: bool,
-    use_gnn: bool,
+    is_plausible_flags: list[bool],
+    anomaly_scores: list[float],
 ) -> dict[str, Any]:
+    """Compute binary anomaly-detection and per-corruption metrics on ``BenchmarkCase`` items."""
     y_true = np.array([1 if c.is_corrupted else 0 for c in cases], dtype=np.int64)
-    results = [verifier.verify(c.record, use_rules=use_rules, use_gnn=use_gnn) for c in cases]
-    y_pred = np.array([0 if r.is_plausible else 1 for r in results], dtype=np.int64)
-    scores = np.array([r.anomaly_score for r in results], dtype=np.float64)
+    y_pred = np.array([0 if flag else 1 for flag in is_plausible_flags], dtype=np.int64)
+    scores = np.array(anomaly_scores, dtype=np.float64)
 
     clean_mask = y_true == 0
     corrupt_mask = y_true == 1
@@ -313,12 +312,42 @@ def _score_config(
     per_type: dict[str, dict[str, Any]] = {}
     for ctype in sorted({c.corruption_type for c in cases}):
         idxs = [i for i, c in enumerate(cases) if c.corruption_type == ctype]
-        flagged = sum(1 for i in idxs if not results[i].is_plausible)
+        flagged = sum(1 for i in idxs if not is_plausible_flags[i])
         per_type[ctype] = {
             "count": len(idxs),
             "flagged": flagged,
             "rate": float(flagged / max(len(idxs), 1)),
         }
+
+    auroc = float(roc_auc_score(y_true, scores)) if len(np.unique(y_true)) > 1 else 0.5
+    auprc = float(average_precision_score(y_true, scores)) if len(np.unique(y_true)) > 1 else 0.5
+    return {
+        "n_cases": len(cases),
+        "n_clean": int(np.sum(clean_mask)),
+        "n_corrupted": int(np.sum(corrupt_mask)),
+        "auroc": auroc,
+        "auprc": auprc,
+        "f1": float(f1_score(y_true, y_pred, zero_division=0)),
+        "precision": precision,
+        "recall": recall,
+        "false_positive_rate": fpr,
+        "false_acceptance_rate": far,
+        "per_type": per_type,
+    }
+
+
+def _score_config(
+    cases: list[BenchmarkCase],
+    verifier: MatGraphVerifier,
+    use_rules: bool,
+    use_gnn: bool,
+) -> dict[str, Any]:
+    results = [verifier.verify(c.record, use_rules=use_rules, use_gnn=use_gnn) for c in cases]
+    metrics = compute_detection_metrics(
+        cases,
+        is_plausible_flags=[r.is_plausible for r in results],
+        anomaly_scores=[r.anomaly_score for r in results],
+    )
 
     # Closed-loop recovery check: count how many corrupted records produced actionable feedback
     # and pass verification once ground truth is restored.
@@ -338,22 +367,8 @@ def _score_config(
             if re_res.is_plausible:
                 recovered += 1
 
-    auroc = float(roc_auc_score(y_true, scores)) if len(np.unique(y_true)) > 1 else 0.5
-    auprc = float(average_precision_score(y_true, scores)) if len(np.unique(y_true)) > 1 else 0.5
-    return {
-        "n_cases": len(cases),
-        "n_clean": int(np.sum(clean_mask)),
-        "n_corrupted": int(np.sum(corrupt_mask)),
-        "auroc": auroc,
-        "auprc": auprc,
-        "f1": float(f1_score(y_true, y_pred, zero_division=0)),
-        "precision": precision,
-        "recall": recall,
-        "false_positive_rate": fpr,
-        "false_acceptance_rate": far,
-        "closed_loop_recovery_rate": float(recovered / max(int(np.sum(corrupt_mask)), 1)),
-        "per_type": per_type,
-    }
+    metrics["closed_loop_recovery_rate"] = float(recovered / max(metrics["n_corrupted"], 1))
+    return metrics
 
 
 def evaluate_matphysbench(
@@ -768,3 +783,23 @@ def save_benchmark_cases(cases: list[BenchmarkCase], output_path: Path) -> None:
         for c in cases
     ]
     output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def load_benchmark_cases(input_path: Path) -> list[BenchmarkCase]:
+    """Load persisted MatPhysBench cases from a JSONL file."""
+    cases: list[BenchmarkCase] = []
+    for raw_line in input_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        item = json.loads(line)
+        cases.append(
+            BenchmarkCase(
+                record=ExtractedRecord.model_validate(item["record"]),
+                is_corrupted=bool(item["is_corrupted"]),
+                corruption_type=str(item["corruption_type"]),
+                ground_truth_value=float(item["ground_truth_value"]),
+                ground_truth_unit=str(item["ground_truth_unit"]),
+            )
+        )
+    return cases

@@ -280,6 +280,145 @@ def generate_paper_figures(suite: dict[str, Any], figures_dir: Path) -> list[Pat
     return written
 
 
+def generate_real_and_judge_figure(
+    v1_judge_report: dict[str, Any],
+    real_judge_report: dict[str, Any],
+    figures_dir: Path,
+) -> list[Path]:
+    """Render Figure 4 comparing Gemini LLM-as-judge and MatGraphVerify on v1 and Real."""
+    figures_dir.mkdir(parents=True, exist_ok=True)
+    plt.rcParams.update(
+        {
+            "font.size": 10,
+            "axes.titlesize": 11,
+            "axes.labelsize": 10,
+            "xtick.labelsize": 8.5,
+            "ytick.labelsize": 9,
+            "legend.fontsize": 8.0,
+            "figure.dpi": 300,
+        }
+    )
+
+    mgv_v1 = v1_judge_report["matgraphverify_comparison"]
+    mgv_real = real_judge_report["matgraphverify_comparison"]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 4.3))
+
+    metric_keys = ["auroc", "auprc", "f1", "recall"]
+    metric_labels = ["AUROC", "AUPRC", "F1", "Recall"]
+    series = [
+        ("Gemini Judge (v1)", v1_judge_report, "#94a3b8"),
+        ("MatGraphVerify (v1)", mgv_v1, "#1d4ed8"),
+        ("Gemini Judge (Real)", real_judge_report, "#f59e0b"),
+        ("MatGraphVerify (Real)", mgv_real, "#059669"),
+    ]
+    x = np.arange(len(metric_keys))
+    width = 0.2
+    for idx, (label, data, color) in enumerate(series):
+        vals = [float(data[k]) for k in metric_keys]
+        bars = ax1.bar(x + (idx - 1.5) * width, vals, width, label=label, color=color)
+        for b, v in zip(bars, vals, strict=True):
+            ax1.text(
+                b.get_x() + b.get_width() / 2,
+                v + 0.015,
+                f"{v:.2f}",
+                ha="center",
+                va="bottom",
+                fontsize=6.8,
+            )
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(metric_labels)
+    ax1.set_ylim(0, 1.12)
+    ax1.set_ylabel("Score")
+    ax1.set_title("(a) Overall Detection: v1 (n=720) vs. Real (n=154)", pad=34)
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, frameon=True)
+    ax1.grid(axis="y", linestyle="--", alpha=0.35)
+
+    def _combined_rate(per_type: dict[str, Any], keys: tuple[str, ...]) -> float:
+        cnt = sum(int(per_type.get(k, {}).get("count", 0)) for k in keys)
+        flg = sum(int(per_type.get(k, {}).get("flagged", 0)) for k in keys)
+        return float(flg / cnt) if cnt > 0 else 0.0
+
+    groups = [
+        (
+            "Row Swap\n(v1, n=80)",
+            v1_judge_report["per_type"],
+            mgv_v1["per_type"],
+            ("row_swap_error",),
+        ),
+        (
+            "Fidelity\n(v1, n=80)",
+            v1_judge_report["per_type"],
+            mgv_v1["per_type"],
+            ("fidelity_conflation",),
+        ),
+        (
+            "Formula/Symb.\n(Real, n=9)",
+            real_judge_report["per_type"],
+            mgv_real["per_type"],
+            ("formula_ocr", "symbolic_formula"),
+        ),
+        (
+            "Non-Target\n(Real, n=31)",
+            real_judge_report["per_type"],
+            mgv_real["per_type"],
+            ("non_target_property", "total_or_cohesive_energy"),
+        ),
+    ]
+    x2 = np.arange(len(groups))
+    w2 = 0.34
+    llm_rates = [_combined_rate(lp, ks) for _, lp, _, ks in groups]
+    mgv_rates = [_combined_rate(mp, ks) for _, _, mp, ks in groups]
+    b_llm = ax2.bar(
+        x2 - w2 / 2,
+        llm_rates,
+        w2,
+        label="Gemini 3.5-flash-lite Judge",
+        color="#94a3b8",
+    )
+    b_mgv = ax2.bar(
+        x2 + w2 / 2,
+        mgv_rates,
+        w2,
+        label="MatGraphVerify (GNN + Rules)",
+        color="#1d4ed8",
+    )
+    for b, v in zip(b_llm, llm_rates, strict=True):
+        ax2.text(
+            b.get_x() + b.get_width() / 2,
+            v + 0.015,
+            f"{v * 100:.0f}%",
+            ha="center",
+            va="bottom",
+            fontsize=7.5,
+        )
+    for b, v in zip(b_mgv, mgv_rates, strict=True):
+        ax2.text(
+            b.get_x() + b.get_width() / 2,
+            v + 0.015,
+            f"{v * 100:.0f}%",
+            ha="center",
+            va="bottom",
+            fontsize=7.5,
+        )
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels([g[0] for g in groups])
+    ax2.set_ylim(0, 1.12)
+    ax2.set_ylabel("Error Recall")
+    ax2.set_title("(b) Key Error Categories (LLM-Judge vs. MatGraphVerify)", pad=34)
+    ax2.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, frameon=True)
+    ax2.grid(axis="y", linestyle="--", alpha=0.35)
+
+    fig.tight_layout()
+    written: list[Path] = []
+    for ext in ("png", "pdf"):
+        out = figures_dir / f"fig4_real_and_llm_judge.{ext}"
+        fig.savefig(out, bbox_inches="tight")
+        written.append(out)
+    plt.close(fig)
+    return written
+
+
 def run_paper_suite(
     raw_dir: Path,
     checkpoint_dir: Path,

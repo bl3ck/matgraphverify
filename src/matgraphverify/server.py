@@ -138,15 +138,35 @@ DEFAULT_PRESETS: list[dict[str, Any]] = [
 
 @dataclass
 class AppState:
-    """Loaded model, calibration metadata, and MatPhysBench v1 evaluation cache."""
+    """Loaded model, calibration metadata, and MatPhysBench evaluation caches."""
 
     verifier: MatGraphVerifier
     has_checkpoint: bool
     results: dict[str, Any]
     paper_suite: dict[str, Any]
+    real_results: dict[str, Any]
+    llm_judge_v1: dict[str, Any]
+    llm_judge_real: dict[str, Any]
     cases: list[dict[str, Any]]
     cases_summary: list[dict[str, Any]]
     throughput: dict[str, float]
+
+
+def _load_optional_report(
+    report_dir: Path | None,
+    filename: str,
+    *,
+    strip_keys: tuple[str, ...] = (),
+) -> dict[str, Any]:
+    if not report_dir:
+        return {}
+    path = report_dir / filename
+    if not path.exists():
+        return {}
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    for key in strip_keys:
+        payload.pop(key, None)
+    return payload
 
 
 def _extract_structure_summary(record: ExtractedRecord) -> dict[str, Any]:
@@ -226,16 +246,17 @@ def load_app_state(
         MatGraphVerifier.from_checkpoint(checkpoint_dir) if has_checkpoint else MatGraphVerifier()
     )
 
-    results: dict[str, Any] = {}
-    paper_suite: dict[str, Any] = {}
+    results = _load_optional_report(report_dir, "matphysbench_v1_results.json")
+    paper_suite = _load_optional_report(report_dir, "paper_suite_results.json")
+    real_results = _load_optional_report(report_dir, "matphysbench_real_results.json")
+    llm_judge_v1 = _load_optional_report(
+        report_dir, "llm_judge_gemini_results.json", strip_keys=("records",)
+    )
+    llm_judge_real = _load_optional_report(
+        report_dir, "llm_judge_real_results.json", strip_keys=("records",)
+    )
     cases: list[dict[str, Any]] = []
     if report_dir:
-        results_path = report_dir / "matphysbench_v1_results.json"
-        if results_path.exists():
-            results = json.loads(results_path.read_text(encoding="utf-8"))
-        paper_path = report_dir / "paper_suite_results.json"
-        if paper_path.exists():
-            paper_suite = json.loads(paper_path.read_text(encoding="utf-8"))
         jsonl_path = report_dir / "matphysbench_v1.jsonl"
         if jsonl_path.exists():
             for line in jsonl_path.read_text(encoding="utf-8").splitlines():
@@ -258,6 +279,9 @@ def load_app_state(
         has_checkpoint=has_checkpoint,
         results=results,
         paper_suite=paper_suite,
+        real_results=real_results,
+        llm_judge_v1=llm_judge_v1,
+        llm_judge_real=llm_judge_real,
         cases=cases,
         cases_summary=cases_summary,
         throughput={
@@ -313,6 +337,9 @@ def make_handler(state: AppState) -> type[BaseHTTPRequestHandler]:
                         "calibrator": cal_dict,
                         "results": state.results,
                         "paper_suite": state.paper_suite,
+                        "real_results": state.real_results,
+                        "llm_judge_v1": state.llm_judge_v1,
+                        "llm_judge_real": state.llm_judge_real,
                         "throughput": state.throughput,
                         "presets": DEFAULT_PRESETS,
                         "cases_summary": state.cases_summary,

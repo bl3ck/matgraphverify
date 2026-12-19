@@ -1,0 +1,25 @@
+# Verified open-access arXiv materials science corpus for MatPhysBench-Real
+# Coverage: III-V / Group-IV semiconductors, wide-gap oxides, nitrides, SiC,
+# carbon allotropes, perovskites, Heusler compounds, MAX phases, and LLM agents.
+2512.11935
+1601.05300
+1302.3396
+1712.09748
+1203.5509
+1310.5228
+1608.07221
+1806.03360
+1909.08503
+2007.14066
+2311.11990
+1903.02783
+2405.13733
+1904.05117
+1203.4892
+1210.4536
+2009.14107
+2301.05493
+1412.7362
+1707.08457
+1603.04215
+1805.04919

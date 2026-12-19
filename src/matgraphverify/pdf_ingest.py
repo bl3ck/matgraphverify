@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import io
-import os
 import re
 from pathlib import Path
 from typing import Any
@@ -20,6 +19,7 @@ from matgraphverify.agent_loop import (
     LiteratureSnippet,
     NoisyTableExtractor,
     OpenAICompatibleExtractor,
+    has_llm_credentials,
 )
 from matgraphverify.schemas import ExtractedRecord, MethodFidelity, PropertyType, VerificationResult
 
@@ -277,28 +277,29 @@ def _extract_candidates_heuristic(pages: list[str], max_records: int) -> list[di
 
 def _extract_candidates_llm(
     pages: list[str],
-    llm_config: dict[str, str],
+    llm_config: dict[str, Any],
     max_records: int,
-) -> list[dict[str, Any]]:
-    extractor = OpenAICompatibleExtractor(
-        model=llm_config.get("model") or "gpt-4o-mini",
-        api_key=llm_config.get("api_key") or os.environ.get("OPENAI_API_KEY", ""),
-        base_url=llm_config.get("base_url") or os.environ.get("OPENAI_BASE_URL"),
-    )
+    max_pages: int = 12,
+    per_page_limit: int = 8,
+) -> tuple[str, list[dict[str, Any]]]:
+    extractor = OpenAICompatibleExtractor.from_config(llm_config)
     candidates: list[dict[str, Any]] = []
-    for page_idx, page_text in enumerate(pages[:6], start=1):
+    for page_idx, page_text in enumerate(pages[:max_pages], start=1):
         if not page_text:
             continue
         prompt = (
-            "Extract up to 8 numeric materials property measurements from this scientific paper "
-            'page as a JSON object `{"records": [...]}`. Each item must have keys: '
-            "`material_name`, `formula`, `property_type` (one of `band_gap`, "
+            f"Extract up to {per_page_limit} numeric materials property measurements from this "
+            'scientific paper page as a JSON object `{"records": [...]}`. Each item must have '
+            "keys: `material_name`, `formula`, `property_type` (one of `band_gap`, "
             "`formation_energy_per_atom`, `bulk_modulus`, `density`), `value` (float), `unit`, "
             "`method_fidelity` (`experimental`, `dft_pbe`, `dft_hse06`, `dft_scan`, `unknown`), "
             "and `source_span` (exact excerpt).\n\n"
             f"PAGE {page_idx}:\n{page_text[:6000]}"
         )
-        raw = extractor._chat_json(prompt)
+        try:
+            raw = extractor._chat_json(prompt)
+        except Exception:
+            continue
         for item in raw.get("records", []):
             try:
                 rec = ExtractedRecord.model_validate(
@@ -312,24 +313,30 @@ def _extract_candidates_llm(
                     }
                 )
                 if len(candidates) >= max_records:
-                    return candidates
+                    return extractor.model, candidates
             except Exception:
                 continue
-    return candidates
+    return extractor.model, candidates
 
 
 def extract_candidates_from_pdf(
     pdf_bytes: bytes,
     max_records: int = 30,
-    llm_config: dict[str, str] | None = None,
+    llm_config: dict[str, Any] | None = None,
+    max_pages: int = 12,
+    per_page_limit: int = 8,
 ) -> tuple[str, list[dict[str, Any]], int]:
     """Parse PDF pages and extract candidate property records (LLM if key given, else offline)."""
     pages = extract_pages_from_pdf(pdf_bytes)
-    has_key = bool((llm_config and llm_config.get("api_key")) or os.environ.get("OPENAI_API_KEY"))
-    if has_key:
-        mode = f"llm:{(llm_config or {}).get('model') or 'gpt-4o-mini'}"
-        items = _extract_candidates_llm(pages, llm_config or {}, max_records=max_records)
-        return mode, items, len(pages)
+    if has_llm_credentials(llm_config):
+        model_name, items = _extract_candidates_llm(
+            pages,
+            llm_config or {},
+            max_records=max_records,
+            max_pages=max_pages,
+            per_page_limit=per_page_limit,
+        )
+        return f"llm:{model_name}", items, len(pages)
     items = _extract_candidates_heuristic(pages, max_records=max_records)
     return "offline-parser", items, len(pages)
 
@@ -338,7 +345,7 @@ def retry_pdf_record(
     record: ExtractedRecord,
     verification: VerificationResult,
     source_span: str,
-    llm_config: dict[str, str] | None = None,
+    llm_config: dict[str, Any] | None = None,
 ) -> ExtractedRecord:
     """Run closed-loop Pass@2 revision given physical verifier diagnostics and source excerpt."""
     snippet = LiteratureSnippet(
@@ -353,13 +360,8 @@ def retry_pdf_record(
         truth_unit=record.unit,
         truth_fidelity=record.method_fidelity,
     )
-    has_key = bool((llm_config and llm_config.get("api_key")) or os.environ.get("OPENAI_API_KEY"))
-    if has_key:
-        extractor = OpenAICompatibleExtractor(
-            model=(llm_config or {}).get("model") or "gpt-4o-mini",
-            api_key=(llm_config or {}).get("api_key") or os.environ.get("OPENAI_API_KEY", ""),
-            base_url=(llm_config or {}).get("base_url") or os.environ.get("OPENAI_BASE_URL"),
-        )
+    if has_llm_credentials(llm_config):
+        extractor = OpenAICompatibleExtractor.from_config(llm_config)
         return extractor.revise_with_feedback(snippet, record, verification)
 
     # Zero-key source-span re-inspection (uses only verification prompt + text).
