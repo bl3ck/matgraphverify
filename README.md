@@ -12,14 +12,14 @@
 
 ```bash
 cd projects/matgraphverify
-MPLCONFIGDIR=/tmp/mpl .venv/bin/pytest -v
-.venv/bin/ruff check src tests
+make setup
+make check
 ```
 
 Launch the interactive Workbench (**Live PDF Drop & Pass@2 Retry**, **Batch Audit**, **Benchmarks**, **Calibration**):
 
 ```bash
-MPLCONFIGDIR=/tmp/mpl .venv/bin/matgraphverify serve --port 8765
+make serve
 ```
 
 Run the full-dataset 3-seed evaluation suite (`93,766` NIST JARVIS-DFT crystals + Foundry-ML) and generate figures (`paper/figures/`):
