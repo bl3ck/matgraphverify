@@ -1,28 +1,58 @@
-\documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
+\documentclass[10pt,twocolumn]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=0.72in,columnsep=0.22in]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{hyperref}
 \usepackage{microtype}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+
+\definecolor{mgvNeutralFill}{HTML}{F7F8FA}
+\definecolor{mgvNeutralEdge}{HTML}{59636E}
+\definecolor{mgvSymFill}{HTML}{FFF6EB}
+\definecolor{mgvSymEdge}{HTML}{B45309}
+\definecolor{mgvGnnFill}{HTML}{EDF6FC}
+\definecolor{mgvGnnEdge}{HTML}{0369A1}
+\definecolor{mgvOutFill}{HTML}{ECFDF3}
+\definecolor{mgvOutEdge}{HTML}{15803D}
+\definecolor{mgvFbFill}{HTML}{FEF2F2}
+\definecolor{mgvFbEdge}{HTML}{B91C1C}
 
 \title{\textbf{MatGraphVerify}: Neuro-Symbolic and Split-Conformal Crystal GNN Verification for Scientific Literature Extraction}
 \author{
   Tanue Eugen-Bleck Mbunwo \\
   Independent Researcher \\
   ORCID: \href{https://orcid.org/0009-0009-2310-8376}{\texttt{0009-0009-2310-8376}} \\
-  \href{https://github.com/bl3ck/matgraphverify}{\texttt{https://github.com/bl3ck/matgraphverify}}
+  Code: \href{https://github.com/bl3ck/matgraphverify}{\texttt{https://github.com/bl3ck/matgraphverify}}
 }
 \date{December 2026}
 
 \begin{document}
 \sloppy
-\maketitle
 
+\twocolumn[
+\begin{@twocolumnfalse}
+\maketitle
+\begin{center}
+\begin{minipage}{0.90\textwidth}
 \begin{abstract}
-Large language models (LLMs) increasingly power automated extraction of materials properties from scientific PDFs and tables, yet schema-valid JSON outputs frequently harbor silent physical errors: dropped SI prefixes (\texttt{meV} vs.\ \texttt{eV}), impossible stoichiometries or oxidation states, misattributed table rows, and conflated computational vs.\ experimental fidelities (e.g., DFT-PBE vs.\ optical band gaps). We present \textbf{MatGraphVerify}, a neuro-symbolic plausibility verification engine that couples deterministic unit/chemistry validation (\texttt{pint}, \texttt{pymatgen}, \texttt{RDKit}) with a multi-task heteroscedastic Crystal Graph Convolutional Neural Network (\texttt{CrystalPlausibilityGNN}) calibrated via two-regime, fidelity-conditioned split-conformal prediction, emitting structured physical hypotheses for closed-loop self-correction. Alongside it, we introduce \textbf{MatPhysBench v1}, an open verification benchmark built from $93{,}766$ NIST JARVIS-DFT crystal structures and $2{,}069$ Foundry-ML experimental band gaps with zero reduced-formula overlap across training ($74{,}746$), calibration ($9{,}557$), and test ($9{,}463$) splits. Across three random seeds, \textbf{MatGraphVerify} reaches $0.9827 \pm 0.0032$ AUROC and $0.9030 \pm 0.0119$ F1 (vs.\ $0.7665$ rules-only, $0.7716$ GNN-only, and $0.6909$ Composition-Ridge), cuts False Acceptance Rate from $45.6\%$ to $10.7\%$, retains $0.9539$ AUROC in formula-only mode without 3D coordinates, satisfies $\approx 94$--$95.5\%$ empirical coverage at $\alpha=0.05$ ($2.0\%$ Clean FPR at $\alpha=0.01$), and improves closed-loop Pass@1 $\rightarrow$ Pass@2 extraction accuracy from $33.3\%$ to $89.6\%$ ($+56.3$ pp) with $0.0\%$ clean degradation. Against a live \texttt{gemini-3.5-flash-lite} LLM-as-judge baseline, \textbf{MatGraphVerify} achieves higher AUROC and recall at $260\times$--$467\times$ lower latency and zero per-query API cost on both \textbf{MatPhysBench v1} ($0.9803$ vs.\ $0.9069$ AUROC; $97.5\%$ vs.\ $41.3\%$ row-swap recall) and \textbf{MatPhysBench-Real} ($154$ audited claims across $22$ open-access arXiv papers: $0.8135$ vs.\ $0.7890$ AUROC, $82.6\%$ vs.\ $58.7\%$ error recall).
+\noindent Large language models (LLMs) increasingly power automated extraction of materials properties from scientific PDFs and tables, yet schema-valid JSON outputs frequently harbor silent physical errors: dropped SI prefixes (\texttt{meV} vs.\ \texttt{eV}), impossible stoichiometries or oxidation states, misattributed table rows, and conflated computational vs.\ experimental fidelities (e.g., DFT-PBE vs.\ optical band gaps). We present \textbf{MatGraphVerify}, a neuro-symbolic plausibility verification engine that couples deterministic unit/chemistry validation (\texttt{pint}, \texttt{pymatgen}, \texttt{RDKit}) with a multi-task heteroscedastic Crystal Graph Convolutional Neural Network (\texttt{CrystalPlausibilityGNN}) calibrated via two-regime, fidelity-conditioned split-conformal prediction, emitting structured physical hypotheses for closed-loop self-correction. Alongside it, we introduce \textbf{MatPhysBench v1}, an open verification benchmark built from $93{,}766$ NIST JARVIS-DFT crystal structures and $2{,}069$ Foundry-ML experimental band gaps with zero reduced-formula overlap across training ($74{,}746$), calibration ($9{,}557$), and test ($9{,}463$) splits. Across three random seeds, \textbf{MatGraphVerify} reaches $0.9827 \pm 0.0032$ AUROC and $0.9030 \pm 0.0119$ F1 (vs.\ $0.7665$ rules-only, $0.7716$ GNN-only, and $0.6909$ Composition-Ridge), cuts False Acceptance Rate from $45.6\%$ to $10.7\%$, retains $0.9539$ AUROC in formula-only mode without 3D coordinates, satisfies $94\%$ to $95.5\%$ empirical coverage at $\alpha=0.05$ ($2.0\%$ Clean FPR at $\alpha=0.01$), and improves closed-loop Pass@1 $\rightarrow$ Pass@2 extraction accuracy from $33.3\%$ to $89.6\%$ ($+56.3$ pp) with $0.0\%$ clean degradation. Against a live \texttt{gemini-3.5-flash-lite} LLM-as-judge baseline, \textbf{MatGraphVerify} achieves higher AUROC and recall at $260\times$ to $467\times$ lower latency and zero per-query API cost on both \textbf{MatPhysBench v1} ($0.9803$ vs.\ $0.9069$ AUROC; $97.5\%$ vs.\ $41.3\%$ row-swap recall) and \textbf{MatPhysBench-Real} ($154$ audited claims across $22$ open-access arXiv papers: $0.8135$ vs.\ $0.7890$ AUROC, $82.6\%$ vs.\ $58.7\%$ error recall).
 \end{abstract}
+\end{minipage}
+\end{center}
+\vspace{1.0em}
+\end{@twocolumnfalse}
+]
 
 \section{Introduction}
 Automated materials literature mining systems, from rule-based NLP pipelines such as ChemDataExtractor~\cite{swain2016chemdataextractor} to agentic RAG systems~\cite{skalic2024paperqa2}, extract large volumes of property triples $(\text{material}, \text{property}, \text{value}, \text{unit})$ into downstream databases and ML training sets. While recent benchmarks such as MatExtractBench~\cite{he2025matextractbench} evaluate document-level entity extraction and HalluMat~\cite{vangala2025hallumat} checks factual faithfulness against source text or knowledge graphs, schema-valid and superficially fluent extractions still fail silently under four physical failure modes:
@@ -30,32 +60,110 @@ Automated materials literature mining systems, from rule-based NLP pipelines suc
   \item \textbf{Unit-scale and dimension errors:} Dropping milli/kilo prefixes (reporting $1120\,\text{eV}$ instead of $1120\,\text{meV}$, or $2330\,\text{g/cm}^3$ instead of $2330\,\text{kg/m}^3$) or assigning incompatible dimensions.
   \item \textbf{Stoichiometry and valence errors:} OCR/tokenization glitches such as \texttt{Mg2O3} or dummy symbols that violate oxidation-state neutrality or crystal density.
   \item \textbf{Table row and polymorph swaps:} Chemically valid formulas paired with plausible numbers from adjacent table rows (e.g., diamond bulk modulus assigned to \texttt{NaCl}).
-  \item \textbf{Method-fidelity conflation:} Mixing DFT-PBE Kohn--Sham gaps (which systematically underestimate wide-gap insulators) with experimental optical band gaps.
+  \item \textbf{Method-fidelity conflation:} Mixing DFT-PBE Kohn-Sham gaps (which systematically underestimate wide-gap insulators) with experimental optical band gaps.
 \end{enumerate}
 
-A standalone deterministic rule engine cannot spot row swaps between two chemically valid solids, while a standalone GNN misses impossible stoichiometries or subtle unit mismatches. \textbf{MatGraphVerify} resolves this complementarity by placing deterministic unit/chemical guards in front of a calibrated multi-task crystal GNN and closing the extraction loop with targeted physical diagnostic prompts.
+A standalone deterministic rule engine cannot spot row swaps between two chemically valid solids, while a standalone GNN misses impossible stoichiometries or subtle unit mismatches. \textbf{MatGraphVerify} resolves this complementarity by placing deterministic unit and chemical guards in front of a calibrated multi-task crystal GNN and closing the extraction loop with targeted physical diagnostic prompts (Figure~\ref{fig:arch}).
 
-\section{System Architecture}
-\textbf{Stage 1: Canonical Provenance \& Dimensional Normalization.} Each candidate record specifies composition/SMILES/3D crystal metadata, numeric property value, unit, method fidelity, and source provenance. A \texttt{pint}-backed normalizer converts compatible expressions into canonical units ($\text{eV}$, $\text{eV/atom}$, $\text{GPa}$, $\text{g/cm}^3$) and enforces conservative physical domain bounds.
+\begin{figure*}[t]
+\centering
+\resizebox{0.99\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize\sffamily,
+  >=Stealth,
+  node distance=5mm and 5.5mm,
+  basebox/.style={rounded corners=3pt, line width=0.85pt, align=center, inner xsep=6pt, inner ysep=5pt, minimum height=15mm},
+  neutralbox/.style={basebox, draw=mgvNeutralEdge, fill=mgvNeutralFill},
+  symbox/.style={basebox, draw=mgvSymEdge, fill=mgvSymFill},
+  gnnbox/.style={basebox, draw=mgvGnnEdge, fill=mgvGnnFill},
+  outbox/.style={basebox, draw=mgvOutEdge, fill=mgvOutFill},
+  fbbox/.style={basebox, draw=mgvFbEdge, fill=mgvFbFill},
+  fwd/.style={->, line width=0.85pt, draw=black!75},
+  ret/.style={->, line width=0.95pt, dashed, draw=mgvFbEdge}
+]
 
-\textbf{Stage 2: Deterministic Chemistry \& Structure Validation.} Composition parsing via \texttt{pymatgen}~\cite{ong2013pymatgen} rejects dummy or invalid species, flags common charge-imbalanced stoichiometries via oxidation-state solver, cross-checks reported vs.\ crystal density when atomic coordinates exist, and validates organic SMILES via \texttt{RDKit}.
+\node[neutralbox, text width=2.55cm] (extract)
+  {\textbf{Pass@1 Extractor}\\[1pt]{\scriptsize PDF / Table / LLM\\ \texttt{ExtractedRecord}\\ + \texttt{source\_span}}};
 
-\textbf{Stage 3: Multi-Task Heteroscedastic Crystal GNN \& Two-Regime Conformal Calibration.} Following CGCNN~\cite{xie2018cgcnn}, \texttt{CrystalPlausibilityGNN} operates natively on either 3D periodic distance graphs or composition-only graphs (mixing both during training so literature tables without CIF files remain supported) and outputs Gaussian $(\mu, \sigma)$ for four properties under heterogeneous NLL. Using split-conformal prediction~\cite{vovk2005conformal,romano2019conformalized}, we calibrate $(\text{property}, \text{fidelity})$ groups at $\alpha=0.05$. For DFT-PBE $\rightarrow$ experimental band-gap transfer, we introduce \textbf{two-regime piecewise affine calibration} split at $\hat{y}_{\text{PBE}} = 0.25\,\text{eV}$: separating PBE-collapsed metals/narrow-gap compounds from insulating compounds lowers the high-regime conformal quantile from $4.11$ (single-regime) to $2.67$, tightening lower bounds on wide-gap oxides without losing $95\%$ empirical coverage.
+\node[symbox, text width=2.65cm, right=of extract] (stage1)
+  {\textbf{Stage 1: Units}\\[1pt]{\scriptsize \texttt{pint} canonicalization\\ physical domain bounds\\ $1000\times$ prefix guard}};
 
-\textbf{Stage 4: Closed-Loop Feedback Generation.} Rather than returning a binary reject flag, \texttt{MatGraphVerify} diagnoses $1000\times$ unit-prefix scaling errors (when values scale outside physical bounds into the calibrated interval), DFT-PBE vs.\ experimental fidelity mismatches, stoichiometry errors, and probable table row swaps, emitting structured revision hypotheses for the extractor.
+\node[symbox, text width=2.85cm, right=of stage1] (stage2)
+  {\textbf{Stage 2: Chemistry}\\[1pt]{\scriptsize \texttt{pymatgen} / \texttt{RDKit}\\ oxidation-state solver\\ 3D density consistency}};
 
-\section{Experimental Setup \& MatPhysBench v1}
-We train on the full NIST JARVIS-DFT 3D corpus~\cite{choudhary2020jarvis} ($93{,}766$ valid structures $\le 64$ sites, $Z \le 95$) plus $2{,}069$ Foundry-ML experimental band gaps. All splits strictly group by \texttt{reduced\_formula} so no polymorph or formula leaks across training ($74{,}746$), calibration ($9{,}557$), and held-out test ($9{,}463$) splits; calibration yields MAE $0.3104\,\text{eV}$ (band gap), $0.1069\,\text{eV/atom}$ (formation energy), $10.62\,\text{GPa}$ (bulk modulus), and $0.1282\,\text{g/cm}^3$ (density).
+\node[gnnbox, text width=3.25cm, right=of stage2] (stage3)
+  {\textbf{Stage 3: Crystal GNN}\\[1pt]{\scriptsize 3D or formula-only graph\\ heteroscedastic $(\mu, \sigma)$\\ 2-regime conformal $[L_\alpha, U_\alpha]$}};
 
-\textbf{MatPhysBench v1} evaluates $720$ held-out records per seed ($400$ clean + $320$ corrupted, $80$ per failure mode) across random seeds $\{42, 7, 13\}$. We also evaluate (i) \textbf{Modality Ablation} stripping 3D coordinates to simulate formula-only paper tables, (ii) \textbf{Out-of-Sample Conformal Coverage} across $\alpha \in \{0.20, 0.10, 0.05\}$, and (iii) a \textbf{Closed-Loop Extraction Benchmark} ($n=240$ grounded literature tables/prose excerpts) using a strict zero-leakage source-re-inspection extractor (\texttt{NoisyTableExtractor}) on Pass@1 vs.\ Pass@2.
+\node[outbox, text width=2.55cm, right=7mm of stage3, yshift=10mm] (accept)
+  {\textbf{Accepted Claim}\\[1pt]{\scriptsize Plausible triple +\\ calibrated uncertainty}};
+
+\node[fbbox, text width=2.55cm, right=7mm of stage3, yshift=-10mm] (stage4)
+  {\textbf{Stage 4: Feedback}\\[1pt]{\scriptsize Scale, valence, fidelity\\ or swap diagnostic\\ revision prompt}};
+
+\draw[fwd] (extract) -- (stage1);
+\draw[fwd] (stage1) -- (stage2);
+\draw[fwd] (stage2) -- (stage3);
+\draw[fwd] (stage3.east) -- ++(3mm,0) |- (accept.west);
+\draw[fwd] (stage3.east) -- ++(3mm,0) |- (stage4.west);
+
+\draw[ret] (stage4.south) -- ++(0,-6.5mm) -| node[pos=0.25, below=1.5pt, font=\scriptsize\sffamily, text=mgvFbEdge]
+  {Closed-loop Pass@2 re-inspection of \texttt{source\_span} (or selective abstention on non-target scalars)} (extract.south);
+
+\begin{scope}[on background layer]
+  \node[draw=mgvSymEdge!55, dashed, rounded corners=4pt, fill=mgvSymFill!35, fit=(stage1)(stage2), inner sep=5pt,
+        label={[font=\scriptsize\sffamily\bfseries, text=mgvSymEdge, yshift=1pt]above:Deterministic Symbolic Guards}] {};
+  \node[draw=mgvGnnEdge!55, dashed, rounded corners=4pt, fill=mgvGnnFill!35, fit=(stage3), inner sep=5pt,
+        label={[font=\scriptsize\sffamily\bfseries, text=mgvGnnEdge, yshift=1pt]above:Calibrated Neural Prior}] {};
+\end{scope}
+
+\end{tikzpicture}%
+}
+\\[5pt]
+{\scriptsize\sffamily
+\tikz[baseline=-0.5ex]\draw[draw=mgvNeutralEdge, fill=mgvNeutralFill, rounded corners=1.5pt, line width=0.7pt] (0,0) rectangle (3.5mm,2.5mm);~input / extractor \quad
+\tikz[baseline=-0.5ex]\draw[draw=mgvSymEdge, fill=mgvSymFill, rounded corners=1.5pt, line width=0.7pt] (0,0) rectangle (3.5mm,2.5mm);~symbolic guard \quad
+\tikz[baseline=-0.5ex]\draw[draw=mgvGnnEdge, fill=mgvGnnFill, rounded corners=1.5pt, line width=0.7pt] (0,0) rectangle (3.5mm,2.5mm);~calibrated GNN \quad
+\tikz[baseline=-0.5ex]\draw[draw=mgvOutEdge, fill=mgvOutFill, rounded corners=1.5pt, line width=0.7pt] (0,0) rectangle (3.5mm,2.5mm);~verified claim \quad
+\tikz[baseline=-0.5ex]\draw[draw=mgvFbEdge, fill=mgvFbFill, rounded corners=1.5pt, line width=0.7pt] (0,0) rectangle (3.5mm,2.5mm);~structured feedback \quad
+\tikz[baseline=-0.5ex]\draw[-{Stealth[length=4pt]}, line width=0.8pt, draw=black!75] (0,1.25mm) -- (5mm,1.25mm);~forward check \quad
+\tikz[baseline=-0.5ex]\draw[-{Stealth[length=4pt]}, line width=0.8pt, dashed, draw=mgvFbEdge] (0,1.25mm) -- (5mm,1.25mm);~Pass@2 retry
+}
+\caption{Overview of the \textbf{MatGraphVerify} pipeline. Extracted property claims pass sequentially through deterministic unit normalization (Stage 1) and chemistry/structure checks (Stage 2) before two-regime conformal crystal GNN verification (Stage 3). Flagged claims trigger structured physical revision hypotheses (Stage 4) for closed-loop Pass@2 re-inspection of the source span or selective abstention.}
+\label{fig:arch}
+\end{figure*}
+
+\section{Verification Architecture}
+
+\subsection{Stage 1: Canonical Provenance \& Normalization}
+Each candidate record specifies composition, SMILES, or 3D crystal metadata alongside a numeric property value, unit, method fidelity, and source span. A \texttt{pint}-backed normalizer converts compatible expressions into canonical units ($\text{eV}$, $\text{eV/atom}$, $\text{GPa}$, $\text{g/cm}^3$) and enforces conservative physical domain bounds before learned inference runs.
+
+\subsection{Stage 2: Deterministic Chemistry \& Structure}
+Composition parsing via \texttt{pymatgen}~\cite{ong2013pymatgen} rejects dummy or invalid species, flags common charge-imbalanced stoichiometries through an oxidation-state solver, cross-checks reported vs.\ crystal density when atomic coordinates exist, and validates organic SMILES via \texttt{RDKit}. Strict element filtering also blocks non-element uppercase tokens (such as \texttt{GPa} or \texttt{MBJ}) from being parsed silently as \texttt{DummySpecies}.
+
+\subsection{Stage 3: Crystal GNN \& Two-Regime Calibration}
+Following CGCNN~\cite{xie2018cgcnn}, \texttt{CrystalPlausibilityGNN} operates natively on either 3D periodic distance graphs or composition-only graphs (mixing both during training so literature tables without CIF files remain supported) and outputs Gaussian $(\mu, \sigma)$ for four properties under heterogeneous negative log-likelihood. Using split-conformal prediction~\cite{vovk2005conformal,romano2019conformalized}, we calibrate $(\text{property}, \text{fidelity})$ groups at $\alpha=0.05$. For DFT-PBE $\rightarrow$ experimental band-gap transfer, we introduce \textbf{two-regime piecewise affine calibration} split at $\hat{y}_{\text{PBE}} = 0.25\,\text{eV}$: separating PBE-collapsed metals and narrow-gap compounds from insulating compounds lowers the high-regime conformal quantile from $4.11$ (single-regime) to $2.67$, tightening lower bounds on wide-gap oxides without losing $95\%$ empirical coverage.
+
+\subsection{Stage 4: Structured Diagnostics \& Closed-Loop Retry}
+Rather than returning a binary reject flag, \texttt{MatGraphVerify} diagnoses $1000\times$ unit-prefix scaling errors (when values scale outside physical bounds into the calibrated interval), DFT-PBE vs.\ experimental fidelity mismatches, stoichiometry errors, and probable table row swaps. It emits structured revision hypotheses that direct a Pass@2 extractor back to the exact \texttt{source\_span}, enabling either correction or selective abstention on non-target scalars.
+
+\section{Experimental Setup \& Benchmarks}
+
+\subsection{Training and Formula-Disjoint Splits}
+We train on the full NIST JARVIS-DFT 3D corpus~\cite{choudhary2020jarvis} ($93{,}766$ valid structures with $\le 64$ sites and $Z \le 95$) plus $2{,}069$ Foundry-ML experimental band gaps. All splits strictly group by \texttt{reduced\_formula} so no polymorph or composition leaks across training ($74{,}746$), calibration ($9{,}557$), and held-out test ($9{,}463$) splits. On the calibration split, \texttt{CrystalPlausibilityGNN} attains MAE $0.3104\,\text{eV}$ (band gap), $0.1069\,\text{eV/atom}$ (formation energy), $10.62\,\text{GPa}$ (bulk modulus), and $0.1282\,\text{g/cm}^3$ (density).
+
+\subsection{MatPhysBench v1}
+\textbf{MatPhysBench v1} evaluates $720$ held-out records per seed ($400$ clean plus $320$ corrupted, $80$ per failure mode) across random seeds $\{42, 7, 13\}$. Using the same split, we evaluate (i) \textbf{Modality Ablation} stripping 3D coordinates to simulate formula-only paper tables, (ii) \textbf{Out-of-Sample Conformal Coverage} across $\alpha \in \{0.20, 0.10, 0.05\}$, and (iii) a \textbf{Closed-Loop Extraction Benchmark} ($n=240$ grounded literature tables and prose excerpts) using a strict zero-leakage source-re-inspection extractor (\texttt{NoisyTableExtractor}) on Pass@1 vs.\ Pass@2.
+
+\subsection{MatPhysBench-Real and LLM-as-Judge}
+To evaluate real literature extraction outside controlled perturbations, we curate \textbf{MatPhysBench-Real}, comprising $154$ extracted claims across $22$ open-access arXiv \texttt{cond-mat.mtrl-sci} papers spanning semiconductors, wide-gap oxides, nitrides, SiC, carbon allotropes, perovskites, Heusler compounds, and MAX phases. Each extracted claim was manually audited against its source PDF page context, yielding $119$ valid property claims ($108$ clean Pass@1, $5$ \texttt{formula\_ocr}, $4$ \texttt{symbolic\_formula}, $2$ \texttt{fidelity\_mismatch}) and $35$ invalid LLM extractions ($28$ non-target scalars such as Debye temperature, MD timesteps, or synthesis pressures; $3$ total/cohesive energies; $2$ Young's moduli; $1$ RMSE metric; and $1$ hallucinated missing database entry). On both \textbf{MatPhysBench v1} (seed 42, $n=720$) and \textbf{MatPhysBench-Real}, we compare \textbf{MatGraphVerify} head-to-head against a live \texttt{gemini-3.5-flash-lite} LLM-as-judge baseline supplied with each \texttt{ExtractedRecord} and its \texttt{source\_span}.
 
 \section{Results \& Discussion}
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \caption{Three-seed ablation ($\text{mean} \pm \text{std}$, seeds $\{42, 7, 13\}$, $720$ cases/seed) and single-seed modality ablation on MatPhysBench v1.}
 \label{tab:ablation}
-\resizebox{\textwidth}{!}{%
+\resizebox{0.96\textwidth}{!}{%
 \begin{tabular}{lccccc}
 \toprule
 Variant & AUROC & AUPRC & F1 & Recall & FAR ($\downarrow$) \\
@@ -71,50 +179,45 @@ MatGraphVerify (Full 3D+Rules, s42) & $0.9803$ & $0.9745$ & $0.9042$ & $0.9000$ 
 \bottomrule
 \end{tabular}%
 }
-\end{table}
+\end{table*}
 
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=\textwidth]{figures/fig1_ablation_and_modality.pdf}
+  \includegraphics[width=0.96\textwidth]{figures/fig1_ablation_and_modality.pdf}
   \caption{Overall benchmark metrics, formula-only vs.\ 3D-crystal modality comparison, and per-failure-mode recall on MatPhysBench v1 (seed 42).}
   \label{fig:ablation}
-\end{figure}
+\end{figure*}
 
-\subsection{Complementarity, Standard ML Baselines \& Modality Trade-offs}
+\subsection{Ablations, Baselines, and Modality Trade-offs}
 Table~\ref{tab:ablation} and Figure~\ref{fig:ablation} establish that symbolic validation and calibrated crystal GNNs outperform both standalone components and standard linear composition ML baselines. Rules alone achieve $100\%$ recall on stoichiometry errors and $98.8\%$ on unit-scale violations (seed 42) with $1.0\%$ FPR, yet miss $78.8\%$ of row swaps and $100\%$ of fidelity conflations ($\text{FAR}=45.0\%$). A calibrated \texttt{CompositionRidge} baseline trained on identical JARVIS formulas reaches higher test MAE ($0.6871\,\text{eV}$ gap, $0.4009\,\text{eV/atom}$ formation energy, $32.40\,\text{GPa}$ bulk modulus, $0.7758\,\text{g/cm}^3$ density vs.\ $0.3113$, $0.1066$, $10.89$, $0.1249$ for \texttt{CrystalPlausibilityGNN}) and $0.9096$ AUROC with $13.8\%$ Clean FPR when paired with rules. \textbf{MatGraphVerify} achieves $0.9827 \pm 0.0032$ AUROC ($0.9539$ without 3D coordinates, $92.5\%$ row-swap recall) and supports tuning strictness to $\alpha=0.01$ ($2.0\%$ Clean FPR, $97.1\%$ Precision, $83.8\%$ Recall).
 
-\subsection{Split-Conformal Coverage \& Experimental Shift Calibration}
+\subsection{Conformal Coverage and Experimental Shift Calibration}
 Figure~\ref{fig:conformal}(a) verifies finite-sample calibration on disjoint test formulas at nominal $95\%$ coverage ($\alpha=0.05$): empirical coverage reaches $94.80\%$ (band gap, $n=9{,}463$), $94.95\%$ (formation energy, $n=9{,}463$), $94.15\%$ (bulk modulus, $n=3{,}177$), $95.53\%$ (density, $n=9{,}463$), and $93.89\%$ (experimental band gaps, $n=524$). Figure~\ref{fig:conformal}(b) illustrates the two-regime affine transformation ($\text{scale}=1.012, \text{bias}=1.296$ for $\hat{y}_{\text{PBE}} \ge 0.25\,\text{eV}$), tightening wide-gap intervals enough to reject collapsed DFT-like gaps mislabeled as experimental.
 
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=\textwidth]{figures/fig2_conformal_coverage.pdf}
+  \includegraphics[width=0.95\textwidth]{figures/fig2_conformal_coverage.pdf}
   \caption{(a) Empirical vs.\ nominal split-conformal coverage across held-out formula-disjoint test crystals; (b) Cross-fidelity DFT-PBE $\rightarrow$ Foundry-ML experimental band-gap calibration band.}
   \label{fig:conformal}
-\end{figure}
+\end{figure*}
 
-\subsection{Closed-Loop Extraction Uplift \& Error Analysis}
-On $240$ grounded literature excerpts (Figure~\ref{fig:closedloop}), running Pass@1 $\rightarrow$ \texttt{MatGraphVerify} $\rightarrow$ Pass@2 re-inspection increases overall extraction accuracy from $33.3\%$ to $89.6\%$ ($+56.3$ pp) with $0.0\%$ degradation on all $80$ clean passages. Recovery reaches $100\%$ ($40/40$) on dropped SI prefixes and table row swaps, $72.5\%$ ($29/40$) on OCR stoichiometry errors after upgrading fixed-valence ionic charge checking, and $65.0\%$ ($26/40$) on fidelity omission (every flagged case recovered). Remaining gaps occur on moderate DFT gaps overlapping the experimental interval edge and zero-valence metallic alloys (\texttt{stoich\_ocr}), motivating systematic evaluation on larger open-access PDF corpora (\texttt{MatPhysBench-Real}).
+\subsection{Closed-Loop Recovery and Live PDF Audit}
+On $240$ grounded literature excerpts (Figure~\ref{fig:closedloop}), running Pass@1 $\rightarrow$ \texttt{MatGraphVerify} $\rightarrow$ Pass@2 re-inspection increases overall extraction accuracy from $33.3\%$ to $89.6\%$ ($+56.3$ pp) with $0.0\%$ degradation on all $80$ clean passages. Recovery reaches $100\%$ ($40/40$) on dropped SI prefixes and table row swaps, $72.5\%$ ($29/40$) on OCR stoichiometry errors after upgrading fixed-valence ionic charge checking, and $65.0\%$ ($26/40$) on fidelity omission (every flagged case recovered). Remaining gaps occur on moderate DFT gaps overlapping the experimental interval edge and zero-valence metallic alloys (\texttt{stoich\_ocr}).
 
-\begin{figure}[t]
+To test document ingestion end-to-end outside synthetic snippets, \texttt{MatGraphVerify} includes a live PDF audit interface (\texttt{pdf\_ingest.py} and the \emph{Paper Audit} workbench tab) supporting offline heuristic parsing and configurable OpenAI-compatible extractors with interactive Pass@2 retry. Auditing raw scientific PDFs uncovered three recurring ingestion pitfalls: (1) uppercase non-element tokens (\texttt{GPa}, \texttt{MBJ}) parsing silently as \texttt{pymatgen} \texttt{DummySpecies}, (2) error metrics (\texttt{MAE}, \texttt{RMSE}, $\Delta E_{\text{hull}}$) mistaken for bulk properties, and (3) Unicode minus signs (\texttt{U+2212}) dropping signs on negative formation energies. After enforcing strict element validation, clause-local metric filtering, and Unicode sign normalization, auditing the 35-page open-access preprint \emph{AGAPI-Agents} (arXiv:2512.11935) extracted three plausible reference entries cleanly (\texttt{GaN} with $E_f = -0.571\,\text{eV/atom}$, DFT-PBE, $z=1.06$; $\text{Al}_2\text{O}_3$ with $K = 241.0\,\text{GPa}$, DFT-SCAN, $z=1.41$; and $\text{Al}_2\text{O}_3$ with $E_g = 7.57\,\text{eV}$, DFT-SCAN, $z=1.75$), while flagging the paper's cited wrong-value hallucination example (\texttt{Si} with $E_g = 5.0\,\text{eV}$) as \texttt{GNN\_PLAUSIBILITY\_OUTLIER} ($z=11.99$, outside $[0.000, 0.704]\,\text{eV}$).
+
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=0.82\textwidth]{figures/fig3_closed_loop_recovery.pdf}
+  \includegraphics[width=0.78\textwidth]{figures/fig3_closed_loop_recovery.pdf}
   \caption{Closed-loop self-correction accuracy (Pass@1 vs.\ Pass@2) across five extraction regimes ($n=240$ held-out excerpts).}
   \label{fig:closedloop}
-\end{figure}
+\end{figure*}
 
-\subsection{Live PDF Audit Pipeline \& Real-Preprint Case Study}
-To evaluate end-to-end document ingestion outside synthetic snippets, \texttt{MatGraphVerify} includes a live PDF audit interface (\texttt{pdf\_ingest.py} and the \emph{Paper Audit} workbench tab) supporting both offline heuristic parsing and configurable OpenAI-compatible extractors with interactive Pass@2 retry. Running offline ingestion on raw scientific PDFs revealed three practical failure modes of naive composition extractors: (1) non-element tokens such as \texttt{GPa} and \texttt{MBJ} silently parsing as \texttt{pymatgen} \texttt{DummySpecies}, (2) statistical error metrics (\texttt{MAE}, \texttt{RMSE}, $\Delta E_{\text{hull}}$) being mistaken for intrinsic crystal properties, and (3) Unicode minus signs (\texttt{U+2212}) dropping signs on negative formation energies. After enforcing strict element validation, clause-local error-metric filtering, and Unicode sign normalization, auditing the 35-page open-access preprint \emph{AGAPI-Agents} (arXiv:2512.11935) extracted four material claims cleanly: three physically plausible reference entries (\texttt{GaN} ($E_f = -0.571\,\text{eV/atom}$, DFT-PBE, $z=1.06$), $\text{Al}_2\text{O}_3$ ($K = 241.0\,\text{GPa}$, DFT-SCAN, $z=1.41$), and $\text{Al}_2\text{O}_3$ ($E_g = 7.57\,\text{eV}$, DFT-SCAN, $z=1.75$)), while flagging the paper's cited wrong-value hallucination example (\texttt{Si} with $E_g = 5.0\,\text{eV}$) as \texttt{GNN\_PLAUSIBILITY\_OUTLIER} ($z=11.99$, outside $[0.000, 0.704]\,\text{eV}$).
-
-\subsection{LLM-as-Judge Baseline \& MatPhysBench-Real Corpus}
-\label{sec:real_judge}
-To test whether general LLM self-verification can replace domain-grounded physical checks, and how Pass@1 $\rightarrow$ Pass@2 verification behaves on messy real literature, we evaluate \texttt{gemini-3.5-flash-lite} prompted as an LLM-as-judge (supplied with each \texttt{ExtractedRecord} and its \texttt{source\_span}) head-to-head against \textbf{MatGraphVerify} on both \textbf{MatPhysBench v1} (seed 42, $n=720$) and \textbf{MatPhysBench-Real}, a curated corpus of $154$ extracted claims across $22$ open-access arXiv \texttt{cond-mat.mtrl-sci} papers spanning semiconductors, wide-gap oxides, nitrides, SiC, carbon allotropes, perovskites, Heusler compounds, and MAX phases. Each extracted claim was manually audited against its source PDF page context, yielding $119$ valid property claims ($108$ clean Pass@1, $5$ \texttt{formula\_ocr}, $4$ \texttt{symbolic\_formula}, $2$ \texttt{fidelity\_mismatch}) and $35$ invalid LLM extractions ($28$ non-target scalars such as Debye temperature, MD timesteps, or synthesis pressures; $3$ total/cohesive energies; $2$ Young's moduli; $1$ RMSE metric; and $1$ hallucinated missing database entry).
-
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \caption{MatGraphVerify vs.\ Gemini \texttt{3.5-flash-lite} LLM-as-judge across MatPhysBench v1 (seed 42, $n=720$) and MatPhysBench-Real ($22$ arXiv PDFs, $n=154$).}
 \label{tab:llm_judge}
-\resizebox{\textwidth}{!}{%
+\resizebox{0.98\textwidth}{!}{%
 \begin{tabular}{llccccccc}
 \toprule
 Benchmark & Verifier & AUROC & AUPRC & F1 & Recall & FAR ($\downarrow$) & Latency (ms) & Cost (\$/1k) \\
@@ -127,19 +230,30 @@ MatPhysBench-Real & \textbf{MatGraphVerify} & $\mathbf{0.8135}$ & $\mathbf{0.729
 \bottomrule
 \end{tabular}%
 }
-\end{table}
+\end{table*}
 
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=\textwidth]{figures/fig4_real_and_llm_judge.pdf}
+  \includegraphics[width=0.95\textwidth]{figures/fig4_real_and_llm_judge.pdf}
   \caption{(a) Overall AUROC, AUPRC, F1, and Recall comparing Gemini \texttt{3.5-flash-lite} LLM-as-judge against \textbf{MatGraphVerify} on MatPhysBench v1 ($n=720$) and MatPhysBench-Real ($n=154$); (b) Recall on key quantitative, chemical, and domain failure modes.}
   \label{fig:real_judge}
-\end{figure}
+\end{figure*}
 
-Table~\ref{tab:llm_judge} and Figure~\ref{fig:real_judge} demonstrate three clear findings. First, while Gemini LLM-as-judge catches obvious SI-prefix errors ($100\%$) and metadata cues ($96.3\%$ fidelity conflation on \texttt{v1}), it detects only $41.3\%$ ($33/80$) of table row swaps on MatPhysBench v1 compared to $97.5\%$ ($78/80$) for \textbf{MatGraphVerify}, because plausible values paired with valid formulas cannot be verified quantitatively without a crystal-graph property predictor. Second, on real PDF extractions (\textbf{MatPhysBench-Real}), the LLM judge misses $41.3\%$ ($19/46$) of Pass@1 errors (including $0/5$ hyphenated stoichiometry errors (\texttt{C-H} instead of \texttt{CH}), $0/4$ broken symbolic alloy parentheses, $0/2$ DFT/hybrid fidelity omissions, and $2/3$ cohesive-vs.-formation energy confusions), whereas \textbf{MatGraphVerify} reaches $82.6\%$ recall ($2.38\times$ lower FAR) at $467\times$ faster local inference ($1.85\,\text{ms}$ vs.\ $864.4\,\text{ms}$). Under closed-loop Pass@2 retry on flagged real claims, exact extraction accuracy improves from $70.1\%$ to $72.1\%$ overall ($100\%$ recovery on \texttt{formula\_ocr} and $50\%$ on \texttt{symbolic\_formula}, with $96.3\%$ clean preservation), while eliciting $44$ intentional abstentions on non-target physical extractions (temperatures, timesteps, cohesive energy). Third, real-paper evaluation clarifies remaining failure modes: \textbf{MatGraphVerify} exhibits higher Clean FPR on \textbf{MatPhysBench-Real} ($36.1\%$ vs.\ $14.8\%$ for Gemini) due to pure-composition carbon polymorph ambiguity (\emph{D/H/S/Un-carbon} sharing formula \texttt{C}), mixed-valence perovskites such as \texttt{KBeO3} under fixed-valence ionic checks, and beyond-PBE functionals (\texttt{mBJ}, \texttt{B3LYP}, \texttt{HSE15}) evaluated against PBE priors when fidelity is omitted, while the LLM judge better captures prose-only distinctions such as Young's modulus vs.\ bulk modulus ($2/2$) and RMSE vs.\ formation energy ($1/1$).
+\subsection{LLM-as-Judge Baseline on MatPhysBench-Real}
+\label{sec:real_judge}
+Table~\ref{tab:llm_judge} and Figure~\ref{fig:real_judge} demonstrate three clear findings. First, while Gemini LLM-as-judge catches obvious SI-prefix errors ($100\%$) and metadata cues ($96.3\%$ fidelity conflation on \texttt{v1}), it detects only $41.3\%$ ($33/80$) of table row swaps on MatPhysBench v1 compared to $97.5\%$ ($78/80$) for \textbf{MatGraphVerify}, because plausible values paired with valid formulas cannot be verified quantitatively without a crystal-graph property predictor.
 
-\section{Conclusion}
-\textbf{MatGraphVerify} demonstrates that gating automated materials literature extraction with deterministic unit/chemistry invariants and two-regime conformal crystal GNN bounds eliminates most silent physical hallucinations, including quantitative row swaps and subtle PDF errors missed by LLM self-verification, while preserving clean extractions, running $260\times$--$467\times$ faster at zero per-call API cost, and guiding closed-loop self-correction and selective abstention. Code, UI, benchmark definitions (MatPhysBench v1 and MatPhysBench-Real), and reproducibility scripts are open-sourced with the repository.
+Second, on real PDF extractions (\textbf{MatPhysBench-Real}), the LLM judge misses $41.3\%$ ($19/46$) of Pass@1 errors (including $0/5$ hyphenated stoichiometry errors such as \texttt{C-H} instead of \texttt{CH}, $0/4$ broken symbolic alloy parentheses, $0/2$ DFT/hybrid fidelity omissions, and $2/3$ cohesive-vs.-formation energy confusions), whereas \textbf{MatGraphVerify} reaches $82.6\%$ recall ($2.38\times$ lower FAR) at $467\times$ faster local inference ($1.85\,\text{ms}$ vs.\ $864.4\,\text{ms}$). Under closed-loop Pass@2 retry on flagged real claims, exact extraction accuracy improves from $70.1\%$ to $72.1\%$ overall ($100\%$ recovery on \texttt{formula\_ocr} and $50\%$ on \texttt{symbolic\_formula}, with $96.3\%$ clean preservation), while eliciting $44$ intentional abstentions on non-target physical extractions (temperatures, timesteps, cohesive energy).
+
+Third, real-paper evaluation highlights complementary trade-offs: \textbf{MatGraphVerify} exhibits higher Clean FPR on \textbf{MatPhysBench-Real} ($36.1\%$ vs.\ $14.8\%$ for Gemini) on pure-composition carbon polymorphs (\emph{D/H/S/Un-carbon} sharing formula \texttt{C}), mixed-valence perovskites such as \texttt{KBeO3} under fixed-valence ionic checks, and beyond-PBE functionals (\texttt{mBJ}, \texttt{B3LYP}, \texttt{HSE15}) evaluated against PBE priors when fidelity is omitted, while the LLM judge better captures prose-only distinctions such as Young's modulus vs.\ bulk modulus ($2/2$) and RMSE vs.\ formation energy ($1/1$).
+
+\section{Scope, Limitations, and Conclusion}
+\textbf{Scope and Limitations.} \texttt{CrystalPlausibilityGNN} targets inorganic crystal properties covered by NIST JARVIS-DFT and Foundry-ML (band gap, formation energy, bulk modulus, and mass density for structures with $\le 64$ sites and $Z \le 95$), using deterministic \texttt{RDKit} validation for organic SMILES. When formula-only extractions lack explicit crystal polymorph geometry or hybrid-functional labels, conformal bounds naturally reflect polymorph spread and DFT-PBE priors.
+
+\textbf{Conclusion.} \textbf{MatGraphVerify} shows that gating automated materials literature extraction with deterministic unit and chemistry invariants plus two-regime conformal crystal GNN bounds eliminates most silent physical hallucinations, including quantitative row swaps and subtle PDF errors missed by LLM self-verification, while preserving clean extractions, running $260\times$ to $467\times$ faster at zero per-call API cost, and guiding closed-loop self-correction and selective abstention.
+
+\subsection*{Code and Benchmark Availability}
+The \textbf{MatGraphVerify} source code, interactive verification workbench UI, \textbf{MatPhysBench v1} and \textbf{MatPhysBench-Real} manifests, and end-to-end evaluation scripts are publicly available under the MIT License at \url{https://github.com/bl3ck/matgraphverify}.
 
 \bibliographystyle{plain}
 \bibliography{references}
