@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "matgraphverify"
-version = "0.1.0"
+version = "0.2.0"
 description = "Neuro-symbolic and calibrated GNN verification for scientific materials property extraction"
 readme = "README.md"
 requires-python = ">=3.11"
