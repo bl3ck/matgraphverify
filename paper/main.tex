@@ -18,16 +18,12 @@
   urlcolor=blue!55!black
 }
 
-\definecolor{mgvNeutralFill}{HTML}{F8FAFC}
-\definecolor{mgvNeutralEdge}{HTML}{475569}
-\definecolor{mgvSymFill}{HTML}{FFFBEB}
-\definecolor{mgvSymEdge}{HTML}{B45309}
-\definecolor{mgvGnnFill}{HTML}{EFF6FF}
-\definecolor{mgvGnnEdge}{HTML}{0369A1}
-\definecolor{mgvOutFill}{HTML}{F0FDFA}
-\definecolor{mgvOutEdge}{HTML}{0F766E}
-\definecolor{mgvFbFill}{HTML}{FDF2F8}
-\definecolor{mgvFbEdge}{HTML}{9D174D}
+\definecolor{mgvInk}{HTML}{1E293B}
+\definecolor{mgvSlate}{HTML}{475569}
+\definecolor{mgvPaper}{HTML}{FFFFFF}
+\definecolor{mgvStone}{HTML}{F8F8F6}
+\definecolor{mgvAccentEdge}{HTML}{2B4C7E}
+\definecolor{mgvAccentFill}{HTML}{F3F6FA}
 
 \title{\textbf{MatGraphVerify}: Neuro-Symbolic and Split-Conformal Crystal GNN Verification for Scientific Literature Extraction}
 \author{
@@ -74,14 +70,14 @@ A standalone deterministic rule engine cannot spot row swaps between two chemica
   font=\footnotesize\sffamily,
   >=Stealth,
   node distance=5mm and 5.5mm,
-  basebox/.style={rounded corners=3pt, line width=0.85pt, align=center, inner xsep=6pt, inner ysep=5pt, minimum height=15mm},
-  neutralbox/.style={basebox, draw=mgvNeutralEdge, fill=mgvNeutralFill},
-  symbox/.style={basebox, draw=mgvSymEdge, fill=mgvSymFill},
-  gnnbox/.style={basebox, draw=mgvGnnEdge, fill=mgvGnnFill},
-  outbox/.style={basebox, draw=mgvOutEdge, fill=mgvOutFill},
-  fbbox/.style={basebox, draw=mgvFbEdge, fill=mgvFbFill, dashed},
-  fwd/.style={->, line width=0.85pt, draw=mgvNeutralEdge},
-  ret/.style={->, line width=0.95pt, dashed, draw=mgvFbEdge}
+  basebox/.style={rounded corners=3pt, line width=0.75pt, align=center, inner xsep=6pt, inner ysep=5pt, minimum height=15mm},
+  neutralbox/.style={basebox, draw=mgvInk, fill=mgvPaper},
+  symbox/.style={basebox, draw=mgvSlate, fill=mgvPaper},
+  gnnbox/.style={basebox, draw=mgvAccentEdge, fill=mgvAccentFill, line width=0.95pt},
+  outbox/.style={basebox, draw=mgvInk, fill=mgvPaper, line width=0.85pt},
+  fbbox/.style={basebox, draw=mgvSlate, fill=mgvPaper, dashed},
+  fwd/.style={->, line width=0.8pt, draw=mgvInk},
+  ret/.style={->, line width=0.85pt, dashed, draw=mgvInk}
 ]
 
 \node[neutralbox, text width=2.55cm] (extract)
@@ -108,14 +104,14 @@ A standalone deterministic rule engine cannot spot row swaps between two chemica
 \draw[fwd] (stage3.east) -- ++(3mm,0) |- (accept.west);
 \draw[fwd] (stage3.east) -- ++(3mm,0) |- (stage4.west);
 
-\draw[ret] (stage4.south) -- ++(0,-6.5mm) -| node[pos=0.25, below=1.5pt, font=\scriptsize\sffamily, text=mgvFbEdge]
+\draw[ret] (stage4.south) -- ++(0,-6.5mm) -| node[pos=0.25, below=1.5pt, font=\scriptsize\sffamily, text=mgvSlate]
   {Closed-loop Pass@2 re-inspection of \texttt{source\_span} (or selective abstention on non-target scalars)} (extract.south);
 
 \begin{scope}[on background layer]
-  \node[draw=mgvSymEdge!55, dashed, rounded corners=4pt, fill=mgvSymFill!35, fit=(stage1)(stage2), inner sep=5pt,
-        label={[font=\scriptsize\sffamily\bfseries, text=mgvSymEdge, yshift=1pt]above:Deterministic Symbolic Guards}] {};
-  \node[draw=mgvGnnEdge!55, dashed, rounded corners=4pt, fill=mgvGnnFill!35, fit=(stage3), inner sep=5pt,
-        label={[font=\scriptsize\sffamily\bfseries, text=mgvGnnEdge, yshift=1pt]above:Calibrated Neural Prior}] {};
+  \node[draw=mgvSlate!55, dashed, rounded corners=4pt, fill=mgvStone, fit=(stage1)(stage2), inner sep=5pt,
+        label={[font=\scriptsize\sffamily\bfseries, text=mgvSlate, yshift=1pt]above:Deterministic Symbolic Guards}] {};
+  \node[draw=mgvAccentEdge!55, dashed, rounded corners=4pt, fill=mgvAccentFill!65, fit=(stage3), inner sep=5pt,
+        label={[font=\scriptsize\sffamily\bfseries, text=mgvAccentEdge, yshift=1pt]above:Calibrated Neural Prior}] {};
 \end{scope}
 
 \end{tikzpicture}%
@@ -124,33 +120,20 @@ A standalone deterministic rule engine cannot spot row swaps between two chemica
 \begin{tikzpicture}[
   font=\scriptsize\sffamily,
   >=Stealth,
-  swatch/.style={draw=#1, rounded corners=1.2pt, line width=0.75pt, minimum width=3.4mm, minimum height=2.1mm, inner sep=0pt, anchor=center},
-  lbl/.style={anchor=west, inner sep=0pt, text height=1.35ex, text depth=0.25ex}
+  lbl/.style={anchor=west, inner sep=0pt, text height=1.35ex, text depth=0.25ex, text=mgvSlate}
 ]
-  \node[swatch=mgvNeutralEdge, fill=mgvNeutralFill] (s1) at (0,0) {};
-  \node[lbl, right=1.3mm of s1] (t1) {input / extractor};
+  \coordinate (a1s) at (0,0);
+  \coordinate[right=5.5mm of a1s] (a1e);
+  \draw[->, line width=0.8pt, draw=mgvInk] (a1s) -- (a1e);
+  \node[lbl, right=1.8mm of a1e] (t1) {forward verification};
 
-  \node[swatch=mgvSymEdge, fill=mgvSymFill, right=3.5mm of t1] (s2) {};
-  \node[lbl, right=1.3mm of s2] (t2) {symbolic guard};
+  \coordinate[right=8mm of t1] (a2s);
+  \coordinate[right=5.5mm of a2s] (a2e);
+  \draw[->, line width=0.8pt, dashed, draw=mgvInk] (a2s) -- (a2e);
+  \node[lbl, right=1.8mm of a2e] (t2) {diagnostic feedback \& Pass@2 retry};
 
-  \node[swatch=mgvGnnEdge, fill=mgvGnnFill, right=3.5mm of t2] (s3) {};
-  \node[lbl, right=1.3mm of s3] (t3) {calibrated GNN};
-
-  \node[swatch=mgvOutEdge, fill=mgvOutFill, right=3.5mm of t3] (s4) {};
-  \node[lbl, right=1.3mm of s4] (t4) {verified claim};
-
-  \node[swatch=mgvFbEdge, fill=mgvFbFill, dashed, right=3.5mm of t4] (s5) {};
-  \node[lbl, right=1.3mm of s5] (t5) {structured feedback};
-
-  \coordinate[right=3.5mm of t5] (a1s);
-  \coordinate[right=4.8mm of a1s] (a1e);
-  \draw[->, line width=0.8pt, draw=mgvNeutralEdge] (a1s) -- (a1e);
-  \node[lbl, right=1.3mm of a1e] (t6) {forward check};
-
-  \coordinate[right=3.5mm of t6] (a2s);
-  \coordinate[right=4.8mm of a2s] (a2e);
-  \draw[->, line width=0.85pt, dashed, draw=mgvFbEdge] (a2s) -- (a2e);
-  \node[lbl, right=1.3mm of a2e] (t7) {Pass@2 retry};
+  \node[draw=mgvAccentEdge, fill=mgvAccentFill, rounded corners=1.2pt, line width=0.8pt, minimum width=3.4mm, minimum height=2.1mm, inner sep=0pt, anchor=center, right=8mm of t2] (s3) {};
+  \node[lbl, right=1.8mm of s3] {learned neural prior};
 \end{tikzpicture}
 \caption{Overview of the \textbf{MatGraphVerify} pipeline. Extracted property claims pass sequentially through deterministic unit normalization (Stage 1) and chemistry/structure checks (Stage 2) before two-regime conformal crystal GNN verification (Stage 3). Flagged claims trigger structured physical revision hypotheses (Stage 4) for closed-loop Pass@2 re-inspection of the source span or selective abstention.}
 \label{fig:arch}
