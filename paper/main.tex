@@ -18,16 +18,16 @@
   urlcolor=blue!55!black
 }
 
-\definecolor{mgvNeutralFill}{HTML}{F7F8FA}
-\definecolor{mgvNeutralEdge}{HTML}{59636E}
-\definecolor{mgvSymFill}{HTML}{FFF6EB}
+\definecolor{mgvNeutralFill}{HTML}{F8FAFC}
+\definecolor{mgvNeutralEdge}{HTML}{475569}
+\definecolor{mgvSymFill}{HTML}{FFFBEB}
 \definecolor{mgvSymEdge}{HTML}{B45309}
-\definecolor{mgvGnnFill}{HTML}{EDF6FC}
+\definecolor{mgvGnnFill}{HTML}{EFF6FF}
 \definecolor{mgvGnnEdge}{HTML}{0369A1}
-\definecolor{mgvOutFill}{HTML}{ECFDF3}
-\definecolor{mgvOutEdge}{HTML}{15803D}
-\definecolor{mgvFbFill}{HTML}{FEF2F2}
-\definecolor{mgvFbEdge}{HTML}{B91C1C}
+\definecolor{mgvOutFill}{HTML}{F0FDFA}
+\definecolor{mgvOutEdge}{HTML}{0F766E}
+\definecolor{mgvFbFill}{HTML}{FDF2F8}
+\definecolor{mgvFbEdge}{HTML}{9D174D}
 
 \title{\textbf{MatGraphVerify}: Neuro-Symbolic and Split-Conformal Crystal GNN Verification for Scientific Literature Extraction}
 \author{
@@ -79,8 +79,8 @@ A standalone deterministic rule engine cannot spot row swaps between two chemica
   symbox/.style={basebox, draw=mgvSymEdge, fill=mgvSymFill},
   gnnbox/.style={basebox, draw=mgvGnnEdge, fill=mgvGnnFill},
   outbox/.style={basebox, draw=mgvOutEdge, fill=mgvOutFill},
-  fbbox/.style={basebox, draw=mgvFbEdge, fill=mgvFbFill},
-  fwd/.style={->, line width=0.85pt, draw=black!75},
+  fbbox/.style={basebox, draw=mgvFbEdge, fill=mgvFbFill, dashed},
+  fwd/.style={->, line width=0.85pt, draw=mgvNeutralEdge},
   ret/.style={->, line width=0.95pt, dashed, draw=mgvFbEdge}
 ]
 
@@ -121,15 +121,37 @@ A standalone deterministic rule engine cannot spot row swaps between two chemica
 \end{tikzpicture}%
 }
 \\[5pt]
-{\scriptsize\sffamily
-\tikz[baseline=-0.5ex]\draw[draw=mgvNeutralEdge, fill=mgvNeutralFill, rounded corners=1.5pt, line width=0.7pt] (0,0) rectangle (3.5mm,2.5mm);~input / extractor \quad
-\tikz[baseline=-0.5ex]\draw[draw=mgvSymEdge, fill=mgvSymFill, rounded corners=1.5pt, line width=0.7pt] (0,0) rectangle (3.5mm,2.5mm);~symbolic guard \quad
-\tikz[baseline=-0.5ex]\draw[draw=mgvGnnEdge, fill=mgvGnnFill, rounded corners=1.5pt, line width=0.7pt] (0,0) rectangle (3.5mm,2.5mm);~calibrated GNN \quad
-\tikz[baseline=-0.5ex]\draw[draw=mgvOutEdge, fill=mgvOutFill, rounded corners=1.5pt, line width=0.7pt] (0,0) rectangle (3.5mm,2.5mm);~verified claim \quad
-\tikz[baseline=-0.5ex]\draw[draw=mgvFbEdge, fill=mgvFbFill, rounded corners=1.5pt, line width=0.7pt] (0,0) rectangle (3.5mm,2.5mm);~structured feedback \quad
-\tikz[baseline=-0.5ex]\draw[-{Stealth[length=4pt]}, line width=0.8pt, draw=black!75] (0,1.25mm) -- (5mm,1.25mm);~forward check \quad
-\tikz[baseline=-0.5ex]\draw[-{Stealth[length=4pt]}, line width=0.8pt, dashed, draw=mgvFbEdge] (0,1.25mm) -- (5mm,1.25mm);~Pass@2 retry
-}
+\begin{tikzpicture}[
+  font=\scriptsize\sffamily,
+  >=Stealth,
+  swatch/.style={draw=#1, rounded corners=1.2pt, line width=0.75pt, minimum width=3.4mm, minimum height=2.1mm, inner sep=0pt, anchor=center},
+  lbl/.style={anchor=west, inner sep=0pt, text height=1.35ex, text depth=0.25ex}
+]
+  \node[swatch=mgvNeutralEdge, fill=mgvNeutralFill] (s1) at (0,0) {};
+  \node[lbl, right=1.3mm of s1] (t1) {input / extractor};
+
+  \node[swatch=mgvSymEdge, fill=mgvSymFill, right=3.5mm of t1] (s2) {};
+  \node[lbl, right=1.3mm of s2] (t2) {symbolic guard};
+
+  \node[swatch=mgvGnnEdge, fill=mgvGnnFill, right=3.5mm of t2] (s3) {};
+  \node[lbl, right=1.3mm of s3] (t3) {calibrated GNN};
+
+  \node[swatch=mgvOutEdge, fill=mgvOutFill, right=3.5mm of t3] (s4) {};
+  \node[lbl, right=1.3mm of s4] (t4) {verified claim};
+
+  \node[swatch=mgvFbEdge, fill=mgvFbFill, dashed, right=3.5mm of t4] (s5) {};
+  \node[lbl, right=1.3mm of s5] (t5) {structured feedback};
+
+  \coordinate[right=3.5mm of t5] (a1s);
+  \coordinate[right=4.8mm of a1s] (a1e);
+  \draw[->, line width=0.8pt, draw=mgvNeutralEdge] (a1s) -- (a1e);
+  \node[lbl, right=1.3mm of a1e] (t6) {forward check};
+
+  \coordinate[right=3.5mm of t6] (a2s);
+  \coordinate[right=4.8mm of a2s] (a2e);
+  \draw[->, line width=0.85pt, dashed, draw=mgvFbEdge] (a2s) -- (a2e);
+  \node[lbl, right=1.3mm of a2e] (t7) {Pass@2 retry};
+\end{tikzpicture}
 \caption{Overview of the \textbf{MatGraphVerify} pipeline. Extracted property claims pass sequentially through deterministic unit normalization (Stage 1) and chemistry/structure checks (Stage 2) before two-regime conformal crystal GNN verification (Stage 3). Flagged claims trigger structured physical revision hypotheses (Stage 4) for closed-loop Pass@2 re-inspection of the source span or selective abstention.}
 \label{fig:arch}
 \end{figure*}
