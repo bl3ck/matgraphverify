@@ -215,7 +215,18 @@ To test document ingestion end-to-end outside synthetic snippets, \texttt{MatGra
   \label{fig:closedloop}
 \end{figure*}
 
-\begin{table*}[t]
+\subsection{LLM-as-Judge Baseline on MatPhysBench-Real}
+\label{sec:real_judge}
+Table~\ref{tab:llm_judge} and Figure~\ref{fig:real_judge} demonstrate three clear findings. First, while Gemini LLM-as-judge catches obvious SI-prefix errors ($100\%$) and metadata cues ($96.3\%$ fidelity conflation on \texttt{v1}), it detects only $41.3\%$ ($33/80$) of table row swaps on MatPhysBench v1 compared to $97.5\%$ ($78/80$) for \textbf{MatGraphVerify}, because plausible values paired with valid formulas cannot be verified quantitatively without a crystal-graph property predictor.
+
+Second, on real PDF extractions (\textbf{MatPhysBench-Real}), the LLM judge misses $41.3\%$ ($19/46$) of Pass@1 errors (including $0/5$ hyphenated stoichiometry errors such as \texttt{C-H} instead of \texttt{CH}, $0/4$ broken symbolic alloy parentheses, $0/2$ DFT/hybrid fidelity omissions, and $2/3$ cohesive-vs.-formation energy confusions), whereas \textbf{MatGraphVerify} reaches $82.6\%$ recall ($2.38\times$ lower FAR) at $467\times$ faster local inference ($1.85\,\text{ms}$ vs.\ $864.4\,\text{ms}$). Under closed-loop Pass@2 retry on flagged real claims, exact extraction accuracy improves from $70.1\%$ to $72.1\%$ overall ($100\%$ recovery on \texttt{formula\_ocr} and $50\%$ on \texttt{symbolic\_formula}, with $96.3\%$ clean preservation), while eliciting $44$ intentional abstentions on non-target physical extractions (temperatures, timesteps, cohesive energy).
+
+Third, real-paper evaluation highlights complementary trade-offs: \textbf{MatGraphVerify} exhibits higher Clean FPR on \textbf{MatPhysBench-Real} ($36.1\%$ vs.\ $14.8\%$ for Gemini) on pure-composition carbon polymorphs (\emph{D/H/S/Un-carbon} sharing formula \texttt{C}), mixed-valence perovskites such as \texttt{KBeO3} under fixed-valence ionic checks, and beyond-PBE functionals (\texttt{mBJ}, \texttt{B3LYP}, \texttt{HSE15}) evaluated against PBE priors when fidelity is omitted, while the LLM judge better captures prose-only distinctions such as Young's modulus vs.\ bulk modulus ($2/2$) and RMSE vs.\ formation energy ($1/1$).
+
+\clearpage
+\onecolumn
+
+\begin{table}[h!]
 \centering
 \caption{MatGraphVerify vs.\ Gemini \texttt{3.5-flash-lite} LLM-as-judge across MatPhysBench v1 (seed 42, $n=720$) and MatPhysBench-Real ($22$ arXiv PDFs, $n=154$).}
 \label{tab:llm_judge}
@@ -232,22 +243,14 @@ MatPhysBench-Real & \textbf{MatGraphVerify} & $\mathbf{0.8135}$ & $\mathbf{0.729
 \bottomrule
 \end{tabular}%
 }
-\end{table*}
+\end{table}
 
-\begin{figure*}[t]
+\begin{figure}[h!]
   \centering
   \includegraphics[width=0.95\textwidth]{figures/fig4_real_and_llm_judge.pdf}
   \caption{(a) Overall AUROC, AUPRC, F1, and Recall comparing Gemini \texttt{3.5-flash-lite} LLM-as-judge against \textbf{MatGraphVerify} on MatPhysBench v1 ($n=720$) and MatPhysBench-Real ($n=154$); (b) Recall on key quantitative, chemical, and domain failure modes.}
   \label{fig:real_judge}
-\end{figure*}
-
-\subsection{LLM-as-Judge Baseline on MatPhysBench-Real}
-\label{sec:real_judge}
-Table~\ref{tab:llm_judge} and Figure~\ref{fig:real_judge} demonstrate three clear findings. First, while Gemini LLM-as-judge catches obvious SI-prefix errors ($100\%$) and metadata cues ($96.3\%$ fidelity conflation on \texttt{v1}), it detects only $41.3\%$ ($33/80$) of table row swaps on MatPhysBench v1 compared to $97.5\%$ ($78/80$) for \textbf{MatGraphVerify}, because plausible values paired with valid formulas cannot be verified quantitatively without a crystal-graph property predictor.
-
-Second, on real PDF extractions (\textbf{MatPhysBench-Real}), the LLM judge misses $41.3\%$ ($19/46$) of Pass@1 errors (including $0/5$ hyphenated stoichiometry errors such as \texttt{C-H} instead of \texttt{CH}, $0/4$ broken symbolic alloy parentheses, $0/2$ DFT/hybrid fidelity omissions, and $2/3$ cohesive-vs.-formation energy confusions), whereas \textbf{MatGraphVerify} reaches $82.6\%$ recall ($2.38\times$ lower FAR) at $467\times$ faster local inference ($1.85\,\text{ms}$ vs.\ $864.4\,\text{ms}$). Under closed-loop Pass@2 retry on flagged real claims, exact extraction accuracy improves from $70.1\%$ to $72.1\%$ overall ($100\%$ recovery on \texttt{formula\_ocr} and $50\%$ on \texttt{symbolic\_formula}, with $96.3\%$ clean preservation), while eliciting $44$ intentional abstentions on non-target physical extractions (temperatures, timesteps, cohesive energy).
-
-Third, real-paper evaluation highlights complementary trade-offs: \textbf{MatGraphVerify} exhibits higher Clean FPR on \textbf{MatPhysBench-Real} ($36.1\%$ vs.\ $14.8\%$ for Gemini) on pure-composition carbon polymorphs (\emph{D/H/S/Un-carbon} sharing formula \texttt{C}), mixed-valence perovskites such as \texttt{KBeO3} under fixed-valence ionic checks, and beyond-PBE functionals (\texttt{mBJ}, \texttt{B3LYP}, \texttt{HSE15}) evaluated against PBE priors when fidelity is omitted, while the LLM judge better captures prose-only distinctions such as Young's modulus vs.\ bulk modulus ($2/2$) and RMSE vs.\ formation energy ($1/1$).
+\end{figure}
 
 \section{Scope, Limitations, and Conclusion}
 \textbf{Scope and Limitations.} \texttt{CrystalPlausibilityGNN} targets inorganic crystal properties covered by NIST JARVIS-DFT and Foundry-ML (band gap, formation energy, bulk modulus, and mass density for structures with $\le 64$ sites and $Z \le 95$), using deterministic \texttt{RDKit} validation for organic SMILES. When formula-only extractions lack explicit crystal polymorph geometry or hybrid-functional labels, conformal bounds naturally reflect polymorph spread and DFT-PBE priors.
@@ -255,7 +258,7 @@ Third, real-paper evaluation highlights complementary trade-offs: \textbf{MatGra
 \textbf{Conclusion.} \textbf{MatGraphVerify} shows that gating automated materials literature extraction with deterministic unit and chemistry invariants plus two-regime conformal crystal GNN bounds eliminates most silent physical hallucinations, including quantitative row swaps and subtle PDF errors missed by LLM self-verification, while preserving clean extractions, running $260\times$ to $467\times$ faster at zero per-call API cost, and guiding closed-loop self-correction and selective abstention.
 
 \subsection*{Code and Benchmark Availability}
-The \textbf{MatGraphVerify} source code, interactive verification workbench UI, \textbf{MatPhysBench v1} and \textbf{MatPhysBench-Real} manifests, and end-to-end evaluation scripts are publicly available under the MIT License at \url{https://github.com/bl3ck/matgraphverify}.
+The \textbf{MatGraphVerify} source code, verification workbench UI, \textbf{MatPhysBench v1} and \textbf{MatPhysBench-Real} manifests, and evaluation scripts are released under the MIT License at \url{https://github.com/bl3ck/matgraphverify}.
 
 \clearpage
 \bibliographystyle{plain}
