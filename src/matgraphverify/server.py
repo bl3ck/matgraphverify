@@ -17,6 +17,7 @@ from typing import Any
 from pydantic import ValidationError
 from pymatgen.core import Composition, Structure
 
+from matgraphverify import __version__
 from matgraphverify.pdf_ingest import (
     create_sample_paper_pdf,
     extract_candidates_from_pdf,
@@ -333,6 +334,7 @@ def make_handler(state: AppState) -> type[BaseHTTPRequestHandler]:
                 self._send_json(
                     HTTPStatus.OK,
                     {
+                        "version": __version__,
                         "has_checkpoint": state.has_checkpoint,
                         "calibrator": cal_dict,
                         "results": state.results,

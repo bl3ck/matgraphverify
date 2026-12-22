@@ -627,7 +627,7 @@
           <line x1="3" y1="7" x2="12" y2="12" />
         </svg>
         <span>MatGraphVerify</span>
-        <span class="brand-tag">v0.1.0</span>
+        <span class="brand-tag" id="brand-version">v0.2.0</span>
       </div>
       <nav class="main-nav" role="tablist">
         <button class="active" data-tab="workspace">Workspace</button>
@@ -2129,6 +2129,9 @@
       const resp = await fetch("/api/state");
       const data = await resp.json();
       state.apiData = data;
+      if (data.version) {
+        $("brand-version").textContent = "v" + String(data.version).replace(/^v/, "");
+      }
 
       const tr = (data.paper_suite || {}).primary_training || (data.results || {}).training || {};
       const totalCrystals = (tr.n_train || 0) + (tr.n_cal || 0) + (tr.n_test || 0);

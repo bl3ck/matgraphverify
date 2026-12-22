@@ -455,7 +455,11 @@ def test_ui_server_endpoints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
 
     status, st_raw = _call_handler(handler_cls, "GET", "/api/state")
     assert status == 200
+    from matgraphverify import __version__
+
     st_json = json.loads(st_raw)
+    assert st_json["version"] == __version__
+    assert st_json["version"].startswith("0.")
     assert len(st_json["cases_summary"]) == 1
     assert len(st_json["presets"]) >= 4
     assert st_json["throughput"]["mean_ms_per_record"] > 0
