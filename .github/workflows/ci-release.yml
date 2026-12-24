@@ -111,7 +111,7 @@ jobs:
 
   publish-ghcr:
     needs: [ci-status]
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.repository_owner == 'bl3ck' && github.actor == 'bl3ck'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -152,7 +152,7 @@ jobs:
 
   release:
     needs: [ci-status, publish-ghcr]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && github.repository_owner == 'bl3ck' && github.actor == 'bl3ck'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -178,7 +178,7 @@ jobs:
 
   deploy-cloudrun:
     needs: [ci-status, publish-ghcr]
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && github.repository_owner == 'bl3ck' && github.actor == 'bl3ck'
     runs-on: ubuntu-latest
     permissions:
       contents: read

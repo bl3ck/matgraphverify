@@ -57,3 +57,8 @@ make llm-judge-gemini
 .venv/bin/matgraphverify real-bench-eval --claims-jsonl reports/matphysbench_real_claims.jsonl
 .venv/bin/matgraphverify llm-judge-eval --input reports/matphysbench_real_claims.jsonl --provider gemini --include-source-span --output-json reports/llm_judge_real_results.json
 ```
+
+## Contributing & Security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to open Discussions, Bug Reports, or Feature Proposals before creating PRs. For security vulnerabilities, please follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
+

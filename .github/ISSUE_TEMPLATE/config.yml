@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Usage Questions & Benchmark Discussions
+    url: https://github.com/bl3ck/matgraphverify/discussions
+    about: Ask questions or discuss benchmark methodology in GitHub Discussions.
+  - name: Report a Security Vulnerability
+    url: https://github.com/bl3ck/matgraphverify/security/advisories/new
+    about: Privately report security issues through GitHub Security Advisories.
