@@ -120,9 +120,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_judge.add_argument("--input", type=Path, default=Path("reports/matphysbench_v1.jsonl"))
     p_judge.add_argument("--checkpoint-dir", type=Path, default=Path("artifacts/checkpoint"))
-    p_judge.add_argument(
-        "--output-json", type=Path, default=Path("reports/llm_judge_results.json")
-    )
+    p_judge.add_argument("--output-json", type=Path, default=Path("reports/llm_judge_results.json"))
     p_judge.add_argument("--provider", type=str, default=None)
     p_judge.add_argument("--model", type=str, default=None)
     p_judge.add_argument("--base-url", type=str, default=None)

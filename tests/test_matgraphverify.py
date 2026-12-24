@@ -982,8 +982,7 @@ def test_real_bench_arxiv_collect_merge_eval_and_judge_bridge(
                                                 "unit": "eV",
                                                 "method_fidelity": "experimental",
                                                 "source_span": (
-                                                    "Wurtzite GaN exhibits optical band gap "
-                                                    "3.4 eV."
+                                                    "Wurtzite GaN exhibits optical band gap 3.4 eV."
                                                 ),
                                             },
                                             {
