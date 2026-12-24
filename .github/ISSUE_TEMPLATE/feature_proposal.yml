@@ -1,0 +1,36 @@
+name: Feature / Benchmark Proposal
+description: Discuss a new verifier rule, model change, or benchmark update before opening a PR
+title: "[Proposal]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please discuss new features or benchmark changes here before creating a PR so we align on design and split hygiene first.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What extraction error, verifier gap, or usability issue does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Design
+      description: Describe the rule, model/conformal adjustment, or CLI/UI behavior proposed.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Benchmark & Leakage Impact
+      description: Could this alter `MatPhysBench` splits or reported baselines?
+    validations:
+      required: true
+  - type: checkboxes
+    id: willingness
+    attributes:
+      label: Follow-up PR
+      options:
+        - label: I am interested in submitting a PR after maintainer triage (`ready-for-pr`).
