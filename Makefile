@@ -19,7 +19,7 @@ help:
 	@echo "============================="
 	@echo "Dev & Quality:"
 	@echo "  make setup             Create $(VENV) and install editable package + dev deps"
-	@echo "  make check             Run lint + pytest test suite"
+	@echo "  make check             Run lint + format-check + pytest test suite"
 	@echo "  make test              Run pytest test suite"
 	@echo "  make lint              Run ruff lint checks"
 	@echo "  make fmt               Format src and tests with ruff"
@@ -54,7 +54,7 @@ install:
 	$(VENV)/bin/pip install --upgrade pip
 	$(VENV)/bin/pip install -e ".[dev]"
 
-check: lint test
+check: lint format-check test
 
 test:
 	MPLCONFIGDIR=/tmp/mpl $(PYTHON) -m pytest -v
