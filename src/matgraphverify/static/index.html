@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MatGraphVerify — Verification Workbench</title>
+  <title>MatGraphVerify Verification Workbench</title>
   <style>
     :root {
       --bg: #fafafa;
@@ -852,11 +852,11 @@
 
       <div class="dropzone" id="paper-dropzone">
         <div class="dropzone-title">Drop a scientific paper (.pdf) or extracted dataset (.json / .jsonl) here</div>
-        <div class="dropzone-sub" id="dropzone-status">Extracts candidate property measurements locally via pypdf (or live OpenAI/Gemini API if key provided below) and verifies against CrystalPlausibilityGNN.</div>
+        <div class="dropzone-sub" id="dropzone-status">Extracts property values locally via pypdf (or an optional Gemini, OpenAI, or Anthropic key) and checks them with CrystalPlausibilityGNN.</div>
       </div>
 
       <details style="margin-bottom:16px;">
-        <summary style="cursor:pointer; font-size:12px; color:var(--text-secondary); font-weight:500;">Optional Live LLM Extractor Config (defaults to zero-key offline scientific parser)</summary>
+        <summary style="cursor:pointer; font-size:12px; color:var(--text-secondary); font-weight:500;">Optional Live LLM Extractor Config (defaults to offline parser)</summary>
         <div class="panel" style="margin-top:8px;">
           <div class="panel-body form-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
             <div class="field">
@@ -865,19 +865,20 @@
                 <option value="">Auto-detect</option>
                 <option value="gemini">Google Gemini</option>
                 <option value="openai">OpenAI</option>
+                <option value="anthropic">Anthropic Claude</option>
               </select>
             </div>
             <div class="field">
-              <label for="llm-api-key">API Key (never stored)</label>
-              <input id="llm-api-key" type="password" placeholder="AIza… or sk-… (blank = offline)" />
+              <label for="llm-api-key">API Key</label>
+              <input id="llm-api-key" type="password" placeholder="AIza... or sk-... (not stored)" />
             </div>
             <div class="field">
               <label for="llm-model">Model</label>
-              <input id="llm-model" type="text" value="gemini-3.5-flash-lite" placeholder="gemini-3.5-flash-lite / gpt-4o-mini" />
+              <input id="llm-model" type="text" value="gemini-3.5-flash-lite" placeholder="gemini-3.5-flash-lite / gpt-4o-mini / claude-haiku-5-5" />
             </div>
             <div class="field">
               <label for="llm-base-url">Base URL (optional)</label>
-              <input id="llm-base-url" type="text" placeholder="Auto from provider or custom URL" />
+              <input id="llm-base-url" type="text" placeholder="Optional custom OpenAI-compatible URL" />
             </div>
           </div>
         </div>
@@ -964,8 +965,8 @@
     <section id="view-benchmarks" class="view">
       <div class="page-header">
         <div>
-          <h1>MatPhysBench v1 &amp; Closed-Loop Recovery</h1>
-          <p id="bench-subtitle">Full NIST JARVIS-DFT and Foundry-ML evaluation with zero reduced-formula overlap.</p>
+          <h1>MatPhysBench &amp; Multi-Vendor Benchmarks</h1>
+          <p id="bench-subtitle">3-seed NIST JARVIS-DFT and Argonne Foundry-ML evaluation, audited arXiv papers, and multi-vendor LLM comparisons.</p>
         </div>
       </div>
 
@@ -1005,6 +1006,13 @@
         </div>
       </div>
 
+      <div class="panel" id="formula-mae-panel" style="display:none;">
+        <div class="panel-header">
+          <h2 class="panel-title">Held-Out Property Prediction Error (3-Seed Test MAE)</h2>
+        </div>
+        <div class="table-scroll" id="formula-mae-wrap"></div>
+      </div>
+
       <div class="panel" id="op-points-panel" style="display:none;">
         <div class="panel-header">
           <h2 class="panel-title">Conformal Operating-Point Trade-off (Clean FPR vs. Recall)</h2>
@@ -1014,7 +1022,7 @@
 
       <div class="panel" id="real-judge-panel" style="display:none;">
         <div class="panel-header">
-          <h2 class="panel-title">MatPhysBench-Real (22 arXiv PDFs) &amp; LLM-as-Judge Comparison</h2>
+          <h2 class="panel-title">Multi-Vendor LLM Judges &amp; Hybrid Cascades</h2>
           <span class="mono" style="font-size:11.5px; color:var(--text-muted);" id="real-judge-sub"></span>
         </div>
         <div class="table-scroll" id="real-judge-wrap"></div>
@@ -1074,24 +1082,24 @@
 
       <div class="arch-grid">
         <div class="arch-card">
-          <div class="arch-step">01 · PINT</div>
+          <div class="arch-step">Step 1: Pint</div>
           <h3>Unit Normalization</h3>
-          <p>Checks physical dimensions, normalizes SI prefixes, and enforces domain range invariants.</p>
+          <p>Checks physical dimensions, normalizes SI prefixes, and enforces broad physical bounds.</p>
         </div>
         <div class="arch-card">
-          <div class="arch-step">02 · PYMATGEN + RDKIT</div>
+          <div class="arch-step">Step 2: pymatgen and RDKit</div>
           <h3>Chemistry &amp; Lattice</h3>
-          <p>Rejects dummy elements, checks oxidation neutrality, verifies crystal density, and validates SMILES.</p>
+          <p>Rejects non-element tokens, checks charge balance, verifies crystal density, and validates SMILES.</p>
         </div>
         <div class="arch-card">
-          <div class="arch-step">03 · CGCNN + CONFORMAL</div>
+          <div class="arch-step">Step 3: CGCNN and Conformal</div>
           <h3>Two-Regime Calibration</h3>
-          <p>Outputs calibrated (μ, σ) per property &amp; fidelity, splitting DFT-PBE → Exp at 0.25 eV.</p>
+          <p>Outputs calibrated (μ, σ) intervals per property and method, splitting DFT-PBE vs. experimental at 0.25 eV.</p>
         </div>
         <div class="arch-card">
-          <div class="arch-step">04 · CLOSED LOOP</div>
-          <h3>Self-Correction Prompt</h3>
-          <p>Diagnoses 1000× drops, fidelity conflation, or row swaps for Pass@2 extractor revision.</p>
+          <div class="arch-step">Step 4: Closed Loop</div>
+          <h3>Diagnostic Retry</h3>
+          <p>Turns scale drops, method mix-ups, and row swaps into hints for Pass@2 re-reading.</p>
         </div>
       </div>
 
@@ -1156,19 +1164,32 @@
       URL.revokeObjectURL(url);
     }
 
-    // Navigation
+    // Navigation (sync tab in URL)
+    function activateTab(name, updateUrl = true) {
+      const btn = document.querySelector(`nav.main-nav button[data-tab="${name}"]`);
+      if (!btn) return;
+      document.querySelectorAll("nav.main-nav button").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      btn.classList.add("active");
+      $("view-" + name).classList.add("active");
+      if (updateUrl && window.history && window.location) {
+        const u = new URL(window.location.href);
+        if (name === "workspace") {
+          u.searchParams.delete("tab");
+        } else {
+          u.searchParams.set("tab", name);
+        }
+        window.history.replaceState(null, "", u.toString());
+        window.scrollTo(0, 0);
+      }
+    }
+
     document.querySelectorAll("nav.main-nav button").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("nav.main-nav button").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-        btn.classList.add("active");
-        $("view-" + btn.dataset.tab).classList.add("active");
-      });
+      btn.addEventListener("click", () => activateTab(btn.dataset.tab, true));
     });
 
     function switchToTab(name) {
-      const btn = document.querySelector(`nav.main-nav button[data-tab="${name}"]`);
-      if (btn) btn.click();
+      activateTab(name, true);
     }
 
     // Form <-> Raw JSON Toggle
@@ -1325,7 +1346,7 @@
       const valY = valCollide ? 67 : 15;
       const clampedValX = Math.min(Math.max(xVal, 64), 576);
 
-      $("gauge-caption").textContent = `[${fmt(low, 2)}, ${fmt(high, 2)}] ${res.canonical_unit} · z=${fmt(res.anomaly_score, 2)}`;
+      $("gauge-caption").textContent = `[${fmt(low, 2)}, ${fmt(high, 2)}] ${res.canonical_unit}, z=${fmt(res.anomaly_score, 2)}`;
 
       svg.innerHTML = `
         <line x1="42" y1="39" x2="598" y2="39" stroke="#e4e4e7" stroke-width="5" stroke-linecap="round" />
@@ -1343,8 +1364,8 @@
       const badge = $("verdict-badge");
       badge.className = "tag " + (res.is_plausible ? "tag-pass" : "tag-err");
       badge.textContent = res.is_plausible ? "Plausible" : "Flagged";
-      $("verdict-headline").textContent = `${rec.material_name} · ${rec.property_type} (${rec.method_fidelity})`;
-      $("verdict-meta").textContent = `score ${fmt(res.anomaly_score, 3)}${verifyMs !== null ? ` · ${verifyMs} ms` : ""}`;
+      $("verdict-headline").textContent = `${rec.material_name}: ${rec.property_type} (${rec.method_fidelity})`;
+      $("verdict-meta").textContent = `score ${fmt(res.anomaly_score, 3)}${verifyMs !== null ? ` in ${verifyMs} ms` : ""}`;
 
       $("m-canonical").textContent = res.canonical_value !== null ? `${fmt(res.canonical_value, 3)} ${res.canonical_unit}` : `Invalid (${res.canonical_unit})`;
       $("m-gnn").textContent = res.gnn_prediction !== null ? `${fmt(res.gnn_prediction, 3)} ± ${fmt(res.gnn_uncertainty, 2)}` : "Skipped";
@@ -1396,7 +1417,7 @@
               ? issues
                   .map(
                     (iss) =>
-                      `<div style="margin-bottom:4px;"><span class="mono" style="font-weight:600; font-size:11.5px;">${esc(iss.code)}</span> — ${esc(iss.message)}</div>`
+                      `<div style="margin-bottom:4px;"><span class="mono" style="font-weight:600; font-size:11.5px;">${esc(iss.code)}</span>: ${esc(iss.message)}</div>`
                   )
                   .join("")
               : st.key === "gnn_plausibility" && res.gnn_prediction === null
@@ -1533,16 +1554,20 @@
         const prov = ev.target.value;
         const modelEl = $("llm-model");
         if (!modelEl) return;
-        if (prov === "openai" && modelEl.value.startsWith("gemini")) {
+        const isDefaultLike = !modelEl.value || modelEl.value.startsWith("gemini") || modelEl.value.startsWith("gpt-") || modelEl.value.startsWith("claude-");
+        if (!isDefaultLike) return;
+        if (prov === "openai") {
           modelEl.value = "gpt-4o-mini";
-        } else if (prov === "gemini" && !modelEl.value.startsWith("gemini")) {
+        } else if (prov === "anthropic") {
+          modelEl.value = "claude-haiku-5-5";
+        } else if (prov === "gemini") {
           modelEl.value = "gemini-3.5-flash-lite";
         }
       });
     }
 
     async function runPdfBytesVerification(filename, pdfBase64) {
-      $("dropzone-status").textContent = `Parsing & verifying ${filename}…`;
+      $("dropzone-status").textContent = `Parsing and verifying ${filename}...`;
       const resp = await fetch("/api/verify-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1550,7 +1575,7 @@
       });
       const data = await resp.json();
       if (!resp.ok) {
-        $("dropzone-status").textContent = "PDF parse failed — see alert.";
+        $("dropzone-status").textContent = "PDF parse failed";
         alert("PDF verification error: " + (data.error || resp.statusText));
         return;
       }
@@ -1559,7 +1584,7 @@
       $("b-plausible").textContent = String(data.plausible);
       $("b-flagged").textContent = String(data.flagged);
       $("b-latency").textContent = `${data.mean_ms} ms`;
-      $("pdf-meta-badge").textContent = `${data.filename} · ${data.num_pages}p · ${data.extractor_mode}`;
+      $("pdf-meta-badge").textContent = `${data.filename} (${data.num_pages}p, ${data.extractor_mode})`;
       $("dropzone-status").textContent = `Verified ${data.total} extractions from ${data.filename} (${data.flagged} flagged) in ${data.total_ms} ms.`;
       $("batch-input").value = JSON.stringify((data.items || []).map((it) => it.record), null, 2);
       updateBatchCount();
@@ -1654,7 +1679,7 @@
           if (!r) {
             return `<tr><td class="mono">${it.index + 1}</td><td colspan="5" style="color:var(--err-text);">${esc(it.error)}</td><td></td></tr>`;
           }
-          const codes = (r.issues || []).map((i) => i.code).join(", ") || "—";
+          const codes = (r.issues || []).map((i) => i.code).join(", ") || "-";
           const iv = r.expected_interval ? `[${fmt(r.expected_interval[0], 2)}, ${fmt(r.expected_interval[1], 2)}]` : "N/A";
           const spanNote = it.source_span ? `<div style="font-size:11px; color:var(--text-muted); max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${esc(it.source_span)}">${it.page ? `p${it.page}: ` : ""}${esc(it.source_span)}</div>` : "";
           const statusLabel = r.is_plausible ? (it.retried_pass2 ? "Fixed (Pass@2)" : "Plausible") : "Flagged";
@@ -1725,11 +1750,13 @@
       const p2 = (cl.pass_at_2_accuracy || 0) * 100;
       const gain = (cl.accuracy_gain || 0) * 100;
 
+      const fbVer = (suite.formula_baselines_summary || {}).verification || {};
+      const formulaAu = fbVer.gnn_formula_plus_rules?.auroc?.mean ?? mod.formula_only?.auroc;
       $("impact-kpis").innerHTML = [
         { label: "Silent Error Reduction", val: `-${relFarRed.toFixed(1)}%`, meta: `FAR cut ${(rulesFar * 100).toFixed(1)}% → ${(mgvFar * 100).toFixed(1)}% vs. rules` },
         { label: "Closed-Loop Recovery", val: `${p1.toFixed(1)}% → ${p2.toFixed(1)}%`, meta: `+${gain.toFixed(1)} pp uplift (n=${cl.n_snippets || 0}, 0% clean loss)` },
-        { label: "Multi-Seed AUROC", val: `${mgvAu.toFixed(4)} ± ${mgvAuStd.toFixed(4)}`, meta: `Formula-only: ${fmt(mod.formula_only?.auroc, 4)} (no 3D CIF)` },
-        { label: "CPU Inference Speed", val: `${tp.mean_ms_per_record || "-"} ms/rec`, meta: `${tp.records_per_sec || "-"} rec/s · $0 external LLM calls` },
+        { label: "Multi-Seed AUROC", val: `${mgvAu.toFixed(4)} ± ${mgvAuStd.toFixed(4)}`, meta: `Formula-only (3-seed): ${fmt(formulaAu, 4)}` },
+        { label: "CPU Inference Speed", val: `${tp.mean_ms_per_record || "-"} ms/rec`, meta: `${tp.records_per_sec || "-"} rec/s, $0 API calls` },
       ]
         .map(
           (k) => `
@@ -1785,18 +1812,22 @@
         attachChartTooltips($("closed-loop-chart"));
       }
 
-      // SVG 2: Ablation + Modality
+      // SVG 2: Ablation + Modality (3-seed means where available)
       const mDefs = [
         { key: "auroc", label: "AUROC" },
         { key: "auprc", label: "AUPRC" },
         { key: "f1", label: "F1" },
         { key: "recall", label: "Recall" },
       ];
+      const toMetrics = (m, fallback) =>
+        m && m.auroc && m.auroc.mean !== undefined
+          ? { auroc: m.auroc.mean, auprc: m.auprc.mean, f1: m.f1.mean, recall: m.recall.mean }
+          : fallback;
       const vDefs = [
-        { label: "Rules Only", src: ab.rules_only, color: "#d4d4d8" },
-        { label: "GNN Only", src: ab.gnn_only, color: "#93c5fd" },
-        { label: "Formula-Only", src: mod.formula_only, color: "#3b82f6" },
-        { label: "Full 3D+Rules", src: ab.matgraphverify, color: "#18181b" },
+        { label: "Rules Only", src: toMetrics(multi.rules_only, ab.rules_only), color: "#d4d4d8" },
+        { label: "GNN Only", src: toMetrics(multi.gnn_only, ab.gnn_only), color: "#93c5fd" },
+        { label: "Formula-Only", src: toMetrics(fbVer.gnn_formula_plus_rules, mod.formula_only), color: "#3b82f6" },
+        { label: "Full 3D+Rules", src: toMetrics(multi.matgraphverify, ab.matgraphverify), color: "#18181b" },
       ].filter((v) => v.src);
 
       let abBars = "";
@@ -1856,22 +1887,82 @@
       `;
 
       const ridge = suite.ridge_baseline || {};
-      const modRows = [
-        { label: "Full 3D + Rules (3-seed)", a: multi.matgraphverify ? `${multi.matgraphverify.auroc.mean.toFixed(4)} ± ${multi.matgraphverify.auroc.std.toFixed(4)}` : fmt(ab.matgraphverify?.auroc, 4), f1: multi.matgraphverify ? `${multi.matgraphverify.f1.mean.toFixed(4)} ± ${multi.matgraphverify.f1.std.toFixed(4)}` : fmt(ab.matgraphverify?.f1, 4), far: multi.matgraphverify ? `${(multi.matgraphverify.false_acceptance_rate.mean * 100).toFixed(1)}%` : "-" },
-        { label: "Formula-Only (No CIF, s42)", a: fmt(mod.formula_only?.auroc, 4), f1: fmt(mod.formula_only?.f1, 4), far: `${((mod.formula_only?.false_acceptance_rate || 0) * 100).toFixed(1)}%` },
-        ...(ridge.ridge_plus_rules ? [{ label: "Composition Ridge + Rules", a: fmt(ridge.ridge_plus_rules.auroc, 4), f1: fmt(ridge.ridge_plus_rules.f1, 4), far: `${(ridge.ridge_plus_rules.false_acceptance_rate * 100).toFixed(1)}%` }] : []),
-        ...(ridge.ridge_only ? [{ label: "Composition Ridge Only", a: fmt(ridge.ridge_only.auroc, 4), f1: fmt(ridge.ridge_only.f1, 4), far: `${(ridge.ridge_only.false_acceptance_rate * 100).toFixed(1)}%` }] : []),
-        { label: "GNN Only (3-seed)", a: multi.gnn_only ? `${multi.gnn_only.auroc.mean.toFixed(4)} ± ${multi.gnn_only.auroc.std.toFixed(4)}` : fmt(ab.gnn_only?.auroc, 4), f1: multi.gnn_only ? `${multi.gnn_only.f1.mean.toFixed(4)} ± ${multi.gnn_only.f1.std.toFixed(4)}` : fmt(ab.gnn_only?.f1, 4), far: multi.gnn_only ? `${(multi.gnn_only.false_acceptance_rate.mean * 100).toFixed(1)}%` : "-" },
-        { label: "Rules Only (3-seed)", a: multi.rules_only ? `${multi.rules_only.auroc.mean.toFixed(4)} ± ${multi.rules_only.auroc.std.toFixed(4)}` : fmt(ab.rules_only?.auroc, 4), f1: multi.rules_only ? `${multi.rules_only.f1.mean.toFixed(4)} ± ${multi.rules_only.f1.std.toFixed(4)}` : fmt(ab.rules_only?.f1, 4), far: multi.rules_only ? `${(multi.rules_only.false_acceptance_rate.mean * 100).toFixed(1)}%` : "-" },
-      ];
+      const meanStd = (obj, k, scale = 1, dec = 4) => {
+        const s = obj?.[k];
+        if (!s || s.mean === undefined) return "-";
+        return `${(s.mean * scale).toFixed(dec)} ± ${(s.std * scale).toFixed(dec)}`;
+      };
+      const modRows = Object.keys(fbVer).length
+        ? [
+            { label: "Full 3D + Rules (3-seed)", src: multi.matgraphverify, bold: true },
+            { label: "MatGraphVerify (Formula + Rules, 3-seed)", src: fbVer.gnn_formula_plus_rules, bold: true },
+            { label: "CrabNet + Rules (Formula, 3-seed)", src: fbVer.crabnet_plus_rules },
+            { label: "Composition Ridge + Rules (Formula, 3-seed)", src: fbVer.ridge_plus_rules },
+            { label: "Formula GNN Only (3-seed)", src: fbVer.gnn_formula_only },
+            { label: "CrabNet Only (3-seed)", src: fbVer.crabnet_only },
+            { label: "Composition Ridge Only (3-seed)", src: fbVer.ridge_only },
+            { label: "Rules Only (Formula, 3-seed)", src: fbVer.rules_only_formula },
+            { label: "GNN Only (3D, 3-seed)", src: multi.gnn_only },
+            { label: "Rules Only (3D, 3-seed)", src: multi.rules_only },
+          ]
+            .filter((r) => r.src)
+            .map((r) => ({
+              label: r.label,
+              a: meanStd(r.src, "auroc", 1, 4),
+              f1: meanStd(r.src, "f1", 1, 4),
+              rec: `${((r.src.recall?.mean || 0) * 100).toFixed(1)}%`,
+              far: `${((r.src.false_acceptance_rate?.mean || 0) * 100).toFixed(1)}%`,
+              bold: r.bold,
+            }))
+        : [
+            { label: "Full 3D + Rules (3-seed)", a: multi.matgraphverify ? `${multi.matgraphverify.auroc.mean.toFixed(4)} ± ${multi.matgraphverify.auroc.std.toFixed(4)}` : fmt(ab.matgraphverify?.auroc, 4), f1: multi.matgraphverify ? `${multi.matgraphverify.f1.mean.toFixed(4)} ± ${multi.matgraphverify.f1.std.toFixed(4)}` : fmt(ab.matgraphverify?.f1, 4), rec: multi.matgraphverify ? `${(multi.matgraphverify.recall.mean * 100).toFixed(1)}%` : "-", far: multi.matgraphverify ? `${(multi.matgraphverify.false_acceptance_rate.mean * 100).toFixed(1)}%` : "-", bold: true },
+            { label: "Formula-Only (No CIF, s42)", a: fmt(mod.formula_only?.auroc, 4), f1: fmt(mod.formula_only?.f1, 4), rec: `${((mod.formula_only?.recall || 0) * 100).toFixed(1)}%`, far: `${((mod.formula_only?.false_acceptance_rate || 0) * 100).toFixed(1)}%` },
+            ...(ridge.ridge_plus_rules ? [{ label: "Composition Ridge + Rules", a: fmt(ridge.ridge_plus_rules.auroc, 4), f1: fmt(ridge.ridge_plus_rules.f1, 4), rec: `${((ridge.ridge_plus_rules.recall || 0) * 100).toFixed(1)}%`, far: `${(ridge.ridge_plus_rules.false_acceptance_rate * 100).toFixed(1)}%` }] : []),
+            ...(ridge.ridge_only ? [{ label: "Composition Ridge Only", a: fmt(ridge.ridge_only.auroc, 4), f1: fmt(ridge.ridge_only.f1, 4), rec: `${((ridge.ridge_only.recall || 0) * 100).toFixed(1)}%`, far: `${(ridge.ridge_only.false_acceptance_rate * 100).toFixed(1)}%` }] : []),
+            { label: "GNN Only (3-seed)", a: multi.gnn_only ? `${multi.gnn_only.auroc.mean.toFixed(4)} ± ${multi.gnn_only.auroc.std.toFixed(4)}` : fmt(ab.gnn_only?.auroc, 4), f1: multi.gnn_only ? `${multi.gnn_only.f1.mean.toFixed(4)} ± ${multi.gnn_only.f1.std.toFixed(4)}` : fmt(ab.gnn_only?.f1, 4), rec: multi.gnn_only ? `${(multi.gnn_only.recall.mean * 100).toFixed(1)}%` : "-", far: multi.gnn_only ? `${(multi.gnn_only.false_acceptance_rate.mean * 100).toFixed(1)}%` : "-" },
+            { label: "Rules Only (3-seed)", a: multi.rules_only ? `${multi.rules_only.auroc.mean.toFixed(4)} ± ${multi.rules_only.auroc.std.toFixed(4)}` : fmt(ab.rules_only?.auroc, 4), f1: multi.rules_only ? `${multi.rules_only.f1.mean.toFixed(4)} ± ${multi.rules_only.f1.std.toFixed(4)}` : fmt(ab.rules_only?.f1, 4), rec: multi.rules_only ? `${(multi.rules_only.recall.mean * 100).toFixed(1)}%` : "-", far: multi.rules_only ? `${(multi.rules_only.false_acceptance_rate.mean * 100).toFixed(1)}%` : "-" },
+          ];
       $("modality-table-wrap").innerHTML = `
         <table>
-          <thead><tr><th>Variant</th><th>AUROC</th><th>F1</th><th>FAR (↓)</th></tr></thead>
+          <thead><tr><th>Variant</th><th>AUROC</th><th>F1</th><th>Recall</th><th>FAR (↓)</th></tr></thead>
           <tbody>
-            ${modRows.map((r) => `<tr><td style="font-weight:500;">${r.label}</td><td class="mono">${r.a}</td><td class="mono">${r.f1}</td><td class="mono">${r.far}</td></tr>`).join("")}
+            ${modRows.map((r) => `<tr style="${r.bold ? "font-weight:600;" : ""}"><td>${r.label}</td><td class="mono">${r.a}</td><td class="mono">${r.f1}</td><td class="mono">${r.rec}</td><td class="mono">${r.far}</td></tr>`).join("")}
           </tbody>
         </table>
       `;
+
+      const testMae = (suite.formula_baselines_summary || {}).test_mae || {};
+      if (Object.keys(testMae).length) {
+        $("formula-mae-panel").style.display = "block";
+        const maeModels = [
+          { key: "ridge", label: "Composition Ridge", inp: "Formula" },
+          { key: "crystal_gnn_formula", label: "CrystalPlausibilityGNN (Formula)", inp: "Formula" },
+          { key: "crabnet", label: "CrabNet", inp: "Formula" },
+          { key: "crystal_gnn_3d", label: "CrystalPlausibilityGNN (3D Crystal)", inp: "3D Graph", bold: true },
+        ].filter((m) => testMae[m.key]);
+        $("formula-mae-wrap").innerHTML = `
+          <table>
+            <thead><tr><th>Predictor</th><th>Input</th><th>Band Gap (eV)</th><th>Formation Energy (eV/atom)</th><th>Bulk Modulus (GPa)</th><th>Density (g/cm^3)</th></tr></thead>
+            <tbody>
+              ${maeModels
+                .map((m) => {
+                  const tm = testMae[m.key];
+                  return `
+                    <tr style="${m.bold ? "font-weight:600;" : ""}">
+                      <td>${m.label}</td>
+                      <td>${m.inp}</td>
+                      <td class="mono">${meanStd(tm, "band_gap", 1, 4)}</td>
+                      <td class="mono">${meanStd(tm, "formation_energy_per_atom", 1, 4)}</td>
+                      <td class="mono">${meanStd(tm, "bulk_modulus", 1, 2)}</td>
+                      <td class="mono">${meanStd(tm, "density", 1, 4)}</td>
+                    </tr>
+                  `;
+                })
+                .join("")}
+            </tbody>
+          </table>
+        `;
+      }
 
       const opPts = suite.operating_points || [];
       if (opPts.length) {
@@ -1900,14 +1991,58 @@
         `;
       }
 
+      const mV1 = data.llm_judge_multi_v1 || {};
+      const mReal = data.llm_judge_multi_real || {};
+      const hc = data.hybrid_cascade || {};
       const jV1 = data.llm_judge_v1 || {};
       const jReal = data.llm_judge_real || {};
       const rRes = data.real_results || {};
       const judgeRows = [];
-      if (jV1.auroc !== undefined) {
+
+      if (mV1.model_summaries && Object.keys(mV1.model_summaries).length) {
+        if (mV1.matgraphverify_comparison) {
+          judgeRows.push({
+            bench: `MatPhysBench v1 (n=${mV1.n_cases || 720})`,
+            verifier: "MatGraphVerify (Local, a=0.05)",
+            vendor: "Local",
+            metrics: mV1.matgraphverify_comparison,
+            cost: "$0.000",
+            bold: true,
+          });
+        }
+        Object.entries(mV1.model_summaries).forEach(([modelName, ms]) => {
+          judgeRows.push({
+            bench: `MatPhysBench v1 (n=${mV1.n_cases || 720})`,
+            verifier: esc(modelName),
+            vendor: esc(ms.provider || "-"),
+            metrics: ms,
+            cost: `$${Number(ms.cost_per_1k_usd || 0).toFixed(3)}`,
+          });
+        });
+        const v1Casc = ((hc.matphysbench_v1 || {}).hybrid_cascade || {}).cascades || {};
+        [
+          ["gemini-3.8-flash", "det_lock_llm_fallback", "Det-Lock + gemini-3.8-flash"],
+          ["gemini-3.8-flash", "det_lock_flag_escalation", "Flag-Esc. + gemini-3.8-flash"],
+          ["gpt-6-luna", "det_lock_flag_escalation", "Flag-Esc. + gpt-6-luna"],
+          ["claude-haiku-5-5", "det_lock_flag_escalation", "Flag-Esc. + claude-haiku-5-5"],
+        ].forEach(([mName, pol, lbl]) => {
+          const row = (v1Casc[mName] || {})[pol];
+          if (row) {
+            judgeRows.push({
+              bench: `MatPhysBench v1 (n=${mV1.n_cases || 720})`,
+              verifier: lbl,
+              vendor: `${Number(row.routed_to_llm_pct || 0).toFixed(0)}% LLM`,
+              metrics: { ...row, mean_latency_ms: row.effective_latency_ms },
+              cost: `$${Number(row.effective_cost_per_1k_usd || 0).toFixed(3)}`,
+              bold: true,
+            });
+          }
+        });
+      } else if (jV1.auroc !== undefined) {
         judgeRows.push({
           bench: `MatPhysBench v1 (n=${jV1.n_cases})`,
           verifier: `Gemini ${esc(jV1.model || "LLM")} Judge`,
+          vendor: "Google",
           metrics: jV1,
           cost: `$${Number(jV1.cost_per_1k_usd || 0).toFixed(3)}`,
         });
@@ -1915,16 +2050,70 @@
           judgeRows.push({
             bench: `MatPhysBench v1 (n=${jV1.n_cases})`,
             verifier: "MatGraphVerify (GNN + Rules)",
+            vendor: "Local",
             metrics: jV1.matgraphverify_comparison,
             cost: "$0.000",
             bold: true,
           });
         }
       }
-      if (jReal.auroc !== undefined) {
+
+      if (mReal.model_summaries && Object.keys(mReal.model_summaries).length) {
+        const realAlpha = (hc.matphysbench_real || {}).alpha_sweep || {};
+        if (mReal.matgraphverify_comparison) {
+          judgeRows.push({
+            bench: `MatPhysBench-Real (n=${mReal.n_cases || 154})`,
+            verifier: "MatGraphVerify (Local, a=0.05)",
+            vendor: "Local",
+            metrics: mReal.matgraphverify_comparison,
+            cost: "$0.000",
+            bold: true,
+          });
+        }
+        if (realAlpha["alpha_0.01"]) {
+          judgeRows.push({
+            bench: `MatPhysBench-Real (n=${mReal.n_cases || 154})`,
+            verifier: "MatGraphVerify (Local, a=0.01)",
+            vendor: "Local",
+            metrics: { ...realAlpha["alpha_0.01"], mean_latency_ms: mReal.matgraphverify_comparison?.mean_latency_ms || 1.99 },
+            cost: "$0.000",
+            bold: true,
+          });
+        }
+        Object.entries(mReal.model_summaries).forEach(([modelName, ms]) => {
+          judgeRows.push({
+            bench: `MatPhysBench-Real (n=${mReal.n_cases || 154})`,
+            verifier: esc(modelName),
+            vendor: esc(ms.provider || "-"),
+            metrics: ms,
+            cost: `$${Number(ms.cost_per_1k_usd || 0).toFixed(3)}`,
+          });
+        });
+        const realCasc = ((hc.matphysbench_real || {}).hybrid_cascade || {}).cascades || {};
+        [
+          ["gemini-3.8-flash", "det_lock_llm_fallback", "Det-Lock + gemini-3.8-flash"],
+          ["gemini-3.8-flash", "det_lock_issue_escalation", "Issue-Esc. + gemini-3.8-flash"],
+          ["gemini-3.8-flash", "det_lock_flag_escalation", "Flag-Esc. + gemini-3.8-flash"],
+          ["gpt-6-luna", "det_lock_llm_fallback", "Det-Lock + gpt-6-luna"],
+          ["claude-sonnet-5-6", "det_lock_llm_fallback", "Det-Lock + claude-sonnet-5-6"],
+        ].forEach(([mName, pol, lbl]) => {
+          const row = (realCasc[mName] || {})[pol];
+          if (row) {
+            judgeRows.push({
+              bench: `MatPhysBench-Real (n=${mReal.n_cases || 154})`,
+              verifier: lbl,
+              vendor: `${Number(row.routed_to_llm_pct || 0).toFixed(1)}% LLM`,
+              metrics: { ...row, mean_latency_ms: row.effective_latency_ms },
+              cost: `$${Number(row.effective_cost_per_1k_usd || 0).toFixed(3)}`,
+              bold: true,
+            });
+          }
+        });
+      } else if (jReal.auroc !== undefined) {
         judgeRows.push({
           bench: `MatPhysBench-Real (n=${jReal.n_cases})`,
           verifier: `Gemini ${esc(jReal.model || "LLM")} Judge`,
+          vendor: "Google",
           metrics: jReal,
           cost: `$${Number(jReal.cost_per_1k_usd || 0).toFixed(3)}`,
         });
@@ -1932,22 +2121,24 @@
           judgeRows.push({
             bench: `MatPhysBench-Real (n=${jReal.n_cases})`,
             verifier: "MatGraphVerify (GNN + Rules)",
+            vendor: "Local",
             metrics: jReal.matgraphverify_comparison,
             cost: "$0.000",
             bold: true,
           });
         }
       }
+
       if (judgeRows.length || rRes.n_annotated) {
         $("real-judge-panel").style.display = "block";
         const realSummary = rRes.n_annotated
-          ? `${rRes.n_papers || 0} arXiv PDFs · ${rRes.n_annotated} audited claims · Pass@1→2: ${(rRes.pass_at_1_accuracy * 100).toFixed(1)}%→${(rRes.pass_at_2_accuracy * 100).toFixed(1)}%`
-          : "Live LLM-as-Judge vs. MatGraphVerify";
+          ? `${rRes.n_papers || 0} arXiv PDFs, ${rRes.n_annotated} audited claims, Pass@1 to Pass@2 ${(rRes.pass_at_1_accuracy * 100).toFixed(1)}% to ${(rRes.pass_at_2_accuracy * 100).toFixed(1)}%`
+          : "Multi-vendor LLM judges vs. MatGraphVerify";
         $("real-judge-sub").textContent = realSummary;
         $("real-judge-wrap").innerHTML = judgeRows.length
           ? `
             <table>
-              <thead><tr><th>Benchmark</th><th>Verifier</th><th>AUROC</th><th>AUPRC</th><th>F1</th><th>Recall</th><th>FAR (↓)</th><th>Latency</th><th>Cost / 1k</th></tr></thead>
+              <thead><tr><th>Benchmark</th><th>Verifier</th><th>Mode</th><th>AUROC</th><th>F1</th><th>Recall</th><th>Clean FPR (↓)</th><th>FAR (↓)</th><th>Latency</th><th>Cost / 1k</th></tr></thead>
               <tbody>
                 ${judgeRows
                   .map((row) => {
@@ -1957,12 +2148,13 @@
                       <tr style="${fw}">
                         <td>${row.bench}</td>
                         <td>${row.verifier}</td>
+                        <td>${row.vendor}</td>
                         <td class="mono">${fmt(m.auroc, 4)}</td>
-                        <td class="mono">${fmt(m.auprc, 4)}</td>
                         <td class="mono">${fmt(m.f1, 4)}</td>
                         <td class="mono">${((m.recall || 0) * 100).toFixed(1)}%</td>
+                        <td class="mono">${((m.false_positive_rate || 0) * 100).toFixed(1)}%</td>
                         <td class="mono">${((m.false_acceptance_rate || 0) * 100).toFixed(1)}%</td>
-                        <td class="mono">${Number(m.mean_latency_ms || 0).toFixed(2)} ms</td>
+                        <td class="mono">${Number(m.mean_latency_ms || 0).toFixed(1)} ms</td>
                         <td class="mono">${row.cost}</td>
                       </tr>
                     `;
@@ -2136,7 +2328,12 @@
       const tr = (data.paper_suite || {}).primary_training || (data.results || {}).training || {};
       const totalCrystals = (tr.n_train || 0) + (tr.n_cal || 0) + (tr.n_test || 0);
       const tp = data.throughput || {};
-      $("hdr-status").textContent = `${totalCrystals ? totalCrystals.toLocaleString() + " crystals" : "Model ready"} · ${tp.mean_ms_per_record || "-"} ms/rec`;
+      $("hdr-status").textContent = `${totalCrystals ? totalCrystals.toLocaleString() + " crystals" : "Model ready"}, ${tp.mean_ms_per_record || "-"} ms/rec`;
+
+      const initialTab = new URLSearchParams(window.location.search).get("tab");
+      if (initialTab) {
+        activateTab(initialTab, false);
+      }
 
       const presets = data.presets || [];
       $("preset-select").innerHTML =
