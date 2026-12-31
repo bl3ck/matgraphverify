@@ -16,17 +16,28 @@ from matgraphverify.schemas import (
 
 
 def _resolve_version() -> str:
-    """Resolve package version from pyproject.toml in editable checkouts or installed metadata."""
-    pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
+    """Resolve package version from git tags (setuptools-scm), installed metadata, or fallback."""
+    repo_root = Path(__file__).resolve().parents[2]
+    pyproject = repo_root / "pyproject.toml"
+    fallback = "0.3.0"
     if pyproject.exists():
         data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
-        version = data.get("project", {}).get("version")
-        if isinstance(version, str) and version.strip():
-            return version.strip()
+        configured = data.get("tool", {}).get("setuptools_scm", {}).get("fallback_version")
+        if isinstance(configured, str) and configured.strip():
+            fallback = configured.strip()
+
+    if (repo_root / ".git").exists():
+        try:
+            from setuptools_scm import get_version
+
+            return get_version(root=str(repo_root), fallback_version=fallback)
+        except Exception:
+            return fallback
+
     try:
         return metadata.version("matgraphverify")
     except metadata.PackageNotFoundError:
-        return "0.2.0"
+        return fallback
 
 
 __version__ = _resolve_version()

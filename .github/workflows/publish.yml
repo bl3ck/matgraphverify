@@ -1,33 +1,34 @@
-name: Publish to PyPI
+name: Promote RC to Final & Publish
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
+    inputs:
+      rc_tag:
+        description: "RC tag to promote (leave empty to promote latest RC on main)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
 
 jobs:
-  verify:
+  prepare:
     if: github.repository_owner == 'bl3ck' && github.actor == 'bl3ck'
     runs-on: ubuntu-latest
+    outputs:
+      rc_tag: ${{ steps.promote.outputs.rc_tag }}
+      rc_commit: ${{ steps.promote.outputs.rc_commit }}
+      final_tag: ${{ steps.promote.outputs.final_tag }}
+      pep440_version: ${{ steps.promote.outputs.pep440_version }}
+      previous_stable_tag: ${{ steps.promote.outputs.previous_stable_tag }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Verify release tag matches pyproject.toml version
-        if: github.ref_type == 'tag'
-        run: |
-          python3 -c '
-          import os, tomllib
-          tag = os.environ["GITHUB_REF_NAME"]
-          with open("pyproject.toml", "rb") as f:
-              ver = tomllib.load(f)["project"]["version"]
-          expected = f"v{ver}"
-          assert tag == expected, f"Tag {tag!r} does not match pyproject.toml version {expected!r}"
-          print(f"Verified tag {tag} == {expected}")
-          '
+      - name: Fetch release tags
+        run: git fetch --tags --force
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -35,43 +36,53 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install CPU PyTorch and dependencies
+      - name: Resolve RC promotion target
+        id: promote
         run: |
-          python -m pip install --upgrade pip
+          python scripts/release_version.py resolve-promote \
+            --rc-tag "${{ inputs.rc_tag }}" \
+            --ref origin/main \
+            --format github
+
+      - name: Check out tested RC commit and tag final version locally
+        run: |
+          git checkout --detach "${{ steps.promote.outputs.rc_commit }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${{ steps.promote.outputs.final_tag }}" -m "release: ${{ steps.promote.outputs.final_tag }} (promoted from ${{ steps.promote.outputs.rc_tag }})"
+
+      - name: Install CPU PyTorch and dev dependencies
+        run: |
+          python -m pip install --upgrade pip build twine
           python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
           python -m pip install ".[dev]"
 
-      - name: Lint and format check
-        run: |
-          ruff check src tests
-          ruff format --check src tests
-
-      - name: Run pytest suite and CLI check
+      - name: Lint, format check, and run tests
         env:
           MPLCONFIGDIR: /tmp/mpl
         run: |
+          ruff check src tests scripts
+          ruff format --check src tests scripts
           pytest -v
-          matgraphverify --help > /dev/null
 
-  build:
-    needs: verify
-    if: github.repository_owner == 'bl3ck' && github.actor == 'bl3ck'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install build tooling
-        run: python -m pip install --upgrade pip build twine
-
-      - name: Build and verify distributions
+      - name: Build and verify final distributions
+        env:
+          EXPECTED_VERSION: ${{ steps.promote.outputs.pep440_version }}
         run: |
+          rm -rf dist
           python -m build
           twine check dist/*
+          python -m venv /tmp/final-smoke-venv
+          /tmp/final-smoke-venv/bin/pip install --upgrade pip
+          /tmp/final-smoke-venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch
+          /tmp/final-smoke-venv/bin/pip install dist/*.whl
+          /tmp/final-smoke-venv/bin/python -c '
+          import os, matgraphverify
+          expected = os.environ["EXPECTED_VERSION"]
+          assert matgraphverify.__version__ == expected, f"{matgraphverify.__version__!r} != {expected!r}"
+          print("Verified final wheel version:", matgraphverify.__version__)
+          '
+          /tmp/final-smoke-venv/bin/matgraphverify --help > /dev/null
 
       - name: Upload built distributions
         uses: actions/upload-artifact@v4
@@ -80,7 +91,7 @@ jobs:
           path: dist/*
 
   publish:
-    needs: build
+    needs: prepare
     if: github.repository_owner == 'bl3ck' && github.actor == 'bl3ck'
     runs-on: ubuntu-latest
     environment:
@@ -97,3 +108,42 @@ jobs:
 
       - name: Publish to PyPI via Trusted Publishing
         uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    needs: [prepare, publish]
+    if: github.repository_owner == 'bl3ck' && github.actor == 'bl3ck'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.rc_commit }}
+          fetch-depth: 0
+
+      - name: Fetch release tags
+        run: git fetch --tags --force
+
+      - name: Download built distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: matgraphverify-pypi-dist
+          path: py_dist
+
+      - name: Create and push final release tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${{ needs.prepare.outputs.final_tag }}" -m "release: ${{ needs.prepare.outputs.final_tag }} (promoted from ${{ needs.prepare.outputs.rc_tag }})"
+          git push origin "${{ needs.prepare.outputs.final_tag }}"
+
+      - name: Create GitHub Release via GoReleaser
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --clean --skip=archive
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GORELEASER_CURRENT_TAG: ${{ needs.prepare.outputs.final_tag }}
+          GORELEASER_PREVIOUS_TAG: ${{ needs.prepare.outputs.previous_stable_tag }}

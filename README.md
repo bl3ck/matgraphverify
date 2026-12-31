@@ -1,5 +1,9 @@
 # MatGraphVerify and MatPhysBench
 
+[![PyPI version](https://img.shields.io/pypi/v/matgraphverify.svg)](https://pypi.org/project/matgraphverify/)
+[![Release](https://img.shields.io/github/v/release/bl3ck/matgraphverify)](https://github.com/bl3ck/matgraphverify/releases)
+[![CI](https://github.com/bl3ck/matgraphverify/actions/workflows/ci-release.yml/badge.svg)](https://github.com/bl3ck/matgraphverify/actions/workflows/ci-release.yml)
+
 **MatGraphVerify** checks materials-property numbers pulled from scientific papers before they go into datasets or models. Language models can extract neat JSON that still hides quiet physical mistakes. MatGraphVerify pairs unit and chemistry rules (`pint`, `pymatgen`, `RDKit`) with a calibrated crystal graph neural network (`CrystalPlausibilityGNN`), checks computational vs. experimental ranges separately, and gives the extractor clear hints for a second look (**Pass@2**).
 
 It catches four common extraction errors:
@@ -8,19 +12,28 @@ It catches four common extraction errors:
 3. **Table row swaps:** Valid formulas paired with numbers copied from a neighboring row (such as assigning diamond's bulk modulus to `NaCl`).
 4. **Method mix-ups:** Computational DFT-PBE values labeled as experimental measurements.
 
-## Quickstart
+## Installation
 
-Install or run locally from source:
+Install from [PyPI](https://pypi.org/project/matgraphverify/):
 
 ```bash
-cd projects/matgraphverify
-make setup
-make check
+pip install matgraphverify
 ```
 
-Start the local web workbench (**Workspace**, **Paper Audit** with PDF drag-and-drop and Pass@2 retry, **Benchmarks**, **Calibration**):
+Start the local web workbench (**Workspace**, **Paper Audit** with PDF drag-and-drop and Pass@2 retry, **Benchmarks**, **Calibration**) or verify records from the CLI:
 
 ```bash
+matgraphverify --help
+matgraphverify serve
+```
+
+### From Source (Development and Benchmarks)
+
+```bash
+git clone https://github.com/bl3ck/matgraphverify.git
+cd matgraphverify
+make setup
+make check
 make serve
 ```
 
@@ -36,7 +49,7 @@ MPLCONFIGDIR=/tmp/mpl .venv/bin/matgraphverify paper-eval \
 
 ## Benchmark Summary
 
-All splits group strictly by reduced chemical formula so no formula leaks across training (`74,746`), calibration (`9,557`), and test (`9,463`) sets. Full numbers live in [matphysbench_v1_report.md](reports/matphysbench_v1_report.md) and [paper/main.tex](paper/main.tex).
+All splits group strictly by reduced chemical formula so no formula leaks across training (`74,746`), calibration (`9,557`), and test (`9,463`) sets. Full numbers live in [matphysbench_v1_report.md](https://github.com/bl3ck/matgraphverify/blob/main/reports/matphysbench_v1_report.md) and [paper/main.tex](https://github.com/bl3ck/matgraphverify/blob/main/paper/main.tex).
 
 - **MatPhysBench v1 (`720` cases/seed across seeds `42, 7, 13`):** Reaches **`0.9827 +/- 0.0032` AUROC** and **`0.9030 +/- 0.0119` F1**, cutting missed errors (FAR) from `45.6%` (rules only) and `39.8%` (GNN only) down to **`10.7%`**.
 - **Formula-only comparison (no 3D crystal files):** Reaches **`0.9664 +/- 0.0101` AUROC**, compared with `0.9551` for Composition Ridge + Rules and `0.9622` for CrabNet + Rules under the same rules and splits. With 3D crystal inputs, `CrystalPlausibilityGNN` achieves the lowest test MAE (`0.3122 eV` band gap vs. `0.6996 eV` Ridge and `0.3587 eV` CrabNet).
@@ -46,7 +59,7 @@ All splits group strictly by reduced chemical formula so no formula leaks across
 
 ## Multi-Vendor LLM Evaluation CLI
 
-Set `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY` in a gitignored `.env` file (see [`.env.example`](.env.example)), then run:
+Set `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY` in a gitignored `.env` file (see [`.env.example`](https://github.com/bl3ck/matgraphverify/blob/main/.env.example)), then run:
 
 ```bash
 # Multi-vendor LLM-as-judge comparison on MatPhysBench-Real
@@ -62,4 +75,4 @@ make llm-judge-real
 
 ## Contributing and Security
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) before opening PRs. Report security issues via [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](https://github.com/bl3ck/matgraphverify/blob/main/CONTRIBUTING.md) before opening PRs. Report security issues via [SECURITY.md](https://github.com/bl3ck/matgraphverify/blob/main/SECURITY.md).
