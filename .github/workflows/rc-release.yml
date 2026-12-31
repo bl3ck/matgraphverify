@@ -1,0 +1,126 @@
+name: RC Release
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "paper/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
+      - ".github/CODEOWNERS"
+      - "CONTRIBUTING.md"
+      - "SECURITY.md"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Override version bump (auto = infer from Conventional Commits)"
+        required: false
+        default: "auto"
+        type: choice
+        options: ["auto", "patch", "minor", "major"]
+
+concurrency:
+  group: rc-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  rc-release:
+    if: github.repository_owner == 'bl3ck' && github.actor == 'bl3ck'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch release tags
+        run: git fetch --tags --force
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Compute next RC tag
+        id: rc
+        run: |
+          python scripts/release_version.py next-rc \
+            --bump "${{ inputs.bump || 'auto' }}" \
+            --format github
+
+      - name: Skip if HEAD is already tagged
+        if: steps.rc.outputs.should_release != 'true'
+        run: |
+          echo "${{ steps.rc.outputs.reason }}"
+          echo "${{ steps.rc.outputs.reason }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tag HEAD locally for RC build
+        if: steps.rc.outputs.should_release == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${{ steps.rc.outputs.rc_tag }}" -m "chore(release): ${{ steps.rc.outputs.rc_tag }}"
+
+      - name: Install CPU PyTorch and dev dependencies
+        if: steps.rc.outputs.should_release == 'true'
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+          python -m pip install ".[dev]"
+
+      - name: Run quality checks and test suite
+        if: steps.rc.outputs.should_release == 'true'
+        env:
+          MPLCONFIGDIR: /tmp/mpl
+        run: |
+          ruff check src tests scripts
+          ruff format --check src tests scripts
+          pytest -v
+
+      - name: Build and verify RC distributions
+        if: steps.rc.outputs.should_release == 'true'
+        env:
+          EXPECTED_VERSION: ${{ steps.rc.outputs.pep440_version }}
+        run: |
+          rm -rf dist py_dist
+          python -m build
+          twine check dist/*
+          python -m venv /tmp/rc-smoke-venv
+          /tmp/rc-smoke-venv/bin/pip install --upgrade pip
+          /tmp/rc-smoke-venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch
+          /tmp/rc-smoke-venv/bin/pip install dist/*.whl
+          /tmp/rc-smoke-venv/bin/python -c '
+          import os, matgraphverify
+          expected = os.environ["EXPECTED_VERSION"]
+          assert matgraphverify.__version__ == expected, f"{matgraphverify.__version__!r} != {expected!r}"
+          print("Verified RC wheel version:", matgraphverify.__version__)
+          '
+          /tmp/rc-smoke-venv/bin/matgraphverify --help > /dev/null
+          mkdir -p py_dist
+          cp dist/* py_dist/
+
+      - name: Push RC tag to GitHub
+        if: steps.rc.outputs.should_release == 'true'
+        run: git push origin "${{ steps.rc.outputs.rc_tag }}"
+
+      - name: Publish GitHub Pre-Release via GoReleaser
+        if: steps.rc.outputs.should_release == 'true'
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --clean --skip=archive
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GORELEASER_CURRENT_TAG: ${{ steps.rc.outputs.rc_tag }}
+
+      - name: Summarize RC release
+        if: steps.rc.outputs.should_release == 'true'
+        run: |
+          echo "Published GitHub Pre-Release \`${{ steps.rc.outputs.rc_tag }}\` (wheel version \`${{ steps.rc.outputs.pep440_version }}\`)." >> "$GITHUB_STEP_SUMMARY"

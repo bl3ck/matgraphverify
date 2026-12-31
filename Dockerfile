@@ -22,7 +22,9 @@ COPY --chown=user:user artifacts/checkpoint ./artifacts/checkpoint
 COPY --chown=user:user reports ./reports
 
 # Install CPU-only PyTorch first to avoid multi-GB CUDA wheels on Spaces, then install the package.
+ARG PACKAGE_VERSION=
 RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch \
+    && if [ -n "$PACKAGE_VERSION" ]; then export SETUPTOOLS_SCM_PRETEND_VERSION_FOR_MATGRAPHVERIFY="$PACKAGE_VERSION"; fi \
     && pip install --no-cache-dir . \
     && mkdir -p /tmp/mpl \
     && chmod 1777 /tmp/mpl

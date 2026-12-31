@@ -26,19 +26,26 @@ changelog:
     - title: "Bug Fixes"
       regexp: '^fix(\(.*\))?!?:'
       order: 2
+    - title: "Performance"
+      regexp: '^perf(\(.*\))?!?:'
+      order: 3
     - title: "Tests & Benchmarks"
       regexp: '^test(\(.*\))?!?:'
-      order: 3
+      order: 4
     - title: "Documentation & Paper"
       regexp: '^docs(\(.*\))?!?:'
-      order: 4
+      order: 5
     - title: "Build & CI"
       regexp: '^(build|ci)(\(.*\))?!?:'
-      order: 5
+      order: 6
+    - title: "Maintenance"
+      regexp: '^(chore|style|refactor)(\(.*\))?!?:'
+      order: 7
     - title: "Other Changes"
       order: 99
 
 release:
+  prerelease: auto
   extra_files:
     - glob: ./py_dist/*.whl
     - glob: ./py_dist/*.tar.gz

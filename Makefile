@@ -22,7 +22,7 @@ help:
 	@echo "  make check             Run lint + format-check + pytest test suite"
 	@echo "  make test              Run pytest test suite"
 	@echo "  make lint              Run ruff lint checks"
-	@echo "  make fmt               Format src and tests with ruff"
+	@echo "  make fmt               Format src, tests, and scripts with ruff"
 	@echo "  make format-check      Check formatting without modifying files"
 	@echo "  make build             Build Python sdist and wheel into dist/"
 	@echo ""
@@ -60,15 +60,15 @@ test:
 	MPLCONFIGDIR=/tmp/mpl $(PYTHON) -m pytest -v
 
 lint:
-	$(RUFF) check src tests
+	$(RUFF) check src tests scripts
 
 fmt: format
 
 format:
-	$(RUFF) format src tests
+	$(RUFF) format src tests scripts
 
 format-check:
-	$(RUFF) format --check src tests
+	$(RUFF) format --check src tests scripts
 
 build:
 	$(PYTHON) -m build
