@@ -58,13 +58,13 @@ Recent verification efforts focus primarily on textual fidelity and entity extra
 
 Even well-formed JSON records extracted from peer-reviewed papers fail silently under four recurring physical failure modes:
 \begin{enumerate}
-  \item \textbf{Unit-scale and dimension errors:} Dropping milli/kilo prefixes (reporting $1120\,\text{eV}$ instead of $1120\,\text{meV}$, or $2330\,\text{g/cm}^3$ instead of $2330\,\text{kg/m}^3$) or assigning incompatible dimensions.
+  \item \textbf{Unit-scale and dimension errors:} Dropping milli/kilo prefixes (e.g., extracting $1120\,\text{eV}$ instead of $1120\,\text{meV}$, as traced in Figure~\ref{fig:arch}(b), or $2330\,\text{g/cm}^3$ instead of $2330\,\text{kg/m}^3$) or assigning incompatible dimensions.
   \item \textbf{Stoichiometry and valence errors:} OCR/tokenization glitches such as \texttt{Mg2O3} or dummy symbols that violate oxidation-state neutrality or crystal density.
   \item \textbf{Table row and polymorph swaps:} Chemically valid formulas paired with plausible numbers from adjacent table rows (e.g., diamond bulk modulus assigned to \texttt{NaCl}).
   \item \textbf{Method-fidelity conflation:} Mixing DFT-PBE Kohn-Sham gaps (which systematically underestimate wide-gap insulators) with experimental optical band gaps.
 \end{enumerate}
 
-A standalone deterministic rule engine cannot spot row swaps between two chemically valid solids, while a standalone GNN misses impossible stoichiometries or subtle unit mismatches. \textbf{MatGraphVerify} resolves this complementarity by placing deterministic unit and chemical guards in front of a calibrated multi-task crystal GNN and closing the extraction loop with structured physical diagnostics (Figure~\ref{fig:arch}). Our work makes three main contributions:
+A standalone deterministic rule engine cannot spot row swaps between two chemically valid solids, while a standalone GNN misses impossible stoichiometries or subtle unit mismatches. \textbf{MatGraphVerify} resolves this complementarity cleanly across distinct roles (Figure~\ref{fig:arch}): the LLM extractor parses candidate claims from the source paper, deterministic unit and chemistry guards validate physical dimensions and stoichiometry, and \texttt{CrystalPlausibilityGNN} learns to map either a 3D crystal structure or a composition-only formula to property means and uncertainties $(\mu, \sigma)$ (across band gap, formation energy, bulk modulus, and density), which two-regime split-conformal calibration converts into plausible bounds $[L_\alpha, U_\alpha]$ to trigger structured Pass@2 retries when violated. Our work makes three main contributions:
 \begin{itemize}
   \item \textbf{Neuro-symbolic and two-regime conformal verification:} Relative to pure text/knowledge-graph verifiers~\cite{vangala2025hallumat} and uncalibrated crystal networks~\cite{xie2018cgcnn}, \textbf{MatGraphVerify} integrates deterministic \texttt{pint}, \texttt{pymatgen}, and \texttt{RDKit} constraints with a heteroscedastic GNN supporting both 3D crystals and formula-only records, using piecewise two-regime split-conformal calibration to tighten DFT-PBE $\rightarrow$ experimental band-gap bounds.
   \item \textbf{Diagnostic feedback for closed-loop retry:} Beyond schema-level extraction benchmarks~\cite{he2025matextractbench}, the verifier translates detected scale slips, valence violations, fidelity omissions, and probable row swaps into concrete physical hypotheses that guide Pass@2 source re-inspection or selective abstention on out-of-scope scalars.
@@ -77,73 +77,107 @@ A standalone deterministic rule engine cannot spot row swaps between two chemica
 \begin{tikzpicture}[
   font=\footnotesize\sffamily,
   >=Stealth,
-  node distance=5mm and 5.5mm,
-  basebox/.style={rounded corners=3pt, line width=0.75pt, align=center, inner xsep=6pt, inner ysep=5pt, minimum height=15mm},
+  node distance=4.5mm and 4.5mm,
+  basebox/.style={rounded corners=3pt, line width=0.75pt, align=center, inner xsep=5pt, inner ysep=4.5pt, minimum height=14.5mm},
   neutralbox/.style={basebox, draw=mgvInk, fill=mgvPaper},
   symbox/.style={basebox, draw=mgvSlate, fill=mgvPaper},
   gnnbox/.style={basebox, draw=mgvAccentEdge, fill=mgvAccentFill, line width=0.95pt},
   outbox/.style={basebox, draw=mgvInk, fill=mgvPaper, line width=0.85pt},
   fbbox/.style={basebox, draw=mgvSlate, fill=mgvPaper, dashed},
+  subcard/.style={rounded corners=2.5pt, line width=0.65pt, draw=mgvSlate!80, fill=mgvPaper, align=left, inner xsep=5.5pt, inner ysep=4pt},
   fwd/.style={->, line width=0.8pt, draw=mgvInk},
   ret/.style={->, line width=0.85pt, dashed, draw=mgvInk}
 ]
 
-\node[neutralbox, text width=2.55cm] (extract)
-  {\textbf{Pass@1 Extractor}\\[1pt]{\scriptsize PDF / Table / LLM\\ \texttt{ExtractedRecord}\\ + \texttt{source\_span}}};
+% --- Panel (a): Pipeline & Stage Roles ---
+\node[neutralbox, text width=2.65cm] (extract)
+  {\textbf{1. Paper Extractor}\\[1pt]{\scriptsize \textit{Reads PDF / table}\\ Emits \texttt{ExtractedRecord}\\ + \texttt{source\_span}}};
 
 \node[symbox, text width=2.65cm, right=of extract] (stage1)
-  {\textbf{Stage 1: Units}\\[1pt]{\scriptsize \texttt{pint} canonicalization\\ physical domain bounds\\ $1000\times$ prefix guard}};
+  {\textbf{2a. Unit Guard}\\[1pt]{\scriptsize \textit{Checks scale/units}\\ \texttt{pint} canonicalization\\ physical domain bounds}};
 
 \node[symbox, text width=2.85cm, right=of stage1] (stage2)
-  {\textbf{Stage 2: Chemistry}\\[1pt]{\scriptsize \texttt{pymatgen} / \texttt{RDKit}\\ oxidation-state solver\\ 3D density consistency}};
+  {\textbf{2b. Chem. Guard}\\[1pt]{\scriptsize \textit{Checks stoichiometry}\\ \texttt{pymatgen} / \texttt{RDKit}\\ valence \& 3D density}};
 
-\node[gnnbox, text width=3.25cm, right=of stage2] (stage3)
-  {\textbf{Stage 3: Crystal GNN}\\[1pt]{\scriptsize 3D or formula-only graph\\ heteroscedastic $(\mu, \sigma)$\\ 2-regime conformal $[L_\alpha, U_\alpha]$}};
+\node[gnnbox, text width=3.3cm, right=of stage2] (stage3)
+  {\textbf{3. Crystal GNN}\\[1pt]{\scriptsize \textit{Learns property prior}\\ Predicts $(\mu, \sigma)$ for\\ 2-regime $[L_\alpha, U_\alpha]$}};
 
-\node[outbox, text width=2.55cm, right=7mm of stage3, yshift=10mm] (accept)
-  {\textbf{Accepted Claim}\\[1pt]{\scriptsize Plausible triple +\\ calibrated uncertainty}};
+\node[outbox, text width=2.55cm, right=6.5mm of stage3, yshift=8.5mm] (accept)
+  {\textbf{Accepted Claim}\\[1pt]{\scriptsize Plausible triple +\\ calibrated interval}};
 
-\node[fbbox, text width=2.55cm, right=7mm of stage3, yshift=-10mm] (stage4)
-  {\textbf{Stage 4: Feedback}\\[1pt]{\scriptsize Scale, valence, fidelity\\ or swap diagnostic\\ revision prompt}};
+\node[fbbox, text width=2.55cm, right=6.5mm of stage3, yshift=-8.5mm] (stage4)
+  {\textbf{4. Feedback}\\[1pt]{\scriptsize Scale, valence, fidelity\\ or swap diagnostic\\ prompt for retry}};
 
 \draw[fwd] (extract) -- (stage1);
 \draw[fwd] (stage1) -- (stage2);
 \draw[fwd] (stage2) -- (stage3);
-\draw[fwd] (stage3.east) -- ++(3mm,0) |- (accept.west);
-\draw[fwd] (stage3.east) -- ++(3mm,0) |- (stage4.west);
+\draw[fwd] (stage3.east) -- ++(2.8mm,0) |- (accept.west);
+\draw[fwd] (stage3.east) -- ++(2.8mm,0) |- (stage4.west);
 
-\draw[ret] (stage4.south) -- ++(0,-6.5mm) -| node[pos=0.25, below=1.5pt, font=\scriptsize\sffamily, text=mgvSlate]
-  {Closed-loop Pass@2 re-inspection of \texttt{source\_span} (or selective abstention on non-target scalars)} (extract.south);
+\draw[ret] (stage4.south) -- ++(0,-5.5mm) coordinate (retbot) -| (extract.south);
+\node[font=\scriptsize\sffamily, text=mgvSlate, below=1.5pt of {$(retbot -| stage2)$}] (retlbl)
+  {Closed-loop Pass@2 re-inspection of \texttt{source\_span} (or abstention on out-of-scope scalars)};
 
 \begin{scope}[on background layer]
-  \node[draw=mgvSlate!55, dashed, rounded corners=4pt, fill=mgvStone, fit=(stage1)(stage2), inner sep=5pt,
-        label={[font=\scriptsize\sffamily\bfseries, text=mgvSlate, yshift=1pt]above:Deterministic Symbolic Guards}] {};
-  \node[draw=mgvAccentEdge!55, dashed, rounded corners=4pt, fill=mgvAccentFill!65, fit=(stage3), inner sep=5pt,
-        label={[font=\scriptsize\sffamily\bfseries, text=mgvAccentEdge, yshift=1pt]above:Calibrated Neural Prior}] {};
+  \node[draw=mgvSlate!55, dashed, rounded corners=4pt, fill=mgvStone, fit=(stage1)(stage2), inner sep=4.5pt,
+        label={[font=\scriptsize\sffamily\bfseries, text=mgvSlate, yshift=1pt]above:Deterministic Rules}] (rulesgrp) {};
+  \node[draw=mgvAccentEdge!55, dashed, rounded corners=4pt, fill=mgvAccentFill!65, fit=(stage3), inner sep=4.5pt,
+        label={[font=\scriptsize\sffamily\bfseries, text=mgvAccentEdge, yshift=1pt]above:Learned ML Predictor}] {};
+\end{scope}
+
+\node[font=\footnotesize\bfseries\sffamily, anchor=south west, text=mgvInk, yshift=6.5mm] (atitle) at (extract.north west)
+  {(a) End-to-End Pipeline: Which Step Reads, Checks, Predicts, and Retries};
+
+% --- Panel (b): Worked Example ---
+\node[font=\footnotesize\bfseries\sffamily, anchor=north west, text=mgvInk] (btitle) at ([yshift=-5.5mm]extract.west |- retlbl.south)
+  {(b) Worked Example: Recovering a Dropped SI Prefix (\texttt{1120 meV})};
+
+\node[subcard, text width=8.05cm, below=2.5mm of btitle.south west, anchor=north west] (b1)
+  {\textbf{Source Table Row:} \texttt{Si} \quad$|$\quad Band gap (Exp.) \quad$|$\quad \textbf{1120 meV}};
+
+\node[subcard, text width=8.05cm, below=2.8mm of b1] (b2)
+  {\textbf{Pass@1 Extraction:} (\texttt{Si}, \texttt{band\_gap}, \textbf{1120 eV}, \texttt{exp.}) {\scriptsize\color{mgvSlate}[dropped \texttt{m}]}};
+
+\node[subcard, draw=red!55!black, fill=red!3, text width=8.05cm, below=2.8mm of b2] (b3)
+  {\textbf{Unit \& GNN Check:} \texttt{INVALID\_PHYSICAL\_RANGE} ($1120 > 20\text{ eV}$);\\
+   interval $[0.00, 6.21]\,\text{eV}$ $\rightarrow$ \emph{``possible $1000\times$ prefix error (\texttt{meV} vs.\ \texttt{eV})''}};
+
+\node[subcard, draw=mgvAccentEdge, fill=mgvAccentFill, text width=8.05cm, below=2.8mm of b3] (b4)
+  {\textbf{Pass@2 Re-read:} Corrects to \textbf{1120 meV} ($1.12\,\text{eV} \in [0.00, 6.21]\,\text{eV}$) $\rightarrow$ \textbf{Accepted}};
+
+\draw[fwd] (b1.south) -- (b2.north);
+\draw[fwd] (b2.south) -- (b3.north);
+\draw[fwd] (b3.south) -- (b4.north);
+
+% --- Panel (c): What the ML Model Predicts ---
+\node[subcard, text width=8.05cm, anchor=north east] (c1) at (accept.east |- b1.north)
+  {\textbf{Model Inputs (Formula or 3D Crystal Graph):}\\
+   Composition (\texttt{Si}) or periodic structure; no CIF coordinates required};
+
+\node[font=\footnotesize\bfseries\sffamily, anchor=north west, text=mgvInk] (ctitle) at (c1.north west |- btitle.north)
+  {(c) What \texttt{CrystalPlausibilityGNN} Takes In and Returns};
+
+\node[subcard, draw=mgvAccentEdge, fill=mgvAccentFill, text width=8.05cm, below=5.2mm of c1] (c2)
+  {\textbf{Multi-Task Prediction $(\mu, \sigma)$ (4 Target Properties):}\\
+   Band gap ($E_g$), formation energy ($E_f$), bulk modulus ($K$), density ($\rho$);\\
+   for \texttt{Si} (exp.\ calibrated): $\hat{\mu} = 1.37\,\text{eV}$, $\hat{\sigma} = 0.41\,\text{eV}$};
+
+\node[subcard, text width=8.05cm, below=5.2mm of c2] (c3)
+  {\textbf{Two-Regime Conformal Bounds \& Check ($\alpha = 0.05$):}\\
+   Maps $(\hat{\mu}, \hat{\sigma})$ to plausible interval $[L_\alpha, U_\alpha] = [0.00, 6.21]\,\text{eV}$;\\
+   candidate $1.12\,\text{eV}$ passes, while $1120\,\text{eV}$ or swap outliers fail};
+
+\draw[fwd] (c1.south) -- (c2.north);
+\draw[fwd] (c2.south) -- (c3.north);
+
+\begin{scope}[on background layer]
+  \node[draw=mgvSlate!40, rounded corners=4pt, fill=mgvStone!65, fit=(b1)(b2)(b3)(b4), inner sep=4.5pt] {};
+  \node[draw=mgvAccentEdge!40, rounded corners=4pt, fill=mgvAccentFill!35, fit=(c1)(c2)(c3)(c3.south |- b4.south), inner sep=4.5pt] {};
 \end{scope}
 
 \end{tikzpicture}%
 }
-\\[5pt]
-\begin{tikzpicture}[
-  font=\scriptsize\sffamily,
-  >=Stealth,
-  lbl/.style={anchor=west, inner sep=0pt, text height=1.35ex, text depth=0.25ex, text=mgvSlate}
-]
-  \coordinate (a1s) at (0,0);
-  \coordinate[right=5.5mm of a1s] (a1e);
-  \draw[->, line width=0.8pt, draw=mgvInk] (a1s) -- (a1e);
-  \node[lbl, right=1.8mm of a1e] (t1) {forward verification};
-
-  \coordinate[right=8mm of t1] (a2s);
-  \coordinate[right=5.5mm of a2s] (a2e);
-  \draw[->, line width=0.8pt, dashed, draw=mgvInk] (a2s) -- (a2e);
-  \node[lbl, right=1.8mm of a2e] (t2) {diagnostic feedback \& Pass@2 retry};
-
-  \node[draw=mgvAccentEdge, fill=mgvAccentFill, rounded corners=1.2pt, line width=0.8pt, minimum width=3.4mm, minimum height=2.1mm, inner sep=0pt, anchor=center, right=8mm of t2] (s3) {};
-  \node[lbl, right=1.8mm of s3] {learned neural prior};
-\end{tikzpicture}
-\caption{Overview of the \textbf{MatGraphVerify} pipeline. Extracted property claims pass sequentially through deterministic unit normalization (Stage 1) and chemistry/structure checks (Stage 2) before two-regime conformal crystal GNN verification (Stage 3). Flagged claims trigger structured physical revision hypotheses (Stage 4) for closed-loop Pass@2 re-inspection of the source span or selective abstention.}
+\caption{Overview of the \textbf{MatGraphVerify} pipeline, worked example, and ML prediction task. (a) Extracted claims flow from the PDF/table parser through deterministic unit and chemistry guards, then to the calibrated crystal GNN, emitting diagnostic retry feedback on flagged records. (b) On silicon, a dropped milli-prefix ($1120\,\text{meV} \rightarrow 1120\,\text{eV}$) is flagged by physical bounds and conformal range, prompting Pass@2 source re-inspection back to $1120\,\text{meV}$ ($1.12\,\text{eV}$). (c) \texttt{CrystalPlausibilityGNN} maps a formula or 3D structure to property $(\mu, \sigma)$ estimates calibrated into plausible bounds $[L_\alpha, U_\alpha]$.}
 \label{fig:arch}
 \end{figure*}
 
