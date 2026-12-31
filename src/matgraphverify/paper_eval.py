@@ -195,21 +195,30 @@ def generate_paper_figures(suite: dict[str, Any], figures_dir: Path) -> list[Pat
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.2))
 
     nom_levels = [0.80, 0.90, 0.95]
-    ax1.plot([0.78, 0.97], [0.78, 0.97], "k--", linewidth=1.2, label="Ideal y = x")
+    ax1.plot([0.78, 0.97], [0.78, 0.97], "k:", linewidth=1.1, label="Ideal y = x")
     series_cfg = [
-        ("band_gap", "Band Gap (DFT-PBE)", "#1d4ed8", "o"),
-        ("formation_energy_per_atom", "Formation Energy", "#059669", "s"),
-        ("bulk_modulus", "Bulk Modulus", "#d97706", "^"),
-        ("density", "Density", "#7c3aed", "D"),
-        ("band_gap:experimental", "Band Gap (Experimental)", "#dc2626", "P"),
+        ("band_gap", "Band Gap (DFT-PBE)", "#1e293b", "o", "-"),
+        ("formation_energy_per_atom", "Formation Energy", "#475569", "s", "--"),
+        ("bulk_modulus", "Bulk Modulus", "#64748b", "^", "-."),
+        ("density", "Density", "#94a3b8", "D", ":"),
+        ("band_gap:experimental", "Band Gap (Experimental)", "#1d4ed8", "P", "-"),
     ]
-    for key, label, color, marker in series_cfg:
+    for key, label, color, marker, linestyle in series_cfg:
         pts = sorted(cov["curves"].get(key, []), key=lambda item: item["nominal"])
         if not pts:
             continue
         xs = [p["nominal"] for p in pts]
         ys = [p["empirical_coverage"] for p in pts]
-        ax1.plot(xs, ys, marker=marker, linewidth=1.8, label=label, color=color)
+        lw = 2.2 if "experimental" in key else 1.5
+        ax1.plot(
+            xs,
+            ys,
+            marker=marker,
+            linestyle=linestyle,
+            linewidth=lw,
+            label=label,
+            color=color,
+        )
 
     ax1.set_xticks(nom_levels)
     ax1.set_xticklabels(["80%", "90%", "95%"])
@@ -230,17 +239,18 @@ def generate_paper_figures(suite: dict[str, Any], figures_dir: Path) -> list[Pat
             pbe_x[cov_ok],
             exp_y[cov_ok],
             s=14,
-            alpha=0.55,
-            color="#059669",
+            alpha=0.45,
+            color="#64748b",
             label="Covered (95% conformal)",
         )
         ax2.scatter(
             pbe_x[~cov_ok],
             exp_y[~cov_ok],
-            s=22,
-            alpha=0.8,
-            color="#dc2626",
+            s=26,
+            alpha=0.90,
+            color="#1e293b",
             marker="x",
+            linewidths=1.2,
             label="Outside interval",
         )
         # Plot average calibrated lower/upper envelope binned by predicted DFT-PBE gap.
@@ -355,31 +365,42 @@ def _generate_multi_vendor_judge_figure(
     figures_dir: Path,
 ) -> list[Path]:
     """Render Figure 4 across Google, OpenAI, and Anthropic LLM judges vs. MatGraphVerify."""
+    plt.rcParams["hatch.linewidth"] = 0.55
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.0))
 
     v1_by_name = {row["verifier"]: row for row in v1_judge_report["comparison"]}
     real_by_name = {row["verifier"]: row for row in real_judge_report["comparison"]}
 
+    # Strictly 2 hues (steel blue + neutral slate grays) differentiated by hatch & shade.
     v1_specs = [
-        ("MatGraphVerify", "MatGraphVerify (3.7 ms, $0)", "#1d4ed8"),
-        ("gemini-3.5-flash-lite", "Gemini 3.5-lite (836 ms)", "#94a3b8"),
-        ("gemini-3.8-flash", "Gemini 3.8-flash (5.1 s)", "#059669"),
-        ("gpt-6-luna", "GPT-6 Luna (4.3 s)", "#d97706"),
-        ("claude-haiku-5-5", "Claude Haiku 5.5 (3.1 s)", "#7c3aed"),
+        ("MatGraphVerify", "MatGraphVerify (3.7 ms, $0)", "#1d4ed8", ""),
+        ("gemini-3.5-flash-lite", "Gemini 3.5-lite (836 ms)", "#cbd5e1", ""),
+        ("gemini-3.8-flash", "Gemini 3.8-flash (5.1 s)", "#94a3b8", "///"),
+        ("gpt-6-luna", "GPT-6 Luna (4.3 s)", "#cbd5e1", "..."),
+        ("claude-haiku-5-5", "Claude Haiku 5.5 (3.1 s)", "#64748b", "xxx"),
     ]
-    v1_active = [(k, lbl, col) for k, lbl, col in v1_specs if k in v1_by_name]
+    v1_active = [(k, lbl, col, h) for k, lbl, col, h in v1_specs if k in v1_by_name]
 
     x1 = np.arange(3)
     w1 = 0.80 / max(len(v1_active), 1)
     offset1 = (len(v1_active) - 1) / 2.0
-    for idx, (key, label, color) in enumerate(v1_active):
+    for idx, (key, label, color, hatch) in enumerate(v1_active):
         row = v1_by_name[key]
         vals = [
             float(row["auroc"]),
             float(row["recall"]),
             _combined_rate(row.get("per_type", {}), ("row_swap_error",)),
         ]
-        bars = ax1.bar(x1 + (idx - offset1) * w1, vals, w1, label=label, color=color)
+        bars = ax1.bar(
+            x1 + (idx - offset1) * w1,
+            vals,
+            w1,
+            label=label,
+            color=color,
+            hatch=hatch,
+            edgecolor="#1e293b",
+            linewidth=0.65,
+        )
         for b, v in zip(bars, vals, strict=True):
             lbl_txt = f"{v:.3f}".lstrip("0") if v < 1.0 else "1.00"
             ax1.text(
@@ -399,13 +420,13 @@ def _generate_multi_vendor_judge_figure(
     ax1.grid(axis="y", linestyle="--", alpha=0.35)
 
     real_specs = [
-        ("MatGraphVerify", "MatGraphVerify (2.0 ms, $0)", "#1d4ed8"),
-        ("gemini-3.5-flash-lite", "Gemini 3.5-lite", "#94a3b8"),
-        ("gemini-3.8-flash", "Gemini 3.8-flash", "#059669"),
-        ("gpt-6-luna", "GPT-6 Luna", "#d97706"),
-        ("claude-sonnet-5-6", "Claude Sonnet 5.6", "#7c3aed"),
+        ("MatGraphVerify", "MatGraphVerify (2.0 ms, $0)", "#1d4ed8", ""),
+        ("gemini-3.5-flash-lite", "Gemini 3.5-lite", "#cbd5e1", ""),
+        ("gemini-3.8-flash", "Gemini 3.8-flash", "#94a3b8", "///"),
+        ("gpt-6-luna", "GPT-6 Luna", "#cbd5e1", "..."),
+        ("claude-sonnet-5-6", "Claude Sonnet 5.6", "#64748b", "xxx"),
     ]
-    real_active = [(k, lbl, col) for k, lbl, col in real_specs if k in real_by_name]
+    real_active = [(k, lbl, col, h) for k, lbl, col, h in real_specs if k in real_by_name]
     real_groups = [
         ("Formula OCR\n(n=5)", ("formula_ocr",)),
         ("Symbolic\n(n=4)", ("symbolic_formula",)),
@@ -415,10 +436,19 @@ def _generate_multi_vendor_judge_figure(
     x2 = np.arange(len(real_groups))
     w2 = 0.80 / max(len(real_active), 1)
     offset2 = (len(real_active) - 1) / 2.0
-    for idx, (key, label, color) in enumerate(real_active):
+    for idx, (key, label, color, hatch) in enumerate(real_active):
         pt = real_by_name[key].get("per_type", {})
         rates = [_combined_rate(pt, ks) * 100.0 for _, ks in real_groups]
-        bars = ax2.bar(x2 + (idx - offset2) * w2, rates, w2, label=label, color=color)
+        bars = ax2.bar(
+            x2 + (idx - offset2) * w2,
+            rates,
+            w2,
+            label=label,
+            color=color,
+            hatch=hatch,
+            edgecolor="#1e293b",
+            linewidth=0.65,
+        )
         for b, v in zip(bars, rates, strict=True):
             ax2.text(
                 b.get_x() + b.get_width() / 2,

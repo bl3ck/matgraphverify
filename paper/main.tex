@@ -21,9 +21,9 @@
 \definecolor{mgvInk}{HTML}{1E293B}
 \definecolor{mgvSlate}{HTML}{475569}
 \definecolor{mgvPaper}{HTML}{FFFFFF}
-\definecolor{mgvStone}{HTML}{F8F8F6}
+\definecolor{mgvMutedFill}{HTML}{F1F5F9}
 \definecolor{mgvAccentEdge}{HTML}{2B4C7E}
-\definecolor{mgvAccentFill}{HTML}{F3F6FA}
+\definecolor{mgvAccentFill}{HTML}{EFF4FA}
 
 \emergencystretch=1.5em
 \renewcommand{\topfraction}{0.88}
@@ -138,9 +138,9 @@ Rules alone cannot spot a row swap between two valid crystals, and a GNN alone c
   {Pass@2 retry re-reads source passage (or skips out-of-scope scalars)};
 
 \begin{scope}[on background layer]
-  \node[draw=mgvSlate!55, dashed, rounded corners=4pt, fill=mgvStone, fit=(stage1)(stage2), inner sep=4.5pt,
+  \node[draw=mgvSlate!55, dashed, rounded corners=4pt, fill=mgvMutedFill!65, fit=(stage1)(stage2), inner sep=4.5pt,
         label={[font=\scriptsize\sffamily\bfseries, text=mgvSlate, yshift=1pt]above:Deterministic Rules}] (rulesgrp) {};
-  \node[draw=mgvAccentEdge!55, dashed, rounded corners=4pt, fill=mgvAccentFill!65, fit=(stage3), inner sep=4.5pt,
+  \node[draw=mgvAccentEdge!65, dashed, rounded corners=4pt, fill=mgvAccentFill!75, fit=(stage3), inner sep=4.5pt,
         label={[font=\scriptsize\sffamily\bfseries, text=mgvAccentEdge, yshift=1pt]above:Learned ML Predictor}] {};
 \end{scope}
 
@@ -157,12 +157,12 @@ Rules alone cannot spot a row swap between two valid crystals, and a GNN alone c
 \node[subcard, text width=8.05cm, below=2.8mm of b1] (b2)
   {\textbf{Pass@1 Extraction:} (\texttt{Si}, band gap, \textbf{1120 eV}, \texttt{exp.}) {\scriptsize\color{mgvSlate}[dropped \texttt{m}]}};
 
-\node[subcard, draw=red!55!black, fill=red!3, text width=8.05cm, below=2.8mm of b2] (b3)
-  {\textbf{Unit \& GNN Check:} Exceeds $20\text{ eV}$ physical bound; calibrated\\
+\node[subcard, draw=mgvInk, dashed, line width=0.9pt, fill=mgvMutedFill, text width=8.05cm, below=2.8mm of b2] (b3)
+  {\textbf{[FLAG] Unit \& GNN Check:} Exceeds $20\text{ eV}$ physical bound;\\
    interval $[0.00, 6.21]\,\text{eV}$ $\rightarrow$ \emph{``possible $1000\times$ prefix error (\texttt{meV} vs.\ \texttt{eV})''}};
 
-\node[subcard, draw=mgvAccentEdge, fill=mgvAccentFill, text width=8.05cm, below=2.8mm of b3] (b4)
-  {\textbf{Pass@2 Re-read:} Corrects to \textbf{1120 meV} ($1.12\,\text{eV} \in [0.00, 6.21]\,\text{eV}$) $\rightarrow$ \textbf{Accepted}};
+\node[subcard, draw=mgvAccentEdge, line width=0.9pt, fill=mgvAccentFill, text width=8.05cm, below=2.8mm of b3] (b4)
+  {\textbf{[PASS] Pass@2 Re-read:} Corrects to \textbf{1120 meV} ($1.12\,\text{eV} \in [0.00, 6.21]\,\text{eV}$) $\rightarrow$ \textbf{Accepted}};
 
 \draw[fwd] (b1.south) -- (b2.north);
 \draw[fwd] (b2.south) -- (b3.north);
@@ -190,8 +190,8 @@ Rules alone cannot spot a row swap between two valid crystals, and a GNN alone c
 \draw[fwd] (c2.south) -- (c3.north);
 
 \begin{scope}[on background layer]
-  \node[draw=mgvSlate!40, rounded corners=4pt, fill=mgvStone!65, fit=(b1)(b2)(b3)(b4), inner sep=4.5pt] {};
-  \node[draw=mgvAccentEdge!40, rounded corners=4pt, fill=mgvAccentFill!35, fit=(c1)(c2)(c3)(c3.south |- b4.south), inner sep=4.5pt] {};
+  \node[draw=mgvSlate!40, rounded corners=4pt, fill=mgvMutedFill!55, fit=(b1)(b2)(b3)(b4), inner sep=4.5pt] {};
+  \node[draw=mgvAccentEdge!45, rounded corners=4pt, fill=mgvAccentFill!45, fit=(c1)(c2)(c3)(c3.south |- b4.south), inner sep=4.5pt] {};
 \end{scope}
 
 \end{tikzpicture}%
