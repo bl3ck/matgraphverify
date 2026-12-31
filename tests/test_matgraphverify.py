@@ -1441,3 +1441,95 @@ def test_generate_real_and_judge_figure(tmp_path: Path) -> None:
     outs = generate_real_and_judge_figure(stub_v1, stub_real, tmp_path / "figs")
     assert len(outs) == 2
     assert all(p.exists() and p.stat().st_size > 0 for p in outs)
+
+
+def test_crabnet_and_formula_only_baseline_suite() -> None:
+    from matgraphverify.baselines import CrabNetRegressor, evaluate_formula_only_baselines
+
+    crab = CrabNetRegressor(d_model=16, nhead=4, num_layers=1)
+    m1, s1 = crab.predict_compositions([Composition("MgO"), Composition("TiO2")])
+    assert m1.shape == (2,) and s1.shape == (2,) and np.all(s1 > 0.0)
+    # Element ordering invariance via canonical sorted reduced composition.
+    m_rev, _ = crab.predict_compositions([Composition("OMg")])
+    assert np.isclose(m1[0], m_rev[0], atol=1e-6)
+
+    def _make_sample(idx: int, formula: str, a: float, bg: float) -> JarvisSample:
+        el = formula[:-1] if formula.endswith("O") else "Si"
+        coords = [[0, 0, 0], [0.5, 0.5, 0.5]]
+        lat = Lattice.cubic(a)
+        species = [el, "O"] if el != "Si" else ["Si", "Si"]
+        struct = Structure(lat, species, coords)
+        return JarvisSample(
+            jid=f"j-{idx}",
+            formula=struct.composition.formula,
+            reduced_formula=struct.composition.reduced_formula,
+            structure=struct,
+            targets={
+                PropertyType.BAND_GAP: bg,
+                PropertyType.FORMATION_ENERGY: -1.5,
+                PropertyType.BULK_MODULUS: 140.0,
+                PropertyType.DENSITY: float(struct.density),
+            },
+        )
+
+    samples = [
+        _make_sample(i, f, 4.1 + 0.05 * i, 0.5 + 0.4 * (i % 5))
+        for i, f in enumerate(
+            [
+                "MgO",
+                "CaO",
+                "SrO",
+                "BaO",
+                "BeO",
+                "ZnO",
+                "CdO",
+                "NiO",
+                "CoO",
+                "FeO",
+                "MnO",
+                "SiO",
+            ]
+        )
+    ]
+    exp_samples = [
+        ExpBandGapSample(f"e-{i}", s.formula, s.reduced_formula, 1.0 + i * 0.15)
+        for i, s in enumerate(samples[:10])
+    ]
+    gnn = CrystalPlausibilityGNN(hidden_dim=16, num_layers=1)
+    gnn.set_target_stats(
+        {
+            PropertyType.BAND_GAP: (1.0, 0.5),
+            PropertyType.FORMATION_ENERGY: (-1.5, 0.5),
+            PropertyType.BULK_MODULUS: (140.0, 30.0),
+            PropertyType.DENSITY: (4.0, 1.0),
+        }
+    )
+    cases = build_matphysbench_v1(samples[8:], exp_samples[:2], max_clean=10, seed=42)
+    res = evaluate_formula_only_baselines(
+        train_samples=samples[:5],
+        cal_samples=samples[5:8],
+        test_samples=samples[8:],
+        cal_exp=exp_samples[:5],
+        cases=cases,
+        gnn_model=gnn,
+        seed=42,
+        crabnet_epochs=2,
+        crabnet_d_model=16,
+        crabnet_layers=1,
+        crabnet_batch_size=4,
+    )
+    assert set(res["test_mae"].keys()) == {
+        "ridge",
+        "crabnet",
+        "crystal_gnn_formula",
+        "crystal_gnn_3d",
+    }
+    assert set(res["verification"].keys()) == {
+        "rules_only_formula",
+        "ridge_only",
+        "ridge_plus_rules",
+        "crabnet_only",
+        "crabnet_plus_rules",
+        "gnn_formula_only",
+        "gnn_formula_plus_rules",
+    }

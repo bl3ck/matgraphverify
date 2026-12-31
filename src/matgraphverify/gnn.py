@@ -314,6 +314,64 @@ class FidelityConformalCalibrator:
         return cls({k: ConformalParams(**v) for k, v in raw.items()})
 
 
+def fit_fidelity_calibrator(
+    *,
+    cal_targets: dict[PropertyType, tuple[np.ndarray, np.ndarray, np.ndarray]],
+    alpha: float = 0.05,
+    hse_data: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
+    mbj_data: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
+    exp_data: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
+) -> FidelityConformalCalibrator:
+    """Fit a ``FidelityConformalCalibrator`` uniformly across all supported fidelities."""
+    calibrator = FidelityConformalCalibrator()
+    for prop, (y_true, y_pred, s_pred) in cal_targets.items():
+        if len(y_true) == 0:
+            continue
+        calibrator.fit_group(prop, MethodFidelity.DFT_PBE, y_true, y_pred, s_pred, alpha=alpha)
+        calibrator.fit_group(prop, MethodFidelity.UNKNOWN, y_true, y_pred, s_pred, alpha=alpha)
+
+    if hse_data is not None and len(hse_data[0]) >= 15:
+        y_hse, p_hse, s_hse = hse_data
+        calibrator.fit_group(
+            PropertyType.BAND_GAP,
+            MethodFidelity.DFT_HSE06,
+            y_hse,
+            p_hse,
+            s_hse,
+            alpha=alpha,
+            fit_affine=True,
+        )
+
+    if mbj_data is not None and len(mbj_data[0]) >= 20:
+        y_mbj, p_mbj, s_mbj = mbj_data
+        calibrator.fit_group(
+            PropertyType.BAND_GAP,
+            MethodFidelity.DFT_SCAN,
+            y_mbj,
+            p_mbj,
+            s_mbj,
+            alpha=alpha,
+            fit_affine=True,
+            split_threshold=0.25,
+        )
+
+    if exp_data is not None and len(exp_data[0]) >= 20:
+        y_exp, p_exp, s_exp = exp_data
+        calibrator.fit_group(
+            PropertyType.BAND_GAP,
+            MethodFidelity.EXPERIMENTAL,
+            y_exp,
+            p_exp,
+            s_exp,
+            alpha=alpha,
+            fit_affine=True,
+            min_sigma=0.20,
+            split_threshold=0.25,
+        )
+
+    return calibrator
+
+
 def save_verifier_checkpoint(
     checkpoint_dir: Path,
     model: CrystalPlausibilityGNN,

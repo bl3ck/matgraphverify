@@ -44,7 +44,7 @@
 \noindent Large language models (LLMs) increasingly power automated extraction of materials properties from scientific PDFs and tables, yet schema-valid JSON outputs frequently harbor silent physical errors: dropped SI prefixes (\texttt{meV} vs.\ \texttt{eV}), impossible stoichiometries or oxidation states, misattributed table rows, and conflated computational vs.\ experimental fidelities (e.g., DFT-PBE vs.\ optical band gaps). We present \textbf{MatGraphVerify}, a neuro-symbolic plausibility verification engine that couples deterministic unit/chemistry validation (\texttt{pint}, \texttt{pymatgen}, \texttt{RDKit}) with a multi-task heteroscedastic Crystal Graph Convolutional Neural Network (\texttt{CrystalPlausibilityGNN}) calibrated via two-regime, fidelity-conditioned split-conformal prediction, emitting structured physical hypotheses for closed-loop self-correction. Alongside it, we introduce \textbf{MatPhysBench v1}, an open verification benchmark built from $93{,}766$ NIST JARVIS-DFT crystal structures and $2{,}069$ Foundry-ML experimental band gaps with zero reduced-formula overlap across training ($74{,}746$), calibration ($9{,}557$), and test ($9{,}463$) splits.
 
 \vspace{0.5em}
-\noindent Across three random seeds, \textbf{MatGraphVerify} reaches $0.9827 \pm 0.0032$ AUROC and $0.9030 \pm 0.0119$ F1 (vs.\ $0.7665$ rules-only, $0.7716$ GNN-only, and $0.6909$ Composition-Ridge), cuts False Acceptance Rate from $45.6\%$ to $10.7\%$, retains $0.9539$ AUROC in formula-only mode without 3D coordinates, satisfies $94\%$ to $95.5\%$ empirical coverage at $\alpha=0.05$ ($2.0\%$ Clean FPR at $\alpha=0.01$), and, in the controlled benchmark, improves closed-loop Pass@1 $\rightarrow$ Pass@2 extraction accuracy from $33.3\%$ to $89.6\%$ ($+56.3$ percentage points) with $0.0\%$ clean degradation. Across $154$ audited claims from $22$ open-access arXiv papers (\textbf{MatPhysBench-Real}), retrying flagged claims raised overall exact extraction accuracy from $70.1\%$ to $72.1\%$ ($+2.0$ percentage points; $96.3\%$ clean preservation). Against a live \texttt{gemini-3.5-flash-lite} LLM-as-judge baseline, \textbf{MatGraphVerify} achieves higher AUROC and recall at $260\times$ to $467\times$ lower latency and zero per-query API cost on both \textbf{MatPhysBench v1} ($0.9803$ vs.\ $0.9069$ AUROC; $97.5\%$ vs.\ $41.3\%$ row-swap recall) and \textbf{MatPhysBench-Real} ($0.8135$ vs.\ $0.7890$ AUROC, $82.6\%$ vs.\ $58.7\%$ error recall).
+\noindent Across three random seeds, \textbf{MatGraphVerify} reaches $0.9827 \pm 0.0032$ AUROC and $0.9030 \pm 0.0119$ F1 (vs.\ $0.7665$ rules-only and $0.7716$ GNN-only; outperforming formula-only Ridge at $0.9551$ and CrabNet at $0.9622$ AUROC under identical calibration and rules), cuts False Acceptance Rate from $45.6\%$ to $10.7\%$, retains $0.9664 \pm 0.0101$ AUROC in formula-only mode without 3D coordinates, satisfies $94\%$ to $95.5\%$ empirical coverage at $\alpha=0.05$ ($2.0\%$ Clean FPR at $\alpha=0.01$), and, in the controlled benchmark, improves closed-loop Pass@1 $\rightarrow$ Pass@2 extraction accuracy from $33.3\%$ to $89.6\%$ ($+56.3$ percentage points) with $0.0\%$ clean degradation. Across $154$ audited claims from $22$ open-access arXiv papers (\textbf{MatPhysBench-Real}), retrying flagged claims raised overall exact extraction accuracy from $70.1\%$ to $72.1\%$ ($+2.0$ percentage points; $96.3\%$ clean preservation). Against a live \texttt{gemini-3.5-flash-lite} LLM-as-judge baseline, \textbf{MatGraphVerify} achieves higher AUROC and recall at $260\times$ to $467\times$ lower latency and zero per-query API cost on both \textbf{MatPhysBench v1} ($0.9803$ vs.\ $0.9069$ AUROC; $97.5\%$ vs.\ $41.3\%$ row-swap recall) and \textbf{MatPhysBench-Real} ($0.8135$ vs.\ $0.7890$ AUROC, $82.6\%$ vs.\ $58.7\%$ error recall).
 \end{abstract}
 \end{minipage}
 \end{center}
@@ -201,7 +201,7 @@ Rather than returning a binary reject flag, \texttt{MatGraphVerify} diagnoses $1
 We train on the full NIST JARVIS-DFT 3D corpus~\cite{choudhary2020jarvis} ($93{,}766$ valid structures with $\le 64$ sites and $Z \le 95$) plus $2{,}069$ Foundry-ML~\cite{schmidt2024foundry} experimental band gaps. All splits strictly group by \texttt{reduced\_formula} so no polymorph or composition leaks across training ($74{,}746$), calibration ($9{,}557$), and held-out test ($9{,}463$) splits. On the calibration split, \texttt{CrystalPlausibilityGNN} attains MAE $0.3104\,\text{eV}$ (band gap), $0.1069\,\text{eV/atom}$ (formation energy), $10.62\,\text{GPa}$ (bulk modulus), and $0.1282\,\text{g/cm}^3$ (density).
 
 \subsection{MatPhysBench v1}
-\textbf{MatPhysBench v1} evaluates $720$ held-out records per seed ($400$ clean plus $320$ corrupted, $80$ per failure mode) across random seeds $\{42, 7, 13\}$. Using the same split, we evaluate (i) \textbf{Modality Ablation} stripping 3D coordinates to simulate formula-only paper tables, (ii) \textbf{Out-of-Sample Conformal Coverage} across $\alpha \in \{0.20, 0.10, 0.05\}$, and (iii) a \textbf{Closed-Loop Extraction Benchmark} ($n=240$ grounded literature tables and prose excerpts) using a strict zero-leakage source-re-inspection extractor (\texttt{NoisyTableExtractor}) on Pass@1 vs.\ Pass@2.
+\textbf{MatPhysBench v1} evaluates $720$ held-out records per seed ($400$ clean plus $320$ corrupted, $80$ per failure mode) across random seeds $\{42, 7, 13\}$. Using the same splits and seeds, we evaluate (i) \textbf{Modality Ablation} stripping 3D coordinates to simulate formula-only paper tables, (ii) \textbf{Equal-Information Formula Baselines} comparing linear \texttt{CompositionRidge}, single-task \textbf{CrabNet}~\cite{wang2021crabnet} (trained per property with fractional and log-fractional element encoding, $d_{\text{model}}=256$, $3$ Transformer layers, $4$ attention heads, and heteroscedastic RobustL1 loss for $16$ epochs), and formula-only \texttt{CrystalPlausibilityGNN} under identical splits, two-regime conformal calibration, and deterministic rules (reporting property prediction MAE separately from verification metrics), (iii) \textbf{Out-of-Sample Conformal Coverage} across $\alpha \in \{0.20, 0.10, 0.05\}$, and (iv) a \textbf{Closed-Loop Extraction Benchmark} ($n=240$ grounded literature tables and prose excerpts) using a strict zero-leakage source-re-inspection extractor (\texttt{NoisyTableExtractor}) on Pass@1 vs.\ Pass@2.
 
 \subsection{MatPhysBench-Real and LLM-as-Judge}
 To evaluate real literature extraction outside controlled perturbations, we curate \textbf{MatPhysBench-Real}, comprising $154$ extracted claims across $22$ open-access arXiv \texttt{cond-mat.mtrl-sci} papers spanning semiconductors, wide-gap oxides, nitrides, SiC, carbon allotropes, perovskites, Heusler compounds, and MAX phases. Each extracted claim was manually audited against its source PDF page context, yielding $119$ valid property claims ($108$ clean Pass@1, $5$ \texttt{formula\_ocr}, $4$ \texttt{symbolic\_formula}, $2$ \texttt{fidelity\_mismatch}) and $35$ invalid LLM extractions ($28$ non-target scalars such as Debye temperature, MD timesteps, or synthesis pressures; $3$ total/cohesive energies; $2$ Young's moduli; $1$ RMSE metric; and $1$ hallucinated missing database entry). On both \textbf{MatPhysBench v1} (seed 42, $n=720$) and \textbf{MatPhysBench-Real}, we compare \textbf{MatGraphVerify} head-to-head against a live \texttt{gemini-3.5-flash-lite} LLM-as-judge baseline supplied with each \texttt{ExtractedRecord} and its \texttt{source\_span}.
@@ -210,20 +210,46 @@ To evaluate real literature extraction outside controlled perturbations, we cura
 
 \begin{table*}[t]
 \centering
-\caption{Three-seed ablation ($\text{mean} \pm \text{std}$, seeds $\{42, 7, 13\}$, $720$ cases/seed) and single-seed modality ablation on MatPhysBench v1.}
+\caption{Held-out formula-disjoint property prediction error (MAE, $\text{mean} \pm \text{std}$ across seeds $\{42, 7, 13\}$) on NIST JARVIS-DFT test splits ($n \approx 9{,}463$ structures per split; $n \approx 3{,}177$ for bulk modulus), reported separately from verification detection.}
+\label{tab:mae}
+\resizebox{0.92\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+Predictor & Input & Band Gap (eV) & $E_f$ (eV/atom) & Bulk Mod.\ (GPa) & Density ($\text{g/cm}^3$) \\
+\midrule
+Composition Ridge & Formula & $0.6996 \pm 0.0118$ & $0.4041 \pm 0.0057$ & $32.67 \pm 0.25$ & $0.7853 \pm 0.0089$ \\
+\texttt{CrystalPlausibilityGNN} (Formula) & Formula & $0.4432 \pm 0.0195$ & $0.2366 \pm 0.0034$ & $19.51 \pm 0.35$ & $0.4669 \pm 0.0053$ \\
+CrabNet~\cite{wang2021crabnet} & Formula & $0.3587 \pm 0.0105$ & $0.1260 \pm 0.0047$ & $15.99 \pm 0.42$ & $0.2941 \pm 0.0050$ \\
+\textbf{\texttt{CrystalPlausibilityGNN} (3D Crystal)} & \textbf{3D Graph} & $\mathbf{0.3122 \pm 0.0070}$ & $\mathbf{0.1092 \pm 0.0031}$ & $\mathbf{11.00 \pm 0.12}$ & $\mathbf{0.1227 \pm 0.0015}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Three-seed verification performance ($\text{mean} \pm \text{std}$, seeds $\{42, 7, 13\}$, $720$ cases/seed) and single-seed checkpoint modality check on MatPhysBench v1. All three formula-only predictors share identical splits, formula-only inputs, two-regime conformal calibration, and rules.}
 \label{tab:ablation}
-\resizebox{0.96\textwidth}{!}{%
+\resizebox{0.98\textwidth}{!}{%
 \begin{tabular}{lccccc}
 \toprule
 Variant & AUROC & AUPRC & F1 & Recall & FAR ($\downarrow$) \\
 \midrule
-Composition Ridge Only (s42) & $0.6909$ & $0.7535$ & $0.6485$ & $0.5563$ & $0.4438$ \\
-Rules Only (3-seed) & $0.7665 \pm 0.0048$ & $0.7333 \pm 0.0072$ & $0.6983 \pm 0.0072$ & $0.5438 \pm 0.0068$ & $0.4563 \pm 0.0068$ \\
-GNN Only (3-seed)   & $0.7716 \pm 0.0098$ & $0.8384 \pm 0.0063$ & $0.7197 \pm 0.0176$ & $0.6021 \pm 0.0198$ & $0.3979 \pm 0.0198$ \\
-Composition Ridge + Rules (s42) & $0.9096$ & $0.9103$ & $0.8354$ & $0.8406$ & $0.1594$ \\
-\textbf{MatGraphVerify (3-seed)} & $\mathbf{0.9827 \pm 0.0032}$ & $\mathbf{0.9762 \pm 0.0053}$ & $\mathbf{0.9030 \pm 0.0119}$ & $\mathbf{0.8927 \pm 0.0198}$ & $\mathbf{0.1073 \pm 0.0198}$ \\
+\multicolumn{6}{l}{\textit{Formula-only inputs (\texttt{structure\_dict} omitted; identical calibration \& rules)}} \\
+Rules Only (Formula) & $0.7180 \pm 0.0016$ & $0.6796 \pm 0.0037$ & $0.6120 \pm 0.0016$ & $0.4469 \pm 0.0000$ & $0.5531 \pm 0.0000$ \\
+Composition Ridge Only & $0.7788 \pm 0.0096$ & $0.8296 \pm 0.0128$ & $0.6818 \pm 0.0118$ & $0.5552 \pm 0.0223$ & $0.4448 \pm 0.0223$ \\
+CrabNet Only & $0.7821 \pm 0.0092$ & $0.8409 \pm 0.0085$ & $0.7529 \pm 0.0099$ & $0.6427 \pm 0.0145$ & $0.3573 \pm 0.0145$ \\
+GNN Only (Formula) & $0.7849 \pm 0.0148$ & $0.8449 \pm 0.0132$ & $0.7289 \pm 0.0060$ & $0.6063 \pm 0.0026$ & $0.3938 \pm 0.0026$ \\
+Composition Ridge + Rules & $0.9551 \pm 0.0075$ & $0.9429 \pm 0.0105$ & $0.8408 \pm 0.0057$ & $0.7865 \pm 0.0166$ & $0.2135 \pm 0.0166$ \\
+CrabNet + Rules & $0.9622 \pm 0.0059$ & $0.9581 \pm 0.0069$ & $\mathbf{0.9000 \pm 0.0064}$ & $\mathbf{0.8813 \pm 0.0135}$ & $\mathbf{0.1187 \pm 0.0135}$ \\
+\textbf{MatGraphVerify (Formula + Rules)} & $\mathbf{0.9664 \pm 0.0101}$ & $\mathbf{0.9589 \pm 0.0104}$ & $0.8820 \pm 0.0058$ & $0.8448 \pm 0.0015$ & $0.1552 \pm 0.0015$ \\
 \midrule
-MatGraphVerify (Formula-Only, s42) & $0.9539$ & $0.9484$ & $0.8674$ & $0.8281$ & $0.1719$ \\
+\multicolumn{6}{l}{\textit{Full MatPhysBench v1 (with 3D crystal structure when available)}} \\
+Rules Only (3-seed) & $0.7665 \pm 0.0048$ & $0.7333 \pm 0.0072$ & $0.6983 \pm 0.0072$ & $0.5438 \pm 0.0068$ & $0.4563 \pm 0.0068$ \\
+GNN Only (3-seed) & $0.7716 \pm 0.0098$ & $0.8384 \pm 0.0063$ & $0.7197 \pm 0.0176$ & $0.6021 \pm 0.0198$ & $0.3979 \pm 0.0198$ \\
+\textbf{MatGraphVerify (Full 3D + Rules)} & $\mathbf{0.9827 \pm 0.0032}$ & $\mathbf{0.9762 \pm 0.0053}$ & $\mathbf{0.9030 \pm 0.0119}$ & $\mathbf{0.8927 \pm 0.0198}$ & $\mathbf{0.1073 \pm 0.0198}$ \\
+\midrule
+MatGraphVerify (Formula-Only, s42 ckpt) & $0.9539$ & $0.9484$ & $0.8674$ & $0.8281$ & $0.1719$ \\
 MatGraphVerify (Full 3D+Rules, s42) & $0.9803$ & $0.9745$ & $0.9042$ & $0.9000$ & $0.1000$ \\
 \bottomrule
 \end{tabular}%
@@ -238,7 +264,11 @@ MatGraphVerify (Full 3D+Rules, s42) & $0.9803$ & $0.9745$ & $0.9042$ & $0.9000$ 
 \end{figure*}
 
 \subsection{Ablations, Baselines, and Modality Trade-offs}
-Table~\ref{tab:ablation} and Figure~\ref{fig:ablation} establish that symbolic validation and calibrated crystal GNNs outperform both standalone components and standard linear composition ML baselines. Rules alone achieve $100\%$ recall on stoichiometry errors and $98.8\%$ on unit-scale violations (seed 42) with $1.0\%$ FPR, yet miss $78.8\%$ of row swaps and $100\%$ of fidelity conflations ($\text{FAR}=45.0\%$). A calibrated \texttt{CompositionRidge} baseline trained on identical JARVIS formulas reaches higher test MAE ($0.6871\,\text{eV}$ gap, $0.4009\,\text{eV/atom}$ formation energy, $32.40\,\text{GPa}$ bulk modulus, $0.7758\,\text{g/cm}^3$ density vs.\ $0.3113$, $0.1066$, $10.89$, $0.1249$ for \texttt{CrystalPlausibilityGNN}) and $0.9096$ AUROC with $13.8\%$ Clean FPR when paired with rules. \textbf{MatGraphVerify} achieves $0.9827 \pm 0.0032$ AUROC ($0.9539$ without 3D coordinates, $92.5\%$ row-swap recall) and supports tuning strictness to $\alpha=0.01$ ($2.0\%$ Clean FPR, $97.1\%$ Precision, $83.8\%$ Recall).
+Separating property regression accuracy (Table~\ref{tab:mae}) from verification detection (Table~\ref{tab:ablation}, Figure~\ref{fig:ablation}) reveals two complementary findings when all models share the exact same splits, conformal calibration procedure, and deterministic rules.
+
+First, on held-out property regression (Table~\ref{tab:mae}), dedicated per-property \textbf{CrabNet} reduces MAE substantially compared to linear \texttt{CompositionRidge} and also outperforms multi-task formula-only \texttt{CrystalPlausibilityGNN} ($0.3587$ vs.\ $0.4432\,\text{eV}$ band gap; $0.1260$ vs.\ $0.2366\,\text{eV/atom}$ $E_f$; $15.99$ vs.\ $19.51\,\text{GPa}$ bulk modulus; $0.2941$ vs.\ $0.4669\,\text{g/cm}^3$ density). Providing 3D crystal graphs reverses that gap: \texttt{CrystalPlausibilityGNN} (3D) achieves the lowest MAE across all four targets ($0.3122\,\text{eV}$, $0.1092\,\text{eV/atom}$, $11.00\,\text{GPa}$, $0.1227\,\text{g/cm}^3$).
+
+Second, on formula-only verification (Table~\ref{tab:ablation}, top), equipping \texttt{CompositionRidge} with the full two-regime conformal calibrator and deterministic rules already raises AUROC from $0.7788$ to $0.9551 \pm 0.0075$ ($0.8408$ F1, $21.4\%$ FAR). Replacing Ridge with stronger non-linear predictors further tightens calibrated intervals: \textbf{CrabNet + Rules} reaches $0.9622 \pm 0.0059$ AUROC with higher F1 ($0.9000$) and lower FAR ($11.9\%$) than multi-task formula-only \textbf{MatGraphVerify} ($0.9664 \pm 0.0101$ AUROC, $0.8820$ F1, $15.5\%$ FAR), showing that our symbolic and two-regime conformal layer transfers cleanly across composition backbones while multi-task \texttt{CrystalPlausibilityGNN} trades modest formula-only precision for single-checkpoint efficiency over four separate transformers. Incorporating 3D crystal geometry and density consistency (\textbf{MatGraphVerify Full}) adds a clear margin over all formula-only predictors, reaching $0.9827 \pm 0.0032$ AUROC ($90.3\%$ F1, $10.7\%$ FAR; $92.5\%$ formula-only vs.\ $97.5\%$ 3D row-swap recall on seed 42) and supporting strictness tuning to $\alpha=0.01$ ($2.0\%$ Clean FPR, $97.1\%$ Precision, $83.8\%$ Recall).
 
 \subsection{Conformal Coverage and Experimental Shift Calibration}
 Figure~\ref{fig:conformal}(a) verifies finite-sample calibration on disjoint test formulas at nominal $95\%$ coverage ($\alpha=0.05$): empirical coverage reaches $94.80\%$ (band gap, $n=9{,}463$), $94.95\%$ (formation energy, $n=9{,}463$), $94.15\%$ (bulk modulus, $n=3{,}177$), $95.53\%$ (density, $n=9{,}463$), and $93.89\%$ (experimental band gaps, $n=524$). Figure~\ref{fig:conformal}(b) illustrates the two-regime affine transformation ($\text{scale}=1.012, \text{bias}=1.296$ for $\hat{y}_{\text{PBE}} \ge 0.25\,\text{eV}$), tightening wide-gap intervals enough to reject collapsed DFT-like gaps mislabeled as experimental.
