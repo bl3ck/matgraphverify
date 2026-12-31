@@ -1823,7 +1823,7 @@ def test_anthropic_and_openai_reasoning_multi_provider_e2e(
         if req.full_url == "https://api.anthropic.com/v1/messages":
             assert headers["x-api-key"] == "ant-only-key"
             assert headers["anthropic-version"] == "2023-06-01"
-            assert body["max_tokens"] == 1024
+            assert body["max_tokens"] == 2048
             if not anthropic_overloaded_once:
                 anthropic_overloaded_once = True
                 raise urllib.error.HTTPError(

@@ -415,9 +415,9 @@ class OpenAICompatibleExtractor:
             }
             payload: dict[str, Any] = {
                 "model": self.model,
-                "max_tokens": 1024,
+                "max_tokens": 2048,
                 "temperature": 0.0,
-                "system": "Respond strictly with valid JSON only.",
+                "system": "Respond strictly with one concise, valid JSON object only.",
                 "messages": [{"role": "user", "content": prompt}],
             }
             return url, headers, payload

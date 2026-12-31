@@ -7,7 +7,8 @@
   "models": [
     "gemini-3.5-flash-lite",
     "gemini-3.8-flash",
-    "gpt-6-luna"
+    "gpt-6-luna",
+    "claude-haiku-5-5"
   ],
   "matgraphverify_comparison": {
     "n_cases": 720,
@@ -48,7 +49,7 @@
       }
     },
     "closed_loop_recovery_rate": 0.834375,
-    "mean_latency_ms": 3.457690451371794
+    "mean_latency_ms": 3.7170044553931803
   },
   "comparison": [
     {
@@ -66,8 +67,8 @@
       "recall": 0.9,
       "false_acceptance_rate": 0.1,
       "false_positive_rate": 0.0725,
-      "mean_latency_ms": 3.457690451371794,
-      "p95_latency_ms": 3.457690451371794,
+      "mean_latency_ms": 3.7170044553931803,
+      "p95_latency_ms": 3.7170044553931803,
       "speedup_vs_matgraphverify": 1.0,
       "cost_per_1k_usd": 0.0,
       "estimated_cost_usd": 0.0,
@@ -118,7 +119,7 @@
       "false_positive_rate": 0.0825,
       "mean_latency_ms": 835.7084587274585,
       "p95_latency_ms": 1044.8270705644973,
-      "speedup_vs_matgraphverify": 241.69556832246275,
+      "speedup_vs_matgraphverify": 224.83385983433217,
       "cost_per_1k_usd": 0.06504597222222223,
       "estimated_cost_usd": 0.0468331,
       "total_prompt_tokens": 176563,
@@ -168,7 +169,7 @@
       "false_positive_rate": 0.0475,
       "mean_latency_ms": 5126.520831069986,
       "p95_latency_ms": 9020.978355978148,
-      "speedup_vs_matgraphverify": 1482.6430830545012,
+      "speedup_vs_matgraphverify": 1379.2076099429128,
       "cost_per_1k_usd": 0.5666697916666666,
       "estimated_cost_usd": 0.40800225,
       "total_prompt_tokens": 176563,
@@ -218,7 +219,7 @@
       "false_positive_rate": 0.11,
       "mean_latency_ms": 4290.5641772891,
       "p95_latency_ms": 9003.903998574238,
-      "speedup_vs_matgraphverify": 1240.8757341441235,
+      "speedup_vs_matgraphverify": 1154.3069772390816,
       "cost_per_1k_usd": 0.2382768055555556,
       "estimated_cost_usd": 0.17155930000000003,
       "total_prompt_tokens": 165038,
@@ -243,6 +244,56 @@
           "count": 80,
           "flagged": 80,
           "rate": 1.0
+        },
+        "unit_scale_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        }
+      }
+    },
+    {
+      "verifier": "claude-haiku-5-5",
+      "kind": "llm_judge",
+      "model": "claude-haiku-5-5",
+      "provider": "anthropic",
+      "n_cases": 720,
+      "n_errors": 1,
+      "error_rate": 0.001388888888888889,
+      "auroc": 0.9621992187499999,
+      "auprc": 0.9474077804043298,
+      "f1": 0.8662790697674418,
+      "precision": 0.8097826086956522,
+      "recall": 0.93125,
+      "false_acceptance_rate": 0.06875,
+      "false_positive_rate": 0.175,
+      "mean_latency_ms": 3055.842026453724,
+      "p95_latency_ms": 4813.885335298255,
+      "speedup_vs_matgraphverify": 822.1249296647617,
+      "cost_per_1k_usd": 0.2965015277777778,
+      "estimated_cost_usd": 0.2134811,
+      "total_prompt_tokens": 267531,
+      "total_completion_tokens": 373456,
+      "per_type": {
+        "clean": {
+          "count": 400,
+          "flagged": 70,
+          "rate": 0.175
+        },
+        "fidelity_conflation": {
+          "count": 80,
+          "flagged": 77,
+          "rate": 0.9625
+        },
+        "row_swap_error": {
+          "count": 80,
+          "flagged": 62,
+          "rate": 0.775
+        },
+        "stoichiometry_error": {
+          "count": 80,
+          "flagged": 79,
+          "rate": 0.9875
         },
         "unit_scale_error": {
           "count": 80,
@@ -525,11 +576,103 @@
         "closed_loop_recovery_rate": 0.834375,
         "mean_latency_ms": 3.457690451371794
       }
+    },
+    "claude-haiku-5-5": {
+      "model": "claude-haiku-5-5",
+      "provider": "anthropic",
+      "include_source_span": true,
+      "n_errors": 1,
+      "error_rate": 0.001388888888888889,
+      "n_cases": 720,
+      "n_clean": 400,
+      "n_corrupted": 320,
+      "auroc": 0.9621992187499999,
+      "auprc": 0.9474077804043298,
+      "f1": 0.8662790697674418,
+      "precision": 0.8097826086956522,
+      "recall": 0.93125,
+      "false_positive_rate": 0.175,
+      "false_acceptance_rate": 0.06875,
+      "per_type": {
+        "clean": {
+          "count": 400,
+          "flagged": 70,
+          "rate": 0.175
+        },
+        "fidelity_conflation": {
+          "count": 80,
+          "flagged": 77,
+          "rate": 0.9625
+        },
+        "row_swap_error": {
+          "count": 80,
+          "flagged": 62,
+          "rate": 0.775
+        },
+        "stoichiometry_error": {
+          "count": 80,
+          "flagged": 79,
+          "rate": 0.9875
+        },
+        "unit_scale_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        }
+      },
+      "mean_latency_ms": 3055.842026453724,
+      "p95_latency_ms": 4813.885335298255,
+      "total_prompt_tokens": 267531,
+      "total_completion_tokens": 373456,
+      "estimated_cost_usd": 0.2134811,
+      "cost_per_1k_usd": 0.2965015277777778,
+      "matgraphverify_comparison": {
+        "n_cases": 720,
+        "n_clean": 400,
+        "n_corrupted": 320,
+        "auroc": 0.980296875,
+        "auprc": 0.9744696785773995,
+        "f1": 0.9042386185243328,
+        "precision": 0.9085173501577287,
+        "recall": 0.9,
+        "false_positive_rate": 0.0725,
+        "false_acceptance_rate": 0.1,
+        "per_type": {
+          "clean": {
+            "count": 400,
+            "flagged": 29,
+            "rate": 0.0725
+          },
+          "fidelity_conflation": {
+            "count": 80,
+            "flagged": 50,
+            "rate": 0.625
+          },
+          "row_swap_error": {
+            "count": 80,
+            "flagged": 78,
+            "rate": 0.975
+          },
+          "stoichiometry_error": {
+            "count": 80,
+            "flagged": 80,
+            "rate": 1.0
+          },
+          "unit_scale_error": {
+            "count": 80,
+            "flagged": 80,
+            "rate": 1.0
+          }
+        },
+        "closed_loop_recovery_rate": 0.834375,
+        "mean_latency_ms": 3.7170044553931803
+      }
     }
   },
   "per_model_paths": {
     "gemini-3.5-flash-lite": "reports/llm_judge_multi/matphysbench_v1_gemini-3.5-flash-lite.json",
     "gemini-3.8-flash": "reports/llm_judge_multi/matphysbench_v1_gemini-3.8-flash.json",
-    "gpt-6-luna": "reports/llm_judge_multi/matphysbench_v1_gpt-6-luna.json"
+    "gpt-6-luna": "reports/llm_judge_multi/matphysbench_v1_gpt-6-luna.json",
+    "claude-haiku-5-5": "reports/llm_judge_multi/matphysbench_v1_claude-haiku-5-5.json"
   }
 }
