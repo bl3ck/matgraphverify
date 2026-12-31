@@ -2,6 +2,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[margin=0.72in,columnsep=0.22in]{geometry}
 \usepackage{amsmath,amssymb}
+\usepackage{balance}
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{hyperref}
@@ -57,7 +58,7 @@
     \noindent Large language models (LLMs) can pull materials properties out of scientific PDFs and tables at scale, yet even valid JSON outputs hide quiet physics errors: dropped SI prefixes (\texttt{meV} read as \texttt{eV}), impossible chemical formulas, numbers copied from the wrong table row, and DFT calculations mixed up with experimental measurements. We present \textbf{MatGraphVerify}, an open plausibility checker that combines deterministic unit and chemistry rules (\texttt{pint}, \texttt{pymatgen}, \texttt{RDKit}) with a multi-task crystal graph neural network (\texttt{CrystalPlausibilityGNN}). Using split-conformal calibration tuned separately for computational and experimental methods, it turns model predictions into calibrated intervals and gives the extractor concrete hints to fix flagged errors on a second pass. To test it, we release \textbf{MatPhysBench v1} ($93{,}766$ NIST JARVIS-DFT crystals and $2{,}069$ Foundry-ML experimental band gaps with zero chemical-formula overlap across training ($74{,}746$), calibration ($9{,}557$), and test ($9{,}463$) splits) alongside \textbf{MatPhysBench-Real} ($154$ audited claims from $22$ arXiv papers).
 
     \vspace{0.45em}
-    \noindent Across three random seeds on \textbf{MatPhysBench v1}, \textbf{MatGraphVerify} reaches $0.9827 \pm 0.0032$ AUROC and $0.9030 \pm 0.0119$ F1, cutting missed errors (false acceptance rate, FAR) from $45.6\%$ with rules alone ($0.7665$ AUROC) and $39.8\%$ with the GNN alone ($0.7716$ AUROC) down to $10.7\%$. Even without 3D crystal coordinates, it reaches $0.9664 \pm 0.0101$ AUROC and outperforms formula-only Ridge ($0.9551$) and CrabNet ($0.9622$) under identical rules and calibration. Empirical coverage holds at $94\%$ to $95.5\%$ at $\alpha = 0.05$, while strict $\alpha = 0.01$ filtering limits clean false alarms to $2.0\%$. Guided retries raise controlled extraction accuracy from $33.3\%$ to $89.6\%$ ($+56.3$ percentage points) with $0.0\%$ clean loss, and raise real-paper accuracy on \textbf{MatPhysBench-Real} from $70.1\%$ to $72.1\%$ ($+2.0$ points, $96.3\%$ clean preservation). Against a live \texttt{gemini-3.5-flash-lite} judge, \textbf{MatGraphVerify} catches far more row swaps ($97.5\%$ vs.\ $41.3\%$ on \texttt{v1}; $0.9803$ vs.\ $0.9069$ AUROC) and real-paper errors ($82.6\%$ vs.\ $58.7\%$; $0.8135$ vs.\ $0.7890$ AUROC) while running $260\times$ to $467\times$ faster at zero API cost.
+    \noindent Across three seeds on \textbf{MatPhysBench v1}, \textbf{MatGraphVerify} reaches $0.9827 \pm 0.0032$ AUROC ($0.9030$ F1) and cuts missed errors (false acceptance rate) from $45.6\%$ with rules alone to $10.7\%$. Without 3D coordinates, it reaches $0.9664$ AUROC and outperforms formula-only Ridge and CrabNet under identical rules and calibration, while empirical coverage tracks the $95\%$ target ($\alpha = 0.05$). Guided retries lift extraction accuracy from $33.3\%$ to $89.6\%$ on controlled passages ($0.0\%$ clean loss) and from $70.1\%$ to $72.1\%$ across \textbf{MatPhysBench-Real} ($96.3\%$ clean preservation). Against a live \texttt{gemini-3.5-flash-lite} judge, \textbf{MatGraphVerify} catches far more row swaps ($97.5\%$ vs.\ $41.3\%$) and real-paper errors ($82.6\%$ vs.\ $58.7\%$) while running $260\times$ to $467\times$ faster at zero API cost.
     \end{abstract}
     \end{minipage}
     \end{center}
@@ -78,7 +79,7 @@ Even well-formatted JSON records fail in four recurring ways:
   \item \textbf{Method-fidelity mix-ups:} Treating DFT-PBE band gaps (which systematically underestimate wide-gap insulators) as experimental optical gaps.
 \end{enumerate}
 
-Rules alone cannot spot a row swap between two valid crystals, and a GNN alone can miss bad stoichiometries or unit slips. \textbf{MatGraphVerify} separates the job into clear roles (Figure~\ref{fig:arch}): an extractor reads claims from the paper, deterministic guards check units and chemistry, and a crystal GNN (\texttt{CrystalPlausibilityGNN}) predicts property values and uncertainties $(\mu, \sigma)$ from either a 3D crystal or a chemical formula alone (across band gap, formation energy, bulk modulus, and density). Two-regime split-conformal calibration then turns $(\mu, \sigma)$ into plausible intervals $[L_\alpha, U_\alpha]$ and turns violations into concrete hints for a retry (Pass@2). This paper makes three contributions:
+Rules alone cannot spot a row swap between two valid crystals, and a GNN alone can miss bad stoichiometries or unit slips. \textbf{MatGraphVerify} separates the job into clear roles (Figure~\ref{fig:arch}): an extractor reads claims from the paper, deterministic guards check units and chemistry, and our crystal GNN predicts property values and uncertainties $(\mu, \sigma)$ from either a 3D crystal or a chemical formula alone (across band gap, formation energy, bulk modulus, and density). Two-regime split-conformal calibration then turns $(\mu, \sigma)$ into plausible intervals $[L_\alpha, U_\alpha]$ and turns violations into concrete hints for a retry (Pass@2). This paper makes three contributions:
 \begin{itemize}
   \item \textbf{Rules paired with a calibrated crystal GNN:} Unlike text-only verifiers~\cite{vangala2025hallumat} or uncalibrated GNNs~\cite{xie2018cgcnn}, \textbf{MatGraphVerify} pairs \texttt{pint}, \texttt{pymatgen}, and \texttt{RDKit} checks with a multi-task uncertainty-aware GNN for both 3D structures and formula-only inputs, using two-regime calibration to handle DFT-to-experimental shifts.
   \item \textbf{Diagnostic retries instead of binary rejection:} Going beyond extraction benchmarks~\cite{he2025matextractbench}, our checker translates scale slips, valence faults, missing method labels, and likely row swaps into physical hints that guide re-reading or tell the extractor to skip off-topic quantities.
@@ -224,10 +225,9 @@ We train on the NIST JARVIS-DFT 3D dataset~\cite{choudhary2020jarvis} ($93{,}766
   \item \textbf{Closed-loop retries ($n=240$):} Runs a zero-leakage table extractor on Pass@1 (initial extraction) and Pass@2 (guided retry) over grounded literature tables and prose snippets.
 \end{itemize}
 
+\newpage
 \subsection{MatPhysBench-Real and LLM Judge}
 To test extraction outside synthetic perturbations, we built \textbf{MatPhysBench-Real}: $154$ claims manually checked against $22$ open-access arXiv \texttt{cond-mat.mtrl-sci} papers (covering semiconductors, wide-gap oxides, nitrides, SiC, carbon allotropes, perovskites, Heusler alloys, and MAX phases). Auditing against the source PDF pages yielded $119$ valid claims ($108$ clean on Pass@1, $5$ formula OCR typos, $4$ broken symbolic alloy parentheses, $2$ missing DFT/hybrid labels) and $35$ off-target extractions ($28$ non-target scalars such as Debye temperature, MD timesteps, or synthesis pressures; $3$ total/cohesive energies; $2$ Young's moduli; $1$ RMSE metric; and $1$ hallucinated entry). On both \textbf{MatPhysBench v1} (seed 42, $n=720$) and \textbf{MatPhysBench-Real}, we compare \textbf{MatGraphVerify} head-to-head against a live \texttt{gemini-3.5-flash-lite} LLM-as-judge given each claim and its source excerpt.
-
-\section{Results}
 
 \begin{table*}[t]
 \centering
@@ -277,22 +277,25 @@ MatGraphVerify (Full 3D+Rules, s42) & $0.9803$ & $0.9745$ & $0.9042$ & $0.9000$ 
 }
 \end{table*}
 
+\newpage
+\section{Results}
+
+\subsection{Baselines and 3D vs.\ Formula Trade-offs}
+Separating regression error (Table~\ref{tab:mae}) from error detection (Table~\ref{tab:ablation}, Figure~\ref{fig:ablation}) highlights two practical results when every model shares the same splits, calibration, and rules.
+
+First, for property prediction (Table~\ref{tab:mae}), dedicated per-property \textbf{CrabNet} cuts formula-only error across all four targets relative to Ridge and our formula-only GNN (for example, $0.3587$ vs.\ $0.4432\,\text{eV}$ band gap), while adding 3D crystal structure gives the lowest error overall ($0.3122\,\text{eV}$ band gap; $0.1227\,\text{g/cm}^3$ density).
+
+Second, for formula-only error detection (Table~\ref{tab:ablation}, top), pairing Ridge with our rules and two-regime calibration jumps AUROC from $0.7788$ to $0.9551$ ($21.4\%$ FAR). Replacing Ridge with \textbf{CrabNet} reaches $0.9622$ AUROC ($0.9000$ F1, $11.9\%$ FAR) compared to $0.9664$ AUROC ($0.8820$ F1, $15.5\%$ FAR) for our formula-only GNN. This shows our rules and calibration transfer across predictors, while one multi-task GNN avoids running four separate transformers. Full 3D \textbf{MatGraphVerify} leads every formula-only option at $0.9827 \pm 0.0032$ AUROC ($90.3\%$ F1, $10.7\%$ FAR), raising seed-42 row-swap recall from $92.5\%$ to $97.5\%$. Setting $\alpha = 0.01$ further cuts Clean FPR to $2.0\%$ ($97.1\%$ Precision, $83.8\%$ Recall).
+
+\subsection{Conformal Coverage and DFT-to-Exp Shift}
+Figure~\ref{fig:conformal}(a) tests finite-sample calibration on unseen formulas at nominal $95\%$ coverage ($\alpha = 0.05$). Empirical coverage lands at $94.80\%$ for band gap ($n=9{,}463$), $94.95\%$ for formation energy ($n=9{,}463$), $94.15\%$ for bulk modulus ($n=3{,}177$), $95.53\%$ for density ($n=9{,}463$), and $93.89\%$ for experimental band gaps ($n=524$). Figure~\ref{fig:conformal}(b) shows the upper affine shift ($\text{scale}=1.012,\ \text{bias}=1.296$ for $\hat{y}_{\text{PBE}} \ge 0.25\,\text{eV}$), tightening wide-gap bands enough to catch DFT values mislabeled as experimental.
+
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.92\textwidth]{figures/fig1_ablation_and_modality.pdf}
   \caption{Overall verification scores, formula-only vs.\ 3D-crystal comparison, and per-error recall on MatPhysBench v1 (seed 42).}
   \label{fig:ablation}
 \end{figure*}
-
-\subsection{Baselines and 3D vs.\ Formula Trade-offs}
-Separating regression error (Table~\ref{tab:mae}) from error detection (Table~\ref{tab:ablation}, Figure~\ref{fig:ablation}) highlights two practical results when every model shares the same splits, calibration, and rules.
-
-First, for property prediction (Table~\ref{tab:mae}), dedicated per-property \textbf{CrabNet} cuts MAE well below Ridge and outperforms multi-task formula-only \texttt{CrystalPlausibilityGNN} ($0.3587$ vs.\ $0.4432\,\text{eV}$ band gap; $0.1260$ vs.\ $0.2366\,\text{eV/atom}$ $E_f$; $15.99$ vs.\ $19.51\,\text{GPa}$ bulk modulus; $0.2941$ vs.\ $0.4669\,\text{g/cm}^3$ density). Adding 3D crystal structure flips that ranking: 3D \texttt{CrystalPlausibilityGNN} achieves the lowest MAE on every target ($0.3122\,\text{eV}$, $0.1092\,\text{eV/atom}$, $11.00\,\text{GPa}$, $0.1227\,\text{g/cm}^3$).
-
-Second, for formula-only error detection (Table~\ref{tab:ablation}, top), pairing Ridge with our rules and two-regime calibration jumps AUROC from $0.7788$ to $0.9551 \pm 0.0075$ ($0.8408$ F1, $21.4\%$ FAR). Using a stronger predictor narrows the intervals further: \textbf{CrabNet + Rules} reaches $0.9622 \pm 0.0059$ AUROC with higher F1 ($0.9000$) and lower FAR ($11.9\%$) than formula-only \textbf{MatGraphVerify} ($0.9664 \pm 0.0101$ AUROC, $0.8820$ F1, $15.5\%$ FAR). Thus our rule and conformal layer works well across formula backbones, while our single multi-task GNN trades modest formula-only F1 for running one model instead of four separate transformers. Finally, full 3D \textbf{MatGraphVerify} leads every formula-only option at $0.9827 \pm 0.0032$ AUROC ($90.3\%$ F1, $10.7\%$ FAR), improving seed-42 row-swap recall from $92.5\%$ to $97.5\%$. Raising strictness to $\alpha = 0.01$ cuts Clean FPR to $2.0\%$ with $97.1\%$ Precision and $83.8\%$ Recall.
-
-\subsection{Conformal Coverage and DFT-to-Exp Shift}
-Figure~\ref{fig:conformal}(a) tests finite-sample calibration on unseen formulas at nominal $95\%$ coverage ($\alpha = 0.05$). Empirical coverage lands at $94.80\%$ (band gap, $n=9{,}463$), $94.95\%$ (formation energy, $n=9{,}463$), $94.15\%$ (bulk modulus, $n=3{,}177$), $95.53\%$ (density, $n=9{,}463$), and $93.89\%$ (experimental band gaps, $n=524$). Figure~\ref{fig:conformal}(b) shows the upper affine shift ($\text{scale}=1.012,\ \text{bias}=1.296$ for $\hat{y}_{\text{PBE}} \ge 0.25\,\text{eV}$), tightening wide-gap bands enough to catch DFT values mislabeled as experimental.
 
 \begin{figure*}[t]
   \centering
@@ -353,14 +356,17 @@ On \textbf{MatPhysBench-Real}, the LLM judge misses $41.3\%$ ($19/46$) of Pass@1
 \textbf{MatGraphVerify} triggers more clean false alarms on real papers ($36.1\%$ Clean FPR vs.\ $14.8\%$ for Gemini), mainly on carbon polymorphs (\emph{D/H/S/Un-carbon} sharing formula \texttt{C}), mixed-valence perovskites like \texttt{KBeO3}, and beyond-PBE functionals (\texttt{mBJ}, \texttt{B3LYP}, \texttt{HSE15}) evaluated under PBE priors when method labels are omitted. Conversely, the LLM judge spots prose-only distinctions better, catching Young's modulus vs.\ bulk modulus ($2/2$) and RMSE vs.\ formation energy ($1/1$).
 
 \section{Limitations and Conclusion}
-\textbf{Scope and Limitations.} Our crystal GNN covers inorganic crystal properties available in NIST JARVIS-DFT and Foundry-ML (band gap, formation energy, bulk modulus, and density for structures with $\le 64$ sites and $Z \le 95$), using deterministic \texttt{RDKit} checks for organic SMILES. When formula-only records omit crystal polymorph geometry or hybrid-functional labels, calibrated intervals naturally reflect polymorph spread and DFT-PBE priors.
+\textbf{Scope and Limitations.} Our crystal GNN covers inorganic crystal properties available in NIST JARVIS-DFT and Foundry-ML (band gap, formation energy, bulk modulus, and density for structures with $\le 64$ sites and $Z \le 95$), using deterministic \texttt{RDKit} checks for organic SMILES. When formula-only records omit crystal polymorph geometry or hybrid-functional labels, calibrated intervals naturally reflect polymorph spread and DFT-PBE priors. Adding priors for beyond-PBE functionals (such as HSE06 and mBJ) and crystal polymorphs is the clearest next step to reduce false alarms on real papers.
 
 \textbf{Conclusion.} Combining deterministic unit and chemistry rules with calibrated crystal graph intervals removes most quiet physics errors in LLM literature extraction. It catches quantitative row swaps and PDF typos that LLM self-checks miss, preserves clean records, runs $260\times$ to $467\times$ faster at zero API cost, and gives the extractor actionable hints to fix mistakes on a second pass.
 
 \subsection*{Code and Benchmark Availability}
 Code, the interactive verification workbench, \textbf{MatPhysBench v1}, \textbf{MatPhysBench-Real}, and evaluation scripts are released under the MIT License at \url{https://github.com/bl3ck/matgraphverify}.
 
-\FloatBarrier
+\clearpage
+\balance
+{\interlinepenalty=10000
 \bibliographystyle{plain}
 \bibliography{references}
+}
 \end{document}
