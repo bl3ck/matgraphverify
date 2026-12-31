@@ -1746,3 +1746,219 @@ def test_multi_llm_judge_suite_and_thought_parsing(
     )
     assert rc_cached == 0
     assert call_counts == calls_before
+
+
+def test_anthropic_and_openai_reasoning_multi_provider_e2e(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import io
+    import urllib.error
+    import urllib.request
+
+    from matgraphverify.agent_loop import (
+        OpenAICompatibleExtractor,
+        has_llm_credentials,
+        resolve_llm_config,
+    )
+    from matgraphverify.benchmark import BenchmarkCase, save_benchmark_cases
+    from matgraphverify.llm_judge import resolve_token_pricing
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
+    monkeypatch.delenv("GEMINI_BASE_URL", raising=False)
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "ant-only-key")
+    assert has_llm_credentials()
+    assert resolve_llm_config(model="claude-sonnet-5-6") == (
+        "anthropic",
+        "claude-sonnet-5-6",
+        "ant-only-key",
+        "https://api.anthropic.com/v1",
+    )
+
+    monkeypatch.setenv("OPENAI_API_KEY", "oa-key")
+    monkeypatch.setenv("GEMINI_API_KEY", "gem-key")
+    assert resolve_llm_config(model="gpt-6-luna") == (
+        "openai",
+        "gpt-6-luna",
+        "oa-key",
+        "https://api.openai.com/v1",
+    )
+    assert resolve_token_pricing("claude-haiku-5-5") == (0.10, 0.50)
+    assert resolve_token_pricing("claude-sonnet-5-6") == (2.00, 10.00)
+    assert resolve_token_pricing("gpt-6-luna") == (0.10, 0.50)
+    assert resolve_token_pricing("gpt-6.2-sol") == (2.00, 10.00)
+
+    monkeypatch.setattr("time.sleep", lambda *_args, **_kwargs: None)
+
+    class _FakeResp:
+        def __init__(self, payload: dict[str, object]) -> None:
+            self._raw = json.dumps(payload).encode("utf-8")
+
+        def read(self) -> bytes:
+            return self._raw
+
+        def __enter__(self) -> _FakeResp:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    seen_urls: list[str] = []
+    anthropic_overloaded_once = False
+    sol_temp_rejected_once = False
+
+    def _fake_urlopen(req: urllib.request.Request, timeout: float = 30.0) -> _FakeResp:
+        nonlocal anthropic_overloaded_once, sol_temp_rejected_once
+        del timeout
+        seen_urls.append(req.full_url)
+        headers = {k.lower(): v for k, v in req.header_items()}
+        body = json.loads(req.data.decode("utf-8"))
+        model = str(body["model"])
+
+        if req.full_url == "https://api.anthropic.com/v1/messages":
+            assert headers["x-api-key"] == "ant-only-key"
+            assert headers["anthropic-version"] == "2023-06-01"
+            assert body["max_tokens"] == 1024
+            if not anthropic_overloaded_once:
+                anthropic_overloaded_once = True
+                raise urllib.error.HTTPError(
+                    req.full_url,
+                    529,
+                    "Overloaded",
+                    {},  # type: ignore[arg-type]
+                    io.BytesIO(b"overloaded"),
+                )
+            prompt_text = str(body["messages"][0]["content"])
+            plausible = '"value": 1120.0' not in prompt_text
+            reply = json.dumps(
+                {
+                    "is_plausible": plausible,
+                    "anomaly_score": 0.05 if plausible else 0.95,
+                    "suspected_issue": "none" if plausible else "unit_scale",
+                    "reason": "Checked",
+                }
+            )
+            return _FakeResp(
+                {
+                    "content": [{"type": "text", "text": f"```json\n{reply}\n```"}],
+                    "usage": {"input_tokens": 210, "output_tokens": 55},
+                }
+            )
+
+        if model == "o4-mini":
+            assert "temperature" not in body
+        if model == "gpt-6.2-sol" and "temperature" in body and not sol_temp_rejected_once:
+            sol_temp_rejected_once = True
+            raise urllib.error.HTTPError(
+                req.full_url,
+                400,
+                "Bad Request",
+                {},  # type: ignore[arg-type]
+                io.BytesIO(b'{"error": {"message": "Unsupported parameter: temperature"}}'),
+            )
+
+        prompt_text = str(body["messages"][0]["content"])
+        plausible = '"value": 1120.0' not in prompt_text
+        return _FakeResp(
+            {
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "is_plausible": plausible,
+                                    "anomaly_score": 0.05 if plausible else 0.92,
+                                    "suspected_issue": "none" if plausible else "unit_scale",
+                                    "reason": "Checked",
+                                }
+                            )
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 200, "completion_tokens": 45},
+            }
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
+
+    # Verify OpenAI reasoning temperature fallback and o4-mini directly.
+    sol_ext = OpenAICompatibleExtractor(model="gpt-6.2-sol")
+    parsed_sol, _ = sol_ext._chat_json_with_meta('{"value": 1.12}')
+    assert parsed_sol["is_plausible"] is True
+    assert sol_temp_rejected_once is True
+
+    o4_ext = OpenAICompatibleExtractor(model="o4-mini")
+    parsed_o4, _ = o4_ext._chat_json_with_meta('{"value": 1.12}')
+    assert parsed_o4["is_plausible"] is True
+
+    cases = [
+        BenchmarkCase(
+            record=ExtractedRecord(
+                record_id="clean-1",
+                material_name="Si",
+                formula="Si",
+                property_type=PropertyType.BAND_GAP,
+                value=1.12,
+                unit="eV",
+                method_fidelity=MethodFidelity.EXPERIMENTAL,
+            ),
+            is_corrupted=False,
+            corruption_type="clean",
+            ground_truth_value=1.12,
+            ground_truth_unit="eV",
+        ),
+        BenchmarkCase(
+            record=ExtractedRecord(
+                record_id="corrupt-1",
+                material_name="Si",
+                formula="Si",
+                property_type=PropertyType.BAND_GAP,
+                value=1120.0,
+                unit="eV",
+                method_fidelity=MethodFidelity.EXPERIMENTAL,
+            ),
+            is_corrupted=True,
+            corruption_type="unit_scale_error",
+            ground_truth_value=1.12,
+            ground_truth_unit="eV",
+        ),
+    ]
+    in_jsonl = tmp_path / "mixed_cases.jsonl"
+    save_benchmark_cases(cases, in_jsonl)
+    out_json = tmp_path / "mixed_results.json"
+    per_dir = tmp_path / "mixed_per_model"
+
+    rc = cli_main(
+        [
+            "llm-judge-multi",
+            "--input",
+            str(in_jsonl),
+            "--output-json",
+            str(out_json),
+            "--per-model-dir",
+            str(per_dir),
+            "--models",
+            "gemini-3.8-flash,gpt-6-luna,claude-haiku-5-5",
+            "--max-workers",
+            "1",
+        ]
+    )
+    assert rc == 0
+    assert anthropic_overloaded_once is True
+
+    report = json.loads(out_json.read_text(encoding="utf-8"))
+    by_model = {row["verifier"]: row for row in report["comparison"]}
+    assert by_model["gemini-3.8-flash"]["provider"] == "gemini"
+    assert by_model["gpt-6-luna"]["provider"] == "openai"
+    assert by_model["claude-haiku-5-5"]["provider"] == "anthropic"
+    assert by_model["claude-haiku-5-5"]["n_errors"] == 0
+    assert by_model["claude-haiku-5-5"]["recall"] == pytest.approx(1.0)
+    assert by_model["claude-haiku-5-5"]["estimated_cost_usd"] > 0.0
+    assert "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" in seen_urls
+    assert "https://api.openai.com/v1/chat/completions" in seen_urls
+    assert "https://api.anthropic.com/v1/messages" in seen_urls
