@@ -1533,3 +1533,216 @@ def test_crabnet_and_formula_only_baseline_suite() -> None:
         "gnn_formula_only",
         "gnn_formula_plus_rules",
     }
+
+
+def test_multi_llm_judge_suite_and_thought_parsing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import io
+    import urllib.error
+    import urllib.request
+
+    from matgraphverify.agent_loop import _strip_json_fences
+    from matgraphverify.benchmark import BenchmarkCase, save_benchmark_cases
+    from matgraphverify.llm_judge import resolve_token_pricing
+
+    gemma_raw = (
+        "<thought>Inspecting Si band gap: 1120 eV violates semiconductor scale.</thought>\n"
+        '```json\n{"is_plausible": false, "anomaly_score": 0.96, '
+        '"suspected_issue": "unit_scale", "reason": "1120 meV was misread as eV"}\n```'
+    )
+    assert json.loads(_strip_json_fences(gemma_raw))["is_plausible"] is False
+    assert json.loads(_strip_json_fences('Analysis follows:\n{"ok": true, "n": 2}'))["n"] == 2
+    assert json.loads(_strip_json_fences('{"ok": true, "n": 3}\nextra trailing text'))["n"] == 3
+
+    assert resolve_token_pricing("gemini-3.8-flash") == (0.75, 3.75)
+    assert resolve_token_pricing("gemini-3.1-pro-preview") == (2.00, 12.00)
+    assert resolve_token_pricing("gemini-4-neon") == (3.00, 15.00)
+    assert resolve_token_pricing("gemma-4-31b-it") == (0.00, 0.00)
+
+    monkeypatch.setenv("GEMINI_API_KEY", "gem-multi-test")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr("time.sleep", lambda *_args, **_kwargs: None)
+
+    cases = [
+        BenchmarkCase(
+            record=ExtractedRecord(
+                record_id="clean-si",
+                material_name="Si",
+                formula="Si",
+                property_type=PropertyType.BAND_GAP,
+                value=1.12,
+                unit="eV",
+                method_fidelity=MethodFidelity.EXPERIMENTAL,
+                source_span="Silicon optical band gap is 1.12 eV.",
+            ),
+            is_corrupted=False,
+            corruption_type="clean",
+            ground_truth_value=1.12,
+            ground_truth_unit="eV",
+        ),
+        BenchmarkCase(
+            record=ExtractedRecord(
+                record_id="corrupt-unit",
+                material_name="Si",
+                formula="Si",
+                property_type=PropertyType.BAND_GAP,
+                value=1120.0,
+                unit="eV",
+                method_fidelity=MethodFidelity.EXPERIMENTAL,
+                source_span="Silicon optical gap is 1120 meV.",
+            ),
+            is_corrupted=True,
+            corruption_type="unit_scale_error",
+            ground_truth_value=1.12,
+            ground_truth_unit="eV",
+        ),
+        BenchmarkCase(
+            record=ExtractedRecord(
+                record_id="corrupt-swap",
+                material_name="NaCl",
+                formula="NaCl",
+                property_type=PropertyType.BULK_MODULUS,
+                value=442.0,
+                unit="GPa",
+                method_fidelity=MethodFidelity.DFT_PBE,
+                source_span="Diamond bulk modulus 442 GPa vs NaCl.",
+            ),
+            is_corrupted=True,
+            corruption_type="row_swap_error",
+            ground_truth_value=24.0,
+            ground_truth_unit="GPa",
+        ),
+    ]
+    input_jsonl = tmp_path / "bench_cases.jsonl"
+    save_benchmark_cases(cases, input_jsonl)
+
+    class _FakeResp:
+        def __init__(self, payload: dict[str, object]) -> None:
+            self._raw = json.dumps(payload).encode("utf-8")
+
+        def read(self) -> bytes:
+            return self._raw
+
+        def __enter__(self) -> _FakeResp:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    call_counts: dict[str, int] = {}
+    retried_once = False
+
+    def _fake_urlopen(req: urllib.request.Request, timeout: float = 30.0) -> _FakeResp:
+        nonlocal retried_once
+        del timeout
+        body = json.loads(req.data.decode("utf-8"))
+        model = str(body["model"])
+        prompt = str(body["messages"][0]["content"])
+        call_counts[model] = call_counts.get(model, 0) + 1
+
+        if model == "gemini-4-neon" and not retried_once:
+            retried_once = True
+            raise urllib.error.HTTPError(
+                req.full_url,
+                429,
+                "Too Many Requests",
+                {},  # type: ignore[arg-type]
+                io.BytesIO(b"rate limited"),
+            )
+
+        is_unit = '"value": 1120.0' in prompt
+        is_swap = '"value": 442.0' in prompt
+        if is_unit or (
+            is_swap and model in {"gemini-3.8-flash", "gemini-4-neon", "gemma-4-31b-it"}
+        ):
+            payload = {
+                "is_plausible": False,
+                "anomaly_score": 0.94,
+                "suspected_issue": "physics_mismatch",
+                "reason": "Implausible value for formula",
+            }
+        else:
+            payload = {
+                "is_plausible": True,
+                "anomaly_score": 0.08,
+                "suspected_issue": "none",
+                "reason": "Plausible",
+            }
+
+        raw_content = json.dumps(payload)
+        if model == "gemma-4-31b-it":
+            raw_content = f"<thought>Checking crystal physics carefully.</thought>\n{raw_content}"
+        return _FakeResp(
+            {
+                "choices": [{"message": {"content": raw_content}}],
+                "usage": {"prompt_tokens": 250, "completion_tokens": 75},
+            }
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
+
+    out_json = tmp_path / "multi_results.json"
+    per_dir = tmp_path / "per_model"
+    rc = cli_main(
+        [
+            "llm-judge-multi",
+            "--input",
+            str(input_jsonl),
+            "--output-json",
+            str(out_json),
+            "--per-model-dir",
+            str(per_dir),
+            "--models",
+            "gemini-3.5-flash-lite,gemini-3.8-flash,gemini-4-neon,gemma-4-31b-it",
+            "--include-source-span",
+            "--max-workers",
+            "1",
+        ]
+    )
+    assert rc == 0
+    assert retried_once is True
+
+    data = json.loads(out_json.read_text(encoding="utf-8"))
+    assert data["dataset"] == "matphysbench_v1"
+    assert data["n_cases"] == 3
+    assert [row["verifier"] for row in data["comparison"]] == [
+        "MatGraphVerify",
+        "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
+        "gemini-4-neon",
+        "gemma-4-31b-it",
+    ]
+    rows_by_name = {row["verifier"]: row for row in data["comparison"]}
+    assert rows_by_name["gemini-3.5-flash-lite"]["recall"] == pytest.approx(0.5)
+    assert rows_by_name["gemini-3.8-flash"]["recall"] == pytest.approx(1.0)
+    assert (
+        rows_by_name["gemini-4-neon"]["cost_per_1k_usd"]
+        > (rows_by_name["gemini-3.5-flash-lite"]["cost_per_1k_usd"])
+    )
+    assert rows_by_name["gemma-4-31b-it"]["n_errors"] == 0
+    assert rows_by_name["gemma-4-31b-it"]["recall"] == pytest.approx(1.0)
+    assert len(list(per_dir.glob("*.json"))) == 4
+
+    # Verify --reuse-existing skips redundant network calls.
+    calls_before = dict(call_counts)
+    rc_cached = cli_main(
+        [
+            "llm-judge-multi",
+            "--input",
+            str(input_jsonl),
+            "--output-json",
+            str(out_json),
+            "--per-model-dir",
+            str(per_dir),
+            "--models",
+            "gemini-3.5-flash-lite,gemini-3.8-flash,gemini-4-neon,gemma-4-31b-it",
+            "--include-source-span",
+            "--max-workers",
+            "1",
+            "--reuse-existing",
+        ]
+    )
+    assert rc_cached == 0
+    assert call_counts == calls_before

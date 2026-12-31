@@ -320,10 +320,19 @@ def has_llm_credentials(llm_config: dict[str, Any] | None = None) -> bool:
 
 
 def _strip_json_fences(raw_text: str) -> str:
-    text = raw_text.strip()
-    if text.startswith("```"):
-        text = re.sub(r"^```(?:json)?\s*", "", text)
-        text = re.sub(r"\s*```$", "", text)
+    """Strip reasoning tags, Markdown code fences, and text around the first JSON value."""
+    text = re.sub(r"<thought>.*?</thought>", "", raw_text, flags=re.IGNORECASE | re.DOTALL).strip()
+    fenced = re.search(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.IGNORECASE | re.DOTALL)
+    if fenced:
+        text = fenced.group(1).strip()
+    decoder = json.JSONDecoder()
+    for idx, ch in enumerate(text):
+        if ch in "{[":
+            try:
+                _, end = decoder.raw_decode(text[idx:])
+                return text[idx : idx + end].strip()
+            except json.JSONDecodeError:
+                continue
     return text.strip()
 
 
@@ -355,6 +364,8 @@ class OpenAICompatibleExtractor:
         base_url: str | None = None,
         provider: str | None = None,
         timeout: float = 45.0,
+        max_retries: int = 2,
+        retry_timeouts: bool = False,
     ) -> None:
         self.provider, self.model, self.api_key, self.base_url = resolve_llm_config(
             provider=provider,
@@ -363,6 +374,8 @@ class OpenAICompatibleExtractor:
             base_url=base_url,
         )
         self.timeout = timeout
+        self.max_retries = max_retries
+        self.retry_timeouts = retry_timeouts
         if not self.api_key:
             raise ValueError(
                 "GEMINI_API_KEY or OPENAI_API_KEY must be set to use OpenAICompatibleExtractor."
@@ -377,6 +390,9 @@ class OpenAICompatibleExtractor:
             api_key=cfg.get("api_key"),
             base_url=cfg.get("base_url"),
             provider=cfg.get("provider"),
+            timeout=float(cfg.get("timeout", 45.0)),
+            max_retries=int(cfg.get("max_retries", 2)),
+            retry_timeouts=bool(cfg.get("retry_timeouts", False)),
         )
 
     def _chat_json_with_meta(self, prompt: str) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -386,29 +402,50 @@ class OpenAICompatibleExtractor:
             "response_format": {"type": "json_object"},
             "messages": [{"role": "user", "content": prompt}],
         }
-        req = urllib.request.Request(
-            f"{self.base_url}/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self.api_key}",
-            },
-            method="POST",
-        )
+        body_bytes = json.dumps(payload).encode("utf-8")
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}",
+        }
         t0 = time.perf_counter()
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            err_body = ""
+        data: dict[str, Any] | None = None
+        for attempt in range(max(1, self.max_retries + 1)):
+            req = urllib.request.Request(
+                f"{self.base_url}/chat/completions",
+                data=body_bytes,
+                headers=headers,
+                method="POST",
+            )
             try:
-                err_body = exc.read().decode("utf-8", errors="replace")[:300]
-            except Exception:
+                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                break
+            except TimeoutError:
+                if self.retry_timeouts and attempt < self.max_retries:
+                    time.sleep(min(20.0, 2.0 * (2**attempt)))
+                    continue
+                raise
+            except urllib.error.HTTPError as exc:
+                if exc.code in {429, 500, 502, 503, 504} and attempt < self.max_retries:
+                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                    try:
+                        delay = (
+                            float(retry_after) if retry_after is not None else 2.5 * (2**attempt)
+                        )
+                    except ValueError:
+                        delay = 2.5 * (2**attempt)
+                    time.sleep(min(30.0, max(1.0, delay)))
+                    continue
                 err_body = ""
-            msg = f"HTTP {exc.code} {exc.reason}"
-            if err_body:
-                msg = f"{msg}: {err_body}"
-            raise RuntimeError(msg) from exc
+                try:
+                    err_body = exc.read().decode("utf-8", errors="replace")[:300]
+                except Exception:
+                    err_body = ""
+                msg = f"HTTP {exc.code} {exc.reason}"
+                if err_body:
+                    msg = f"{msg}: {err_body}"
+                raise RuntimeError(msg) from exc
+        assert data is not None
         latency_ms = (time.perf_counter() - t0) * 1000.0
         content = data["choices"][0]["message"]["content"]
         parsed = json.loads(_strip_json_fences(content))
