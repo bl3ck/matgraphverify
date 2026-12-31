@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 
 .PHONY: help setup install check fmt format format-check test lint build serve \
-	paper-eval real-bench-eval secret-env llm-judge-gemini llm-judge-real \
+	paper-eval real-bench-eval env-eval secret-env llm-judge-gemini llm-judge-real \
 	paper arxiv paper-clean docker-build docker-run deploy-cloudrun deploy-cloudbuild release clean
 
 VENV ?= .venv
@@ -30,6 +30,7 @@ help:
 	@echo "  make serve             Start local Verification Workbench (PORT=$(PORT))"
 	@echo "  make paper-eval        Run full 3-seed NIST JARVIS-DFT + Foundry-ML suite"
 	@echo "  make real-bench-eval   Score MatPhysBench-Real claims JSONL"
+	@echo "  make env-eval          Run multi-turn Socratic verifier env benchmark"
 	@echo "  make secret-env        Sync GEMINI_API_KEY from GCP Secret Manager to .env"
 	@echo "  make llm-judge-gemini  Run Gemini LLM-as-judge vs MatGraphVerify on v1"
 	@echo "  make llm-judge-real    Run Gemini LLM-as-judge vs MatGraphVerify on Real"
@@ -81,6 +82,9 @@ paper-eval:
 
 real-bench-eval:
 	MPLCONFIGDIR=/tmp/mpl $(PYTHON) -m matgraphverify.cli real-bench-eval --claims-jsonl reports/matphysbench_real_claims.jsonl --output-json reports/matphysbench_real_results.json
+
+env-eval:
+	MPLCONFIGDIR=/tmp/mpl $(PYTHON) -m matgraphverify.cli env-eval --source controlled --output-json reports/env_eval_results.json --export-socratic-jsonl reports/socratic_pass2.jsonl
 
 secret-env:
 	@umask 077 && printf 'GEMINI_API_KEY=' > .env && gcloud secrets versions access latest --secret=GEMINI_API_KEY --project=$(GCP_PROJECT) >> .env && printf '\n' >> .env && chmod 600 .env && echo "Synced GEMINI_API_KEY into .env (0600)"

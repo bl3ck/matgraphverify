@@ -73,6 +73,22 @@ make llm-judge-gemini
 make llm-judge-real
 ```
 
+## Multi-Turn Agent Environment & Socratic Pass@K Eval
+
+Run multi-turn extraction evaluation (`MatPhysEnv`) with progressive Socratic diagnostics, leak-free verifier rewards, and SFT trajectory export:
+
+```bash
+# Controlled zero-overlap benchmark + Socratic repair JSONL export ($0 API cost)
+make env-eval
+
+# Evaluate against annotated MatPhysBench-Real claims or a live LLM judge
+.venv/bin/matgraphverify env-eval \
+  --source real \
+  --input reports/matphysbench_real_claims.jsonl \
+  --max-turns 3 \
+  --hint-mode progressive
+```
+
 ## Contributing and Security
 
 See [CONTRIBUTING.md](https://github.com/bl3ck/matgraphverify/blob/main/CONTRIBUTING.md) before opening PRs. Report security issues via [SECURITY.md](https://github.com/bl3ck/matgraphverify/blob/main/SECURITY.md).
