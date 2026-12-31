@@ -26,7 +26,7 @@ def _resolve_version() -> str:
     try:
         return metadata.version("matgraphverify")
     except metadata.PackageNotFoundError:
-        return "0.2.0"
+        return "0.3.0"
 
 
 __version__ = _resolve_version()

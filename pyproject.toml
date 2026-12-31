@@ -4,12 +4,26 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "matgraphverify"
-version = "0.2.0"
+version = "0.3.0"
 description = "Neuro-symbolic and calibrated GNN verification for scientific materials property extraction"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Eugen-Bleck Mbunwo" }]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Chemistry",
+    "Topic :: Scientific/Engineering :: Physics",
+]
 dependencies = [
     "matplotlib>=3.8",
     "numpy>=1.26",
@@ -33,7 +47,12 @@ data = [
 ]
 
 [project.urls]
+Homepage = "https://github.com/bl3ck/matgraphverify"
+Documentation = "https://github.com/bl3ck/matgraphverify#readme"
 Repository = "https://github.com/bl3ck/matgraphverify"
+Releases = "https://github.com/bl3ck/matgraphverify/releases"
+Issues = "https://github.com/bl3ck/matgraphverify/issues"
+Security = "https://github.com/bl3ck/matgraphverify/security/advisories/new"
 Dataset = "https://huggingface.co/datasets/eugenbleck/matphysbench-v1"
 Container = "https://ghcr.io/bl3ck/matgraphverify"
 

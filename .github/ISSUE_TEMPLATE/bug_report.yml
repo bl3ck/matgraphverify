@@ -27,7 +27,7 @@ body:
     id: version
     attributes:
       label: Version & Environment
-      placeholder: "matgraphverify 0.2.0, Python 3.12, torch version, OS"
+      placeholder: "matgraphverify 0.3.0, Python 3.12, torch version, OS"
     validations:
       required: true
   - type: textarea
