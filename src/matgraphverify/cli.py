@@ -8,13 +8,28 @@ import os
 from dataclasses import asdict
 from pathlib import Path
 
-from matgraphverify.agent_loop import OpenAICompatibleExtractor, load_dotenv
+from matgraphverify.agent_env import (
+    EnvTask,
+    HeuristicSocraticPolicy,
+    LLMSocraticPolicy,
+    evaluate_agent_env,
+)
+from matgraphverify.agent_loop import (
+    OpenAICompatibleExtractor,
+    build_literature_snippets,
+    load_dotenv,
+)
 from matgraphverify.benchmark import (
     BenchmarkCase,
     build_matphysbench_v1,
     evaluate_matphysbench,
     load_benchmark_cases,
     save_benchmark_cases,
+)
+from matgraphverify.datasets import (
+    load_foundry_exp_bandgaps,
+    load_jarvis_dft_3d,
+    split_by_reduced_formula,
 )
 from matgraphverify.llm_judge import (
     DEFAULT_MULTI_JUDGE_MODELS,
@@ -184,6 +199,38 @@ def main(argv: list[str] | None = None) -> int:
     p_multi.add_argument("--max-workers", type=int, default=4)
     p_multi.add_argument("--timeout", type=float, default=60.0)
     p_multi.add_argument("--reuse-existing", action="store_true")
+
+    p_env = sub.add_parser(
+        "env-eval",
+        help="Run multi-turn verifiable agent eval and Socratic trajectory export",
+    )
+    p_env.add_argument(
+        "--source",
+        choices=["controlled", "real", "jsonl"],
+        default="controlled",
+    )
+    p_env.add_argument(
+        "--input",
+        type=Path,
+        default=Path("reports/matphysbench_real_claims.jsonl"),
+    )
+    p_env.add_argument("--raw-dir", type=Path, default=Path("data/raw"))
+    p_env.add_argument("--checkpoint-dir", type=Path, default=Path("artifacts/checkpoint"))
+    p_env.add_argument("--max-turns", type=int, default=3)
+    p_env.add_argument(
+        "--hint-mode",
+        choices=["progressive", "full"],
+        default="progressive",
+    )
+    p_env.add_argument("--max-cases", type=int, default=None)
+    p_env.add_argument("--n-clean", type=int, default=80)
+    p_env.add_argument("--n-noisy", type=int, default=160)
+    p_env.add_argument("--seed", type=int, default=42)
+    p_env.add_argument("--provider", type=str, default=None)
+    p_env.add_argument("--model", type=str, default=None)
+    p_env.add_argument("--base-url", type=str, default=None)
+    p_env.add_argument("--output-json", type=Path, default=None)
+    p_env.add_argument("--export-socratic-jsonl", type=Path, default=None)
 
     args = parser.parse_args(argv)
 
@@ -370,6 +417,78 @@ def main(argv: list[str] | None = None) -> int:
         args.output_json.parent.mkdir(parents=True, exist_ok=True)
         args.output_json.write_text(json.dumps(report, indent=2), encoding="utf-8")
         print(json.dumps(report, indent=2))
+        return 0
+
+    if args.command == "env-eval":
+        verifier = _load_verifier(args.checkpoint_dir)
+        snippets_by_id = {}
+        tasks: list[EnvTask] = []
+        if args.source == "controlled":
+            samples = load_jarvis_dft_3d(args.raw_dir, seed=args.seed)
+            exp_samples = load_foundry_exp_bandgaps(args.raw_dir)
+            train_s, cal_f, test_samples = split_by_reduced_formula(samples, seed=args.seed)
+            cal_formulas = {s.reduced_formula for s in cal_f}
+            train_formulas = {s.reduced_formula for s in train_s}
+            test_exp = [
+                e
+                for e in exp_samples
+                if e.reduced_formula not in train_formulas and e.reduced_formula not in cal_formulas
+            ]
+            snippets = build_literature_snippets(
+                test_samples,
+                test_exp,
+                n_clean=args.n_clean,
+                n_noisy=args.n_noisy,
+                seed=args.seed,
+            )
+            if args.max_cases is not None:
+                snippets = snippets[: args.max_cases]
+            for snip in snippets:
+                snippets_by_id[snip.snippet_id] = snip
+                tasks.append(EnvTask.from_snippet(snip))
+        elif args.source == "real":
+            claims = [c for c in load_real_claims(args.input) if c.truth_is_valid_claim is not None]
+            if args.max_cases is not None:
+                claims = claims[: args.max_cases]
+            tasks = [EnvTask.from_real_claim(c) for c in claims]
+        else:
+            raw_lines = args.input.read_text(encoding="utf-8").splitlines()
+            tasks = [EnvTask.model_validate_json(ln) for ln in raw_lines if ln.strip()]
+            if args.max_cases is not None:
+                tasks = tasks[: args.max_cases]
+
+        if not tasks:
+            parser.error("No evaluation tasks found for env-eval.")
+
+        if args.provider or args.model or args.base_url:
+            extractor = OpenAICompatibleExtractor(
+                provider=args.provider,
+                model=args.model,
+                base_url=args.base_url,
+            )
+
+            def policy_factory():
+                return LLMSocraticPolicy(extractor)
+
+        else:
+
+            def policy_factory():
+                return HeuristicSocraticPolicy()
+
+        report = evaluate_agent_env(
+            tasks,
+            verifier,
+            policy_factory=policy_factory,
+            snippets_by_id=snippets_by_id,
+            max_turns=args.max_turns,
+            hint_mode=args.hint_mode,
+            export_socratic_jsonl=args.export_socratic_jsonl,
+        )
+        if args.output_json is not None:
+            args.output_json.parent.mkdir(parents=True, exist_ok=True)
+            args.output_json.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        summary = {k: v for k, v in report.items() if k != "episodes"}
+        print(json.dumps(summary, indent=2))
         return 0
 
     return 1

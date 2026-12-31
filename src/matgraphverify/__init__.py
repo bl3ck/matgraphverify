@@ -4,6 +4,13 @@ import tomllib
 from importlib import metadata
 from pathlib import Path
 
+from matgraphverify.agent_env import (
+    EnvTask,
+    EpisodeResult,
+    MatPhysEnv,
+    SocraticHint,
+    StepObservation,
+)
 from matgraphverify.schemas import (
     ExtractedRecord,
     IssueSeverity,
@@ -44,10 +51,15 @@ __version__ = _resolve_version()
 
 __all__ = [
     "__version__",
+    "EnvTask",
+    "EpisodeResult",
     "ExtractedRecord",
     "IssueSeverity",
+    "MatPhysEnv",
     "MethodFidelity",
     "PropertyType",
+    "SocraticHint",
+    "StepObservation",
     "ValidationIssue",
     "VerificationResult",
     "VerificationStage",
