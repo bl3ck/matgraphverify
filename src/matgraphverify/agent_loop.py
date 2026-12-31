@@ -219,6 +219,7 @@ class NoisyTableExtractor:
 _PROVIDER_DEFAULTS: dict[str, tuple[str, str]] = {
     "openai": ("https://api.openai.com/v1", "gpt-4o-mini"),
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite"),
+    "anthropic": ("https://api.anthropic.com/v1", "claude-haiku-5-5"),
 }
 
 
@@ -256,15 +257,22 @@ def resolve_llm_config(
     api_key: str | None = None,
     base_url: str | None = None,
 ) -> tuple[str, str, str, str]:
-    """Resolve provider, model name, API key, and OpenAI-compatible base URL."""
+    """Resolve provider, model name, API key, and endpoint base URL."""
     norm_provider = provider.strip().lower() if provider else ""
+    model_lower = (model or "").strip().lower()
     if not norm_provider:
-        if (
-            (base_url and "generativelanguage.googleapis.com" in base_url)
-            or (model and model.strip().lower().startswith("gemini"))
-            or (os.environ.get("GEMINI_API_KEY") and not os.environ.get("OPENAI_API_KEY"))
+        if (base_url and "generativelanguage.googleapis.com" in base_url) or model_lower.startswith(
+            ("gemini", "gemma")
         ):
             norm_provider = "gemini"
+        elif (base_url and "api.anthropic.com" in base_url) or model_lower.startswith("claude"):
+            norm_provider = "anthropic"
+        elif model_lower.startswith(("gpt-", "o1", "o3", "o4")):
+            norm_provider = "openai"
+        elif os.environ.get("GEMINI_API_KEY") and not os.environ.get("OPENAI_API_KEY"):
+            norm_provider = "gemini"
+        elif os.environ.get("ANTHROPIC_API_KEY") and not os.environ.get("OPENAI_API_KEY"):
+            norm_provider = "anthropic"
         else:
             norm_provider = "openai"
 
@@ -273,36 +281,37 @@ def resolve_llm_config(
         _PROVIDER_DEFAULTS["openai"],
     )
     resolved_model = (model or "").strip() or default_model
-    resolved_base = (
-        (base_url or "").strip()
-        or os.environ.get("OPENAI_BASE_URL", "").strip()
-        or (os.environ.get("GEMINI_BASE_URL", "").strip() if norm_provider == "gemini" else "")
-        or default_base
-    ).rstrip("/")
+    if norm_provider == "gemini":
+        env_base = os.environ.get("GEMINI_BASE_URL", "").strip()
+    elif norm_provider == "anthropic":
+        env_base = os.environ.get("ANTHROPIC_BASE_URL", "").strip()
+    else:
+        env_base = os.environ.get("OPENAI_BASE_URL", "").strip()
+    resolved_base = ((base_url or "").strip() or env_base or default_base).rstrip("/")
 
     if (api_key or "").strip():
         resolved_key = str(api_key).strip()
+    elif norm_provider == "anthropic":
+        resolved_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     elif norm_provider == "gemini":
         resolved_key = (
             os.environ.get("GEMINI_API_KEY", "").strip()
             or os.environ.get("OPENAI_API_KEY", "").strip()
         )
     else:
-        resolved_key = (
-            os.environ.get("OPENAI_API_KEY", "").strip()
-            or os.environ.get("GEMINI_API_KEY", "").strip()
-        )
-        # Route automatic GEMINI_API_KEY fallback to Gemini unless base_url is set.
+        resolved_key = os.environ.get("OPENAI_API_KEY", "").strip()
         if (
-            resolved_key
-            and not os.environ.get("OPENAI_API_KEY", "").strip()
+            not resolved_key
+            and not (provider or "").strip()
+            and not (model or "").strip()
             and not (base_url or "").strip()
             and not os.environ.get("OPENAI_BASE_URL", "").strip()
+            and os.environ.get("GEMINI_API_KEY", "").strip()
         ):
+            resolved_key = os.environ.get("GEMINI_API_KEY", "").strip()
             norm_provider = "gemini"
             resolved_base = _PROVIDER_DEFAULTS["gemini"][0]
-            if not (model or "").strip():
-                resolved_model = _PROVIDER_DEFAULTS["gemini"][1]
+            resolved_model = _PROVIDER_DEFAULTS["gemini"][1]
 
     return norm_provider, resolved_model, resolved_key, resolved_base
 
@@ -320,10 +329,19 @@ def has_llm_credentials(llm_config: dict[str, Any] | None = None) -> bool:
 
 
 def _strip_json_fences(raw_text: str) -> str:
-    text = raw_text.strip()
-    if text.startswith("```"):
-        text = re.sub(r"^```(?:json)?\s*", "", text)
-        text = re.sub(r"\s*```$", "", text)
+    """Strip reasoning tags, Markdown code fences, and text around the first JSON value."""
+    text = re.sub(r"<thought>.*?</thought>", "", raw_text, flags=re.IGNORECASE | re.DOTALL).strip()
+    fenced = re.search(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.IGNORECASE | re.DOTALL)
+    if fenced:
+        text = fenced.group(1).strip()
+    decoder = json.JSONDecoder()
+    for idx, ch in enumerate(text):
+        if ch in "{[":
+            try:
+                _, end = decoder.raw_decode(text[idx:])
+                return text[idx : idx + end].strip()
+            except json.JSONDecodeError:
+                continue
     return text.strip()
 
 
@@ -346,7 +364,7 @@ class RevisionAbstainedError(ValueError):
 
 
 class OpenAICompatibleExtractor:
-    """Live LLM extractor supporting OpenAI, Gemini, and any OpenAI-compatible endpoint."""
+    """Live LLM extractor supporting OpenAI, Gemini, Anthropic, and custom endpoints."""
 
     def __init__(
         self,
@@ -355,6 +373,8 @@ class OpenAICompatibleExtractor:
         base_url: str | None = None,
         provider: str | None = None,
         timeout: float = 45.0,
+        max_retries: int = 2,
+        retry_timeouts: bool = False,
     ) -> None:
         self.provider, self.model, self.api_key, self.base_url = resolve_llm_config(
             provider=provider,
@@ -363,9 +383,12 @@ class OpenAICompatibleExtractor:
             base_url=base_url,
         )
         self.timeout = timeout
+        self.max_retries = max_retries
+        self.retry_timeouts = retry_timeouts
         if not self.api_key:
             raise ValueError(
-                "GEMINI_API_KEY or OPENAI_API_KEY must be set to use OpenAICompatibleExtractor."
+                "GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY must be set to use "
+                "OpenAICompatibleExtractor."
             )
 
     @classmethod
@@ -377,48 +400,121 @@ class OpenAICompatibleExtractor:
             api_key=cfg.get("api_key"),
             base_url=cfg.get("base_url"),
             provider=cfg.get("provider"),
+            timeout=float(cfg.get("timeout", 45.0)),
+            max_retries=int(cfg.get("max_retries", 2)),
+            retry_timeouts=bool(cfg.get("retry_timeouts", False)),
         )
 
-    def _chat_json_with_meta(self, prompt: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    def _build_request_spec(self, prompt: str) -> tuple[str, dict[str, str], dict[str, Any]]:
+        if self.provider == "anthropic":
+            url = f"{self.base_url}/messages"
+            headers = {
+                "Content-Type": "application/json",
+                "x-api-key": self.api_key,
+                "anthropic-version": os.environ.get("ANTHROPIC_VERSION", "2023-06-01"),
+            }
+            payload: dict[str, Any] = {
+                "model": self.model,
+                "max_tokens": 2048,
+                "temperature": 0.0,
+                "system": "Respond strictly with one concise, valid JSON object only.",
+                "messages": [{"role": "user", "content": prompt}],
+            }
+            return url, headers, payload
+
+        url = f"{self.base_url}/chat/completions"
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}",
+        }
         payload = {
             "model": self.model,
-            "temperature": 0.0,
             "response_format": {"type": "json_object"},
             "messages": [{"role": "user", "content": prompt}],
         }
-        req = urllib.request.Request(
-            f"{self.base_url}/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self.api_key}",
-            },
-            method="POST",
-        )
-        t0 = time.perf_counter()
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            err_body = ""
-            try:
-                err_body = exc.read().decode("utf-8", errors="replace")[:300]
-            except Exception:
-                err_body = ""
-            msg = f"HTTP {exc.code} {exc.reason}"
-            if err_body:
-                msg = f"{msg}: {err_body}"
-            raise RuntimeError(msg) from exc
-        latency_ms = (time.perf_counter() - t0) * 1000.0
-        content = data["choices"][0]["message"]["content"]
-        parsed = json.loads(_strip_json_fences(content))
+        if not self.model.strip().lower().startswith(("o1", "o3", "o4")):
+            payload["temperature"] = 0.0
+        return url, headers, payload
+
+    def _extract_content_and_usage(self, data: dict[str, Any]) -> tuple[str, dict[str, int]]:
         usage = data.get("usage") or {}
-        meta = {
-            "latency_ms": latency_ms,
-            "prompt_tokens": int(usage.get("prompt_tokens", 0) or 0),
-            "completion_tokens": int(usage.get("completion_tokens", 0) or 0),
-            "total_tokens": int(usage.get("total_tokens", 0) or 0),
+        if self.provider == "anthropic":
+            blocks = data.get("content") or []
+            parts = [
+                str(b.get("text", ""))
+                for b in blocks
+                if isinstance(b, dict) and b.get("type") == "text"
+            ]
+            content = "\n".join(p for p in parts if p)
+            prompt_tokens = int(usage.get("input_tokens", 0) or 0)
+            completion_tokens = int(usage.get("output_tokens", 0) or 0)
+        else:
+            content = str(data["choices"][0]["message"]["content"])
+            prompt_tokens = int(usage.get("prompt_tokens", 0) or 0)
+            completion_tokens = int(usage.get("completion_tokens", 0) or 0)
+        total_tokens = int(usage.get("total_tokens", 0) or (prompt_tokens + completion_tokens))
+        return content, {
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": completion_tokens,
+            "total_tokens": total_tokens,
         }
+
+    def _chat_json_with_meta(self, prompt: str) -> tuple[dict[str, Any], dict[str, Any]]:
+        url, headers, payload = self._build_request_spec(prompt)
+        t0 = time.perf_counter()
+        data: dict[str, Any] | None = None
+        adjusted_bad_request = False
+        attempt = 0
+        max_attempts = max(1, self.max_retries + 1)
+        while attempt < max_attempts:
+            body_bytes = json.dumps(payload).encode("utf-8")
+            req = urllib.request.Request(url, data=body_bytes, headers=headers, method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                break
+            except TimeoutError:
+                if self.retry_timeouts and attempt + 1 < max_attempts:
+                    time.sleep(min(20.0, 2.0 * (2**attempt)))
+                    attempt += 1
+                    continue
+                raise
+            except urllib.error.HTTPError as exc:
+                err_body = ""
+                try:
+                    err_body = exc.read().decode("utf-8", errors="replace")[:300]
+                except Exception:
+                    err_body = ""
+                if exc.code == 400 and not adjusted_bad_request:
+                    lower_err = err_body.lower()
+                    if "temperature" in lower_err and "temperature" in payload:
+                        payload.pop("temperature", None)
+                        adjusted_bad_request = True
+                        continue
+                    if "response_format" in lower_err and "response_format" in payload:
+                        payload.pop("response_format", None)
+                        adjusted_bad_request = True
+                        continue
+                if exc.code in {429, 500, 502, 503, 504, 529} and attempt + 1 < max_attempts:
+                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                    try:
+                        delay = (
+                            float(retry_after) if retry_after is not None else 2.5 * (2**attempt)
+                        )
+                    except ValueError:
+                        delay = 2.5 * (2**attempt)
+                    time.sleep(min(30.0, max(1.0, delay)))
+                    attempt += 1
+                    continue
+                msg = f"HTTP {exc.code} {exc.reason}"
+                if err_body:
+                    msg = f"{msg}: {err_body}"
+                raise RuntimeError(msg) from exc
+        assert data is not None
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        content, token_meta = self._extract_content_and_usage(data)
+        parsed = json.loads(_strip_json_fences(content))
+        meta = {"latency_ms": latency_ms, **token_meta}
         return parsed, meta
 
     def _chat_json(self, prompt: str) -> dict[str, Any]:

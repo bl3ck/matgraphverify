@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import time
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -14,14 +17,45 @@ from matgraphverify.benchmark import BenchmarkCase, _score_config, compute_detec
 from matgraphverify.schemas import ExtractedRecord
 from matgraphverify.verifier import MatGraphVerifier
 
+DEFAULT_MULTI_JUDGE_MODELS: tuple[str, ...] = (
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-3.1-pro-preview",
+    "gemini-4-neon",
+    "gemma-4-31b-it",
+)
+
 # Approximate published token rates ($ per 1M tokens) for cost estimation.
 MODEL_PRICING_PER_1M_USD: dict[str, tuple[float, float]] = {
     "gemini-3.5-flash-lite": (0.10, 0.40),
     "gemini-3.5-flash": (0.15, 0.60),
+    "gemini-3.8-flash": (0.75, 3.75),
     "gemini-flash-latest": (0.15, 0.60),
     "gemini-2.5-flash": (0.15, 0.60),
     "gemini-2.0-flash": (0.10, 0.40),
+    "gemini-3.1-pro": (2.00, 12.00),
     "gemini-2.5-pro": (1.25, 10.00),
+    "gemini-4-neon": (3.00, 15.00),
+    "gemma-4-31b-it": (0.00, 0.00),
+    "claude-haiku-5-5": (0.10, 0.50),
+    "claude-3-5-haiku": (0.80, 4.00),
+    "claude-sonnet-5-6": (2.00, 10.00),
+    "claude-sonnet-5-5": (2.00, 10.00),
+    "claude-3-7-sonnet": (3.00, 15.00),
+    "claude-opus-5-6": (4.00, 20.00),
+    "claude-opus-5-5": (4.00, 20.00),
+    "claude-fable-5-2": (8.00, 40.00),
+    "gpt-6-luna": (0.10, 0.50),
+    "gpt-6.1-terra": (1.00, 5.00),
+    "gpt-6.2-sol": (2.00, 10.00),
+    "gpt-6.3-astra": (8.00, 40.00),
+    "gpt-5-nano": (0.05, 0.40),
+    "gpt-5-mini": (0.25, 2.00),
+    "gpt-5": (1.25, 10.00),
+    "o4-mini": (1.10, 4.40),
+    "gpt-4.1-nano": (0.10, 0.40),
+    "gpt-4.1-mini": (0.40, 1.60),
+    "gpt-4.1": (2.00, 8.00),
     "gpt-4o-mini": (0.15, 0.60),
     "gpt-4o": (2.50, 10.00),
 }
@@ -211,3 +245,150 @@ def evaluate_llm_judge(
         result["matgraphverify_comparison"] = mgv_metrics
 
     return result
+
+
+def _safe_model_slug(model: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9._-]+", "_", model).strip("_") or "model"
+
+
+def _comparison_row_from_judge(
+    report: dict[str, Any],
+    *,
+    mgv_latency_ms: float | None,
+) -> dict[str, Any]:
+    mean_ms = float(report.get("mean_latency_ms", 0.0) or 0.0)
+    speedup = (mean_ms / mgv_latency_ms) if (mgv_latency_ms and mgv_latency_ms > 0) else None
+    return {
+        "verifier": report.get("model", "unknown"),
+        "kind": "llm_judge",
+        "model": report.get("model", "unknown"),
+        "provider": report.get("provider", "custom"),
+        "n_cases": report.get("n_cases", 0),
+        "n_errors": report.get("n_errors", 0),
+        "error_rate": report.get("error_rate", 0.0),
+        "auroc": report.get("auroc", 0.0),
+        "auprc": report.get("auprc", 0.0),
+        "f1": report.get("f1", 0.0),
+        "precision": report.get("precision", 0.0),
+        "recall": report.get("recall", 0.0),
+        "false_acceptance_rate": report.get("false_acceptance_rate", 0.0),
+        "false_positive_rate": report.get("false_positive_rate", 0.0),
+        "mean_latency_ms": mean_ms,
+        "p95_latency_ms": float(report.get("p95_latency_ms", 0.0) or 0.0),
+        "speedup_vs_matgraphverify": speedup,
+        "cost_per_1k_usd": float(report.get("cost_per_1k_usd", 0.0) or 0.0),
+        "estimated_cost_usd": float(report.get("estimated_cost_usd", 0.0) or 0.0),
+        "total_prompt_tokens": int(report.get("total_prompt_tokens", 0) or 0),
+        "total_completion_tokens": int(report.get("total_completion_tokens", 0) or 0),
+        "per_type": report.get("per_type", {}),
+    }
+
+
+def evaluate_multi_llm_judges(
+    cases: list[BenchmarkCase],
+    extractor_factory: Callable[[str], Any],
+    models: Sequence[str] = DEFAULT_MULTI_JUDGE_MODELS,
+    *,
+    include_source_span: bool = False,
+    max_workers: int = 4,
+    verifier_for_comparison: MatGraphVerifier | None = None,
+    per_model_dir: Path | None = None,
+    dataset_label: str = "custom",
+    reuse_existing: bool = False,
+) -> dict[str, Any]:
+    """Benchmark multiple LLM judges head-to-head against ``MatGraphVerifier`` on ``cases``."""
+    if not models:
+        raise ValueError("models must contain at least one model identifier.")
+
+    n_cases = len(cases)
+    n_corrupted = sum(1 for c in cases if c.is_corrupted)
+    n_clean = n_cases - n_corrupted
+
+    mgv_metrics: dict[str, Any] | None = None
+    mgv_latency_ms: float | None = None
+    comparison: list[dict[str, Any]] = []
+
+    if verifier_for_comparison is not None:
+        t_ver = time.perf_counter()
+        mgv_metrics = _score_config(cases, verifier_for_comparison, use_rules=True, use_gnn=True)
+        mgv_total_ms = (time.perf_counter() - t_ver) * 1000.0
+        mgv_latency_ms = mgv_total_ms / max(n_cases, 1)
+        mgv_metrics["mean_latency_ms"] = mgv_latency_ms
+        comparison.append(
+            {
+                "verifier": "MatGraphVerify",
+                "kind": "neuro_symbolic",
+                "model": "MatGraphVerify",
+                "provider": "local",
+                "n_cases": mgv_metrics.get("n_cases", n_cases),
+                "n_errors": 0,
+                "error_rate": 0.0,
+                "auroc": mgv_metrics["auroc"],
+                "auprc": mgv_metrics["auprc"],
+                "f1": mgv_metrics["f1"],
+                "precision": mgv_metrics["precision"],
+                "recall": mgv_metrics["recall"],
+                "false_acceptance_rate": mgv_metrics["false_acceptance_rate"],
+                "false_positive_rate": mgv_metrics["false_positive_rate"],
+                "mean_latency_ms": mgv_latency_ms,
+                "p95_latency_ms": mgv_latency_ms,
+                "speedup_vs_matgraphverify": 1.0,
+                "cost_per_1k_usd": 0.0,
+                "estimated_cost_usd": 0.0,
+                "total_prompt_tokens": 0,
+                "total_completion_tokens": 0,
+                "per_type": mgv_metrics.get("per_type", {}),
+            }
+        )
+
+    model_summaries: dict[str, dict[str, Any]] = {}
+    per_model_paths: dict[str, str] = {}
+    if per_model_dir is not None:
+        per_model_dir.mkdir(parents=True, exist_ok=True)
+
+    for model_name in models:
+        target_path = (
+            per_model_dir / f"{dataset_label}_{_safe_model_slug(model_name)}.json"
+            if per_model_dir is not None
+            else None
+        )
+        report: dict[str, Any] | None = None
+        if reuse_existing and target_path is not None and target_path.is_file():
+            try:
+                cached = json.loads(target_path.read_text(encoding="utf-8"))
+                if cached.get("n_cases") == n_cases and cached.get("n_errors", 1) == 0:
+                    report = cached
+            except Exception:
+                report = None
+
+        if report is None:
+            extractor = extractor_factory(model_name)
+            report = evaluate_llm_judge(
+                cases,
+                extractor,
+                include_source_span=include_source_span,
+                max_workers=max_workers,
+                verifier_for_comparison=None,
+            )
+            if mgv_metrics is not None:
+                report["matgraphverify_comparison"] = mgv_metrics
+            if target_path is not None:
+                target_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+        if target_path is not None:
+            per_model_paths[model_name] = str(target_path)
+        comparison.append(_comparison_row_from_judge(report, mgv_latency_ms=mgv_latency_ms))
+        model_summaries[model_name] = {k: v for k, v in report.items() if k != "records"}
+
+    return {
+        "dataset": dataset_label,
+        "include_source_span": include_source_span,
+        "n_cases": n_cases,
+        "n_clean": n_clean,
+        "n_corrupted": n_corrupted,
+        "models": list(models),
+        "matgraphverify_comparison": mgv_metrics,
+        "comparison": comparison,
+        "model_summaries": model_summaries,
+        "per_model_paths": per_model_paths,
+    }

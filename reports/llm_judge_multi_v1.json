@@ -1,0 +1,678 @@
+{
+  "dataset": "matphysbench_v1",
+  "include_source_span": true,
+  "n_cases": 720,
+  "n_clean": 400,
+  "n_corrupted": 320,
+  "models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+    "gpt-6-luna",
+    "claude-haiku-5-5"
+  ],
+  "matgraphverify_comparison": {
+    "n_cases": 720,
+    "n_clean": 400,
+    "n_corrupted": 320,
+    "auroc": 0.980296875,
+    "auprc": 0.9744696785773995,
+    "f1": 0.9042386185243328,
+    "precision": 0.9085173501577287,
+    "recall": 0.9,
+    "false_positive_rate": 0.0725,
+    "false_acceptance_rate": 0.1,
+    "per_type": {
+      "clean": {
+        "count": 400,
+        "flagged": 29,
+        "rate": 0.0725
+      },
+      "fidelity_conflation": {
+        "count": 80,
+        "flagged": 50,
+        "rate": 0.625
+      },
+      "row_swap_error": {
+        "count": 80,
+        "flagged": 78,
+        "rate": 0.975
+      },
+      "stoichiometry_error": {
+        "count": 80,
+        "flagged": 80,
+        "rate": 1.0
+      },
+      "unit_scale_error": {
+        "count": 80,
+        "flagged": 80,
+        "rate": 1.0
+      }
+    },
+    "closed_loop_recovery_rate": 0.834375,
+    "mean_latency_ms": 3.7170044553931803
+  },
+  "comparison": [
+    {
+      "verifier": "MatGraphVerify",
+      "kind": "neuro_symbolic",
+      "model": "MatGraphVerify",
+      "provider": "local",
+      "n_cases": 720,
+      "n_errors": 0,
+      "error_rate": 0.0,
+      "auroc": 0.980296875,
+      "auprc": 0.9744696785773995,
+      "f1": 0.9042386185243328,
+      "precision": 0.9085173501577287,
+      "recall": 0.9,
+      "false_acceptance_rate": 0.1,
+      "false_positive_rate": 0.0725,
+      "mean_latency_ms": 3.7170044553931803,
+      "p95_latency_ms": 3.7170044553931803,
+      "speedup_vs_matgraphverify": 1.0,
+      "cost_per_1k_usd": 0.0,
+      "estimated_cost_usd": 0.0,
+      "total_prompt_tokens": 0,
+      "total_completion_tokens": 0,
+      "per_type": {
+        "clean": {
+          "count": 400,
+          "flagged": 29,
+          "rate": 0.0725
+        },
+        "fidelity_conflation": {
+          "count": 80,
+          "flagged": 50,
+          "rate": 0.625
+        },
+        "row_swap_error": {
+          "count": 80,
+          "flagged": 78,
+          "rate": 0.975
+        },
+        "stoichiometry_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        },
+        "unit_scale_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        }
+      }
+    },
+    {
+      "verifier": "gemini-3.5-flash-lite",
+      "kind": "llm_judge",
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "n_cases": 720,
+      "n_errors": 0,
+      "error_rate": 0.0,
+      "auroc": 0.8946953125,
+      "auprc": 0.8682867249240981,
+      "f1": 0.8576051779935275,
+      "precision": 0.889261744966443,
+      "recall": 0.828125,
+      "false_acceptance_rate": 0.171875,
+      "false_positive_rate": 0.0825,
+      "mean_latency_ms": 835.7084587274585,
+      "p95_latency_ms": 1044.8270705644973,
+      "speedup_vs_matgraphverify": 224.83385983433217,
+      "cost_per_1k_usd": 0.06504597222222223,
+      "estimated_cost_usd": 0.0468331,
+      "total_prompt_tokens": 176563,
+      "total_completion_tokens": 72942,
+      "per_type": {
+        "clean": {
+          "count": 400,
+          "flagged": 33,
+          "rate": 0.0825
+        },
+        "fidelity_conflation": {
+          "count": 80,
+          "flagged": 77,
+          "rate": 0.9625
+        },
+        "row_swap_error": {
+          "count": 80,
+          "flagged": 32,
+          "rate": 0.4
+        },
+        "stoichiometry_error": {
+          "count": 80,
+          "flagged": 76,
+          "rate": 0.95
+        },
+        "unit_scale_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        }
+      }
+    },
+    {
+      "verifier": "gemini-3.8-flash",
+      "kind": "llm_judge",
+      "model": "gemini-3.8-flash",
+      "provider": "gemini",
+      "n_cases": 720,
+      "n_errors": 0,
+      "error_rate": 0.0,
+      "auroc": 0.979453125,
+      "auprc": 0.9677211538350372,
+      "f1": 0.9520865533230294,
+      "precision": 0.9418960244648318,
+      "recall": 0.9625,
+      "false_acceptance_rate": 0.0375,
+      "false_positive_rate": 0.0475,
+      "mean_latency_ms": 5126.520831069986,
+      "p95_latency_ms": 9020.978355978148,
+      "speedup_vs_matgraphverify": 1379.2076099429128,
+      "cost_per_1k_usd": 0.5666697916666666,
+      "estimated_cost_usd": 0.40800225,
+      "total_prompt_tokens": 176563,
+      "total_completion_tokens": 73488,
+      "per_type": {
+        "clean": {
+          "count": 400,
+          "flagged": 19,
+          "rate": 0.0475
+        },
+        "fidelity_conflation": {
+          "count": 80,
+          "flagged": 78,
+          "rate": 0.975
+        },
+        "row_swap_error": {
+          "count": 80,
+          "flagged": 70,
+          "rate": 0.875
+        },
+        "stoichiometry_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        },
+        "unit_scale_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        }
+      }
+    },
+    {
+      "verifier": "gpt-6-luna",
+      "kind": "llm_judge",
+      "model": "gpt-6-luna",
+      "provider": "openai",
+      "n_cases": 720,
+      "n_errors": 0,
+      "error_rate": 0.0,
+      "auroc": 0.9769531250000001,
+      "auprc": 0.9601332354326039,
+      "f1": 0.9134328358208955,
+      "precision": 0.8742857142857143,
+      "recall": 0.95625,
+      "false_acceptance_rate": 0.04375,
+      "false_positive_rate": 0.11,
+      "mean_latency_ms": 4290.5641772891,
+      "p95_latency_ms": 9003.903998574238,
+      "speedup_vs_matgraphverify": 1154.3069772390816,
+      "cost_per_1k_usd": 0.2382768055555556,
+      "estimated_cost_usd": 0.17155930000000003,
+      "total_prompt_tokens": 165038,
+      "total_completion_tokens": 310111,
+      "per_type": {
+        "clean": {
+          "count": 400,
+          "flagged": 44,
+          "rate": 0.11
+        },
+        "fidelity_conflation": {
+          "count": 80,
+          "flagged": 77,
+          "rate": 0.9625
+        },
+        "row_swap_error": {
+          "count": 80,
+          "flagged": 69,
+          "rate": 0.8625
+        },
+        "stoichiometry_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        },
+        "unit_scale_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        }
+      }
+    },
+    {
+      "verifier": "claude-haiku-5-5",
+      "kind": "llm_judge",
+      "model": "claude-haiku-5-5",
+      "provider": "anthropic",
+      "n_cases": 720,
+      "n_errors": 1,
+      "error_rate": 0.001388888888888889,
+      "auroc": 0.9621992187499999,
+      "auprc": 0.9474077804043298,
+      "f1": 0.8662790697674418,
+      "precision": 0.8097826086956522,
+      "recall": 0.93125,
+      "false_acceptance_rate": 0.06875,
+      "false_positive_rate": 0.175,
+      "mean_latency_ms": 3055.842026453724,
+      "p95_latency_ms": 4813.885335298255,
+      "speedup_vs_matgraphverify": 822.1249296647617,
+      "cost_per_1k_usd": 0.2965015277777778,
+      "estimated_cost_usd": 0.2134811,
+      "total_prompt_tokens": 267531,
+      "total_completion_tokens": 373456,
+      "per_type": {
+        "clean": {
+          "count": 400,
+          "flagged": 70,
+          "rate": 0.175
+        },
+        "fidelity_conflation": {
+          "count": 80,
+          "flagged": 77,
+          "rate": 0.9625
+        },
+        "row_swap_error": {
+          "count": 80,
+          "flagged": 62,
+          "rate": 0.775
+        },
+        "stoichiometry_error": {
+          "count": 80,
+          "flagged": 79,
+          "rate": 0.9875
+        },
+        "unit_scale_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        }
+      }
+    }
+  ],
+  "model_summaries": {
+    "gemini-3.5-flash-lite": {
+      "model": "gemini-3.5-flash-lite",
+      "provider": "gemini",
+      "include_source_span": true,
+      "n_errors": 0,
+      "error_rate": 0.0,
+      "n_cases": 720,
+      "n_clean": 400,
+      "n_corrupted": 320,
+      "auroc": 0.8946953125,
+      "auprc": 0.8682867249240981,
+      "f1": 0.8576051779935275,
+      "precision": 0.889261744966443,
+      "recall": 0.828125,
+      "false_positive_rate": 0.0825,
+      "false_acceptance_rate": 0.171875,
+      "per_type": {
+        "clean": {
+          "count": 400,
+          "flagged": 33,
+          "rate": 0.0825
+        },
+        "fidelity_conflation": {
+          "count": 80,
+          "flagged": 77,
+          "rate": 0.9625
+        },
+        "row_swap_error": {
+          "count": 80,
+          "flagged": 32,
+          "rate": 0.4
+        },
+        "stoichiometry_error": {
+          "count": 80,
+          "flagged": 76,
+          "rate": 0.95
+        },
+        "unit_scale_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        }
+      },
+      "mean_latency_ms": 835.7084587274585,
+      "p95_latency_ms": 1044.8270705644973,
+      "total_prompt_tokens": 176563,
+      "total_completion_tokens": 72942,
+      "estimated_cost_usd": 0.0468331,
+      "cost_per_1k_usd": 0.06504597222222223,
+      "matgraphverify_comparison": {
+        "n_cases": 720,
+        "n_clean": 400,
+        "n_corrupted": 320,
+        "auroc": 0.980296875,
+        "auprc": 0.9744696785773995,
+        "f1": 0.9042386185243328,
+        "precision": 0.9085173501577287,
+        "recall": 0.9,
+        "false_positive_rate": 0.0725,
+        "false_acceptance_rate": 0.1,
+        "per_type": {
+          "clean": {
+            "count": 400,
+            "flagged": 29,
+            "rate": 0.0725
+          },
+          "fidelity_conflation": {
+            "count": 80,
+            "flagged": 50,
+            "rate": 0.625
+          },
+          "row_swap_error": {
+            "count": 80,
+            "flagged": 78,
+            "rate": 0.975
+          },
+          "stoichiometry_error": {
+            "count": 80,
+            "flagged": 80,
+            "rate": 1.0
+          },
+          "unit_scale_error": {
+            "count": 80,
+            "flagged": 80,
+            "rate": 1.0
+          }
+        },
+        "closed_loop_recovery_rate": 0.834375,
+        "mean_latency_ms": 3.8957785291131586
+      }
+    },
+    "gemini-3.8-flash": {
+      "model": "gemini-3.8-flash",
+      "provider": "gemini",
+      "include_source_span": true,
+      "n_errors": 0,
+      "error_rate": 0.0,
+      "n_cases": 720,
+      "n_clean": 400,
+      "n_corrupted": 320,
+      "auroc": 0.979453125,
+      "auprc": 0.9677211538350372,
+      "f1": 0.9520865533230294,
+      "precision": 0.9418960244648318,
+      "recall": 0.9625,
+      "false_positive_rate": 0.0475,
+      "false_acceptance_rate": 0.0375,
+      "per_type": {
+        "clean": {
+          "count": 400,
+          "flagged": 19,
+          "rate": 0.0475
+        },
+        "fidelity_conflation": {
+          "count": 80,
+          "flagged": 78,
+          "rate": 0.975
+        },
+        "row_swap_error": {
+          "count": 80,
+          "flagged": 70,
+          "rate": 0.875
+        },
+        "stoichiometry_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        },
+        "unit_scale_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        }
+      },
+      "mean_latency_ms": 5126.520831069986,
+      "p95_latency_ms": 9020.978355978148,
+      "total_prompt_tokens": 176563,
+      "total_completion_tokens": 73488,
+      "estimated_cost_usd": 0.40800225,
+      "cost_per_1k_usd": 0.5666697916666666,
+      "matgraphverify_comparison": {
+        "n_cases": 720,
+        "n_clean": 400,
+        "n_corrupted": 320,
+        "auroc": 0.980296875,
+        "auprc": 0.9744696785773995,
+        "f1": 0.9042386185243328,
+        "precision": 0.9085173501577287,
+        "recall": 0.9,
+        "false_positive_rate": 0.0725,
+        "false_acceptance_rate": 0.1,
+        "per_type": {
+          "clean": {
+            "count": 400,
+            "flagged": 29,
+            "rate": 0.0725
+          },
+          "fidelity_conflation": {
+            "count": 80,
+            "flagged": 50,
+            "rate": 0.625
+          },
+          "row_swap_error": {
+            "count": 80,
+            "flagged": 78,
+            "rate": 0.975
+          },
+          "stoichiometry_error": {
+            "count": 80,
+            "flagged": 80,
+            "rate": 1.0
+          },
+          "unit_scale_error": {
+            "count": 80,
+            "flagged": 80,
+            "rate": 1.0
+          }
+        },
+        "closed_loop_recovery_rate": 0.834375,
+        "mean_latency_ms": 3.7348213540907533
+      }
+    },
+    "gpt-6-luna": {
+      "model": "gpt-6-luna",
+      "provider": "openai",
+      "include_source_span": true,
+      "n_errors": 0,
+      "error_rate": 0.0,
+      "n_cases": 720,
+      "n_clean": 400,
+      "n_corrupted": 320,
+      "auroc": 0.9769531250000001,
+      "auprc": 0.9601332354326039,
+      "f1": 0.9134328358208955,
+      "precision": 0.8742857142857143,
+      "recall": 0.95625,
+      "false_positive_rate": 0.11,
+      "false_acceptance_rate": 0.04375,
+      "per_type": {
+        "clean": {
+          "count": 400,
+          "flagged": 44,
+          "rate": 0.11
+        },
+        "fidelity_conflation": {
+          "count": 80,
+          "flagged": 77,
+          "rate": 0.9625
+        },
+        "row_swap_error": {
+          "count": 80,
+          "flagged": 69,
+          "rate": 0.8625
+        },
+        "stoichiometry_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        },
+        "unit_scale_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        }
+      },
+      "mean_latency_ms": 4290.5641772891,
+      "p95_latency_ms": 9003.903998574238,
+      "total_prompt_tokens": 165038,
+      "total_completion_tokens": 310111,
+      "estimated_cost_usd": 0.17155930000000003,
+      "cost_per_1k_usd": 0.2382768055555556,
+      "matgraphverify_comparison": {
+        "n_cases": 720,
+        "n_clean": 400,
+        "n_corrupted": 320,
+        "auroc": 0.980296875,
+        "auprc": 0.9744696785773995,
+        "f1": 0.9042386185243328,
+        "precision": 0.9085173501577287,
+        "recall": 0.9,
+        "false_positive_rate": 0.0725,
+        "false_acceptance_rate": 0.1,
+        "per_type": {
+          "clean": {
+            "count": 400,
+            "flagged": 29,
+            "rate": 0.0725
+          },
+          "fidelity_conflation": {
+            "count": 80,
+            "flagged": 50,
+            "rate": 0.625
+          },
+          "row_swap_error": {
+            "count": 80,
+            "flagged": 78,
+            "rate": 0.975
+          },
+          "stoichiometry_error": {
+            "count": 80,
+            "flagged": 80,
+            "rate": 1.0
+          },
+          "unit_scale_error": {
+            "count": 80,
+            "flagged": 80,
+            "rate": 1.0
+          }
+        },
+        "closed_loop_recovery_rate": 0.834375,
+        "mean_latency_ms": 3.457690451371794
+      }
+    },
+    "claude-haiku-5-5": {
+      "model": "claude-haiku-5-5",
+      "provider": "anthropic",
+      "include_source_span": true,
+      "n_errors": 1,
+      "error_rate": 0.001388888888888889,
+      "n_cases": 720,
+      "n_clean": 400,
+      "n_corrupted": 320,
+      "auroc": 0.9621992187499999,
+      "auprc": 0.9474077804043298,
+      "f1": 0.8662790697674418,
+      "precision": 0.8097826086956522,
+      "recall": 0.93125,
+      "false_positive_rate": 0.175,
+      "false_acceptance_rate": 0.06875,
+      "per_type": {
+        "clean": {
+          "count": 400,
+          "flagged": 70,
+          "rate": 0.175
+        },
+        "fidelity_conflation": {
+          "count": 80,
+          "flagged": 77,
+          "rate": 0.9625
+        },
+        "row_swap_error": {
+          "count": 80,
+          "flagged": 62,
+          "rate": 0.775
+        },
+        "stoichiometry_error": {
+          "count": 80,
+          "flagged": 79,
+          "rate": 0.9875
+        },
+        "unit_scale_error": {
+          "count": 80,
+          "flagged": 80,
+          "rate": 1.0
+        }
+      },
+      "mean_latency_ms": 3055.842026453724,
+      "p95_latency_ms": 4813.885335298255,
+      "total_prompt_tokens": 267531,
+      "total_completion_tokens": 373456,
+      "estimated_cost_usd": 0.2134811,
+      "cost_per_1k_usd": 0.2965015277777778,
+      "matgraphverify_comparison": {
+        "n_cases": 720,
+        "n_clean": 400,
+        "n_corrupted": 320,
+        "auroc": 0.980296875,
+        "auprc": 0.9744696785773995,
+        "f1": 0.9042386185243328,
+        "precision": 0.9085173501577287,
+        "recall": 0.9,
+        "false_positive_rate": 0.0725,
+        "false_acceptance_rate": 0.1,
+        "per_type": {
+          "clean": {
+            "count": 400,
+            "flagged": 29,
+            "rate": 0.0725
+          },
+          "fidelity_conflation": {
+            "count": 80,
+            "flagged": 50,
+            "rate": 0.625
+          },
+          "row_swap_error": {
+            "count": 80,
+            "flagged": 78,
+            "rate": 0.975
+          },
+          "stoichiometry_error": {
+            "count": 80,
+            "flagged": 80,
+            "rate": 1.0
+          },
+          "unit_scale_error": {
+            "count": 80,
+            "flagged": 80,
+            "rate": 1.0
+          }
+        },
+        "closed_loop_recovery_rate": 0.834375,
+        "mean_latency_ms": 3.7170044553931803
+      }
+    }
+  },
+  "per_model_paths": {
+    "gemini-3.5-flash-lite": "reports/llm_judge_multi/matphysbench_v1_gemini-3.5-flash-lite.json",
+    "gemini-3.8-flash": "reports/llm_judge_multi/matphysbench_v1_gemini-3.8-flash.json",
+    "gpt-6-luna": "reports/llm_judge_multi/matphysbench_v1_gpt-6-luna.json",
+    "claude-haiku-5-5": "reports/llm_judge_multi/matphysbench_v1_claude-haiku-5-5.json"
+  }
+}

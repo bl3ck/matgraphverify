@@ -10,12 +10,17 @@ from pathlib import Path
 
 from matgraphverify.agent_loop import OpenAICompatibleExtractor, load_dotenv
 from matgraphverify.benchmark import (
+    BenchmarkCase,
     build_matphysbench_v1,
     evaluate_matphysbench,
     load_benchmark_cases,
     save_benchmark_cases,
 )
-from matgraphverify.llm_judge import evaluate_llm_judge
+from matgraphverify.llm_judge import (
+    DEFAULT_MULTI_JUDGE_MODELS,
+    evaluate_llm_judge,
+    evaluate_multi_llm_judges,
+)
 from matgraphverify.paper_eval import run_paper_suite
 from matgraphverify.real_bench import (
     collect_real_bench_claims,
@@ -29,6 +34,27 @@ from matgraphverify.schemas import ExtractedRecord
 from matgraphverify.server import serve_ui
 from matgraphverify.train import train_and_calibrate
 from matgraphverify.verifier import MatGraphVerifier
+
+
+def _load_judge_cases(
+    input_path: Path,
+    parser: argparse.ArgumentParser,
+    max_cases: int | None,
+) -> tuple[list[BenchmarkCase], str]:
+    raw_lines = input_path.read_text(encoding="utf-8").splitlines()
+    first_line = next((ln.strip() for ln in raw_lines if ln.strip()), "")
+    if not first_line:
+        parser.error(f"Input JSONL {input_path} is empty.")
+    sample_obj = json.loads(first_line)
+    if "pass1_record" in sample_obj:
+        cases = real_claims_to_benchmark_cases(load_real_claims(input_path))
+        default_label = "matphysbench_real"
+    else:
+        cases = load_benchmark_cases(input_path)
+        default_label = "matphysbench_v1"
+    if max_cases is not None:
+        cases = cases[:max_cases]
+    return cases, default_label
 
 
 def _load_verifier(checkpoint_dir: Path | None) -> MatGraphVerifier:
@@ -131,6 +157,33 @@ def main(argv: list[str] | None = None) -> int:
     p_judge.add_argument("--max-workers", type=int, default=4)
     p_judge.add_argument("--input-cost-per-1m", type=float, default=None)
     p_judge.add_argument("--output-cost-per-1m", type=float, default=None)
+
+    p_multi = sub.add_parser(
+        "llm-judge-multi",
+        help="Benchmark multiple LLM judges head-to-head against MatGraphVerify",
+    )
+    p_multi.add_argument(
+        "--input", type=Path, default=Path("reports/matphysbench_real_claims.jsonl")
+    )
+    p_multi.add_argument("--checkpoint-dir", type=Path, default=Path("artifacts/checkpoint"))
+    p_multi.add_argument(
+        "--output-json", type=Path, default=Path("reports/llm_judge_multi_results.json")
+    )
+    p_multi.add_argument("--per-model-dir", type=Path, default=Path("reports/llm_judge_multi"))
+    p_multi.add_argument("--dataset-label", type=str, default=None)
+    p_multi.add_argument("--provider", type=str, default=None)
+    p_multi.add_argument(
+        "--models",
+        type=str,
+        default=",".join(DEFAULT_MULTI_JUDGE_MODELS),
+        help="Comma-separated list of model identifiers.",
+    )
+    p_multi.add_argument("--base-url", type=str, default=None)
+    p_multi.add_argument("--include-source-span", action="store_true")
+    p_multi.add_argument("--max-cases", type=int, default=None)
+    p_multi.add_argument("--max-workers", type=int, default=4)
+    p_multi.add_argument("--timeout", type=float, default=60.0)
+    p_multi.add_argument("--reuse-existing", action="store_true")
 
     args = parser.parse_args(argv)
 
@@ -268,17 +321,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "llm-judge-eval":
-        raw_lines = args.input.read_text(encoding="utf-8").splitlines()
-        first_line = next((ln.strip() for ln in raw_lines if ln.strip()), "")
-        if not first_line:
-            parser.error(f"Input JSONL {args.input} is empty.")
-        sample_obj = json.loads(first_line)
-        if "pass1_record" in sample_obj:
-            cases = real_claims_to_benchmark_cases(load_real_claims(args.input))
-        else:
-            cases = load_benchmark_cases(args.input)
-        if args.max_cases is not None:
-            cases = cases[: args.max_cases]
+        cases, _ = _load_judge_cases(args.input, parser, args.max_cases)
         extractor = OpenAICompatibleExtractor(
             provider=args.provider,
             model=args.model,
@@ -298,6 +341,35 @@ def main(argv: list[str] | None = None) -> int:
         args.output_json.write_text(json.dumps(report, indent=2), encoding="utf-8")
         summary = {k: v for k, v in report.items() if k != "records"}
         print(json.dumps(summary, indent=2))
+        return 0
+
+    if args.command == "llm-judge-multi":
+        cases, default_label = _load_judge_cases(args.input, parser, args.max_cases)
+        models = [m.strip() for m in args.models.split(",") if m.strip()]
+        if not models:
+            parser.error("--models must contain at least one model name.")
+        verifier = _load_verifier(args.checkpoint_dir)
+        report = evaluate_multi_llm_judges(
+            cases,
+            extractor_factory=lambda model_name: OpenAICompatibleExtractor(
+                provider=args.provider,
+                model=model_name,
+                base_url=args.base_url,
+                timeout=args.timeout,
+                max_retries=4,
+                retry_timeouts=True,
+            ),
+            models=models,
+            include_source_span=args.include_source_span,
+            max_workers=args.max_workers,
+            verifier_for_comparison=verifier,
+            per_model_dir=args.per_model_dir,
+            dataset_label=args.dataset_label or default_label,
+            reuse_existing=args.reuse_existing,
+        )
+        args.output_json.parent.mkdir(parents=True, exist_ok=True)
+        args.output_json.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print(json.dumps(report, indent=2))
         return 0
 
     return 1

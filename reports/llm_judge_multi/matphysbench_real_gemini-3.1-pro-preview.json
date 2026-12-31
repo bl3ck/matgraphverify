@@ -1,0 +1,1673 @@
+{
+  "model": "gemini-3.1-pro-preview",
+  "provider": "gemini",
+  "include_source_span": true,
+  "n_errors": 1,
+  "error_rate": 0.006493506493506494,
+  "n_cases": 154,
+  "n_clean": 108,
+  "n_corrupted": 46,
+  "auroc": 0.9025764895330113,
+  "auprc": 0.8281440603728345,
+  "f1": 0.7526881720430108,
+  "precision": 0.7446808510638298,
+  "recall": 0.7608695652173914,
+  "false_positive_rate": 0.1111111111111111,
+  "false_acceptance_rate": 0.2391304347826087,
+  "per_type": {
+    "clean": {
+      "count": 108,
+      "flagged": 12,
+      "rate": 0.1111111111111111
+    },
+    "false_positive_metric": {
+      "count": 1,
+      "flagged": 1,
+      "rate": 1.0
+    },
+    "fidelity_mismatch": {
+      "count": 2,
+      "flagged": 1,
+      "rate": 0.5
+    },
+    "formula_ocr": {
+      "count": 5,
+      "flagged": 0,
+      "rate": 0.0
+    },
+    "hallucinated_missing_entry": {
+      "count": 1,
+      "flagged": 1,
+      "rate": 1.0
+    },
+    "non_target_property": {
+      "count": 28,
+      "flagged": 27,
+      "rate": 0.9642857142857143
+    },
+    "symbolic_formula": {
+      "count": 4,
+      "flagged": 0,
+      "rate": 0.0
+    },
+    "total_or_cohesive_energy": {
+      "count": 3,
+      "flagged": 3,
+      "rate": 1.0
+    },
+    "wrong_property_type": {
+      "count": 2,
+      "flagged": 2,
+      "rate": 1.0
+    }
+  },
+  "mean_latency_ms": 6120.300983765174,
+  "p95_latency_ms": 9238.827529374976,
+  "total_prompt_tokens": 42047,
+  "total_completion_tokens": 13923,
+  "estimated_cost_usd": 0.25117,
+  "cost_per_1k_usd": 1.630974025974026,
+  "records": [
+    {
+      "record_id": "arxiv-2512.11935-p10-1",
+      "is_corrupted": true,
+      "corruption_type": "hallucinated_missing_entry",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "Extraction error / Misattributed value",
+      "latency_ms": 5506.1,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5222.65,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4877.53,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p1-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 3873.68,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p1-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 3851.27,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p1-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 3651.38,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p1-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 3650.39,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p2-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 3331.46,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p2-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 3983.37,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "Method-value mismatch (DFT-PBE band gap error)",
+      "latency_ms": 6793.96,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "DFT-PBE vs experimental band-gap mismatch",
+      "latency_ms": 6995.38,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p1-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5765.43,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p1-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4719.28,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p1-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5291.83,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p2-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4167.61,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p2-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 4965.6,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p2-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.15,
+      "suspected_issue": "None",
+      "latency_ms": 7237.16,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5934.11,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 6008.07,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p1-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5263.13,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p1-4",
+      "is_corrupted": true,
+      "corruption_type": "total_or_cohesive_energy",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Mislabeled property (cohesive energy instead of formation energy) and physically impossible formation energy",
+      "latency_ms": 8285.92,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p2-5",
+      "is_corrupted": true,
+      "corruption_type": "total_or_cohesive_energy",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "Misattributed property",
+      "latency_ms": 5765.01,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p2-6",
+      "is_corrupted": true,
+      "corruption_type": "total_or_cohesive_energy",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "Misattributed property and method fidelity",
+      "latency_ms": 6303.5,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p3-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 6187.82,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p3-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5365.28,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5952.46,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 4394.31,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p3-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.85,
+      "suspected_issue": "Method fidelity mismatch",
+      "latency_ms": 5886.48,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p3-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "None",
+      "latency_ms": 6360.17,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p3-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4387.52,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p3-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5540.46,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p3-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 6238.43,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p3-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 7152.45,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 4624.79,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5923.91,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p1-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4886.44,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p1-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "None",
+      "latency_ms": 5921.8,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p1-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4111.89,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p1-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4074.57,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p2-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.85,
+      "suspected_issue": "Method fidelity mismatch (DFT-PBE vs Experimental/GW)",
+      "latency_ms": 8532.18,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p2-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.85,
+      "suspected_issue": "Method mismatch / Unphysical value for PBE",
+      "latency_ms": 9661.69,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p1-1",
+      "is_corrupted": true,
+      "corruption_type": "formula_ocr",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 6236.85,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p1-2",
+      "is_corrupted": true,
+      "corruption_type": "formula_ocr",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 7480.02,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p1-3",
+      "is_corrupted": true,
+      "corruption_type": "formula_ocr",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "None",
+      "latency_ms": 5069.26,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p1-4",
+      "is_corrupted": true,
+      "corruption_type": "formula_ocr",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "None",
+      "latency_ms": 7986.15,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p1-5",
+      "is_corrupted": true,
+      "corruption_type": "formula_ocr",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "None",
+      "latency_ms": 7574.01,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p4-6",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "misattributed_value",
+      "latency_ms": 3674.22,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p5-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 4290.67,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p5-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "None",
+      "latency_ms": 4835.45,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p1-1",
+      "is_corrupted": true,
+      "corruption_type": "symbolic_formula",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "None",
+      "latency_ms": 6359.06,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p1-2",
+      "is_corrupted": true,
+      "corruption_type": "symbolic_formula",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 6531.4,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p1-3",
+      "is_corrupted": true,
+      "corruption_type": "symbolic_formula",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5316.69,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p1-4",
+      "is_corrupted": true,
+      "corruption_type": "symbolic_formula",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "None",
+      "latency_ms": 6022.54,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p2-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4813.48,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p2-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.85,
+      "suspected_issue": "Source span unit mismatch / Extraction error",
+      "latency_ms": 9306.3,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p2-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 6613.2,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p2-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 9202.5,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 4107.27,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 3245.42,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 3937.0,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5408.99,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 4451.67,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 4150.17,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-7",
+      "is_corrupted": true,
+      "corruption_type": "fidelity_mismatch",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "None",
+      "latency_ms": 6193.58,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 6154.55,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p2-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4462.73,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p2-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4098.77,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p2-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "none",
+      "latency_ms": 6294.73,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p3-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4257.07,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p3-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "None",
+      "latency_ms": 8158.73,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p3-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.2,
+      "suspected_issue": "Method mismatch (LDA vs PBE)",
+      "latency_ms": 7834.61,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p3-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5002.86,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p3-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 3963.27,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2311.11990-p2-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4231.48,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2311.11990-p7-2",
+      "is_corrupted": true,
+      "corruption_type": "false_positive_metric",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "misattributed_value",
+      "latency_ms": 5096.55,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1903.02783-p4-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 3704.2,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1903.02783-p4-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4433.8,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1903.02783-p4-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4920.9,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1903.02783-p4-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4659.43,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p1-1",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Misattributed property type / Unit mismatch",
+      "latency_ms": 3943.83,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p3-2",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Misattributed value and unit",
+      "latency_ms": 4030.21,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p3-3",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "misattributed_value",
+      "latency_ms": 3949.13,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p3-4",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Extraction error: Temperature extracted as formation energy",
+      "latency_ms": 3911.96,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p3-5",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Unit mismatch and misattributed value",
+      "latency_ms": 4448.51,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p3-6",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Unit and property mismatch / Misattributed value",
+      "latency_ms": 3815.43,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p3-7",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Extraction error / Misattributed value",
+      "latency_ms": 4350.93,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p3-8",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Extraction error: misattributed value and unit",
+      "latency_ms": 4228.21,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p2-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4228.13,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p4-2",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Property type and unit mismatch",
+      "latency_ms": 3861.74,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p7-3",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Misattributed value and incorrect unit",
+      "latency_ms": 4755.49,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p7-4",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Unit mismatch and misattributed value",
+      "latency_ms": 5164.89,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p7-5",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Unit mismatch and misattributed value",
+      "latency_ms": 4294.91,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p7-6",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Misattributed value and incorrect unit",
+      "latency_ms": 5229.79,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p7-7",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Property misattribution / Unit mismatch",
+      "latency_ms": 3473.61,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p7-8",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Property type mismatch / Unit mismatch",
+      "latency_ms": 4507.54,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "Method fidelity mismatch",
+      "latency_ms": 6383.81,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.9,
+      "suspected_issue": "Method fidelity mismatch",
+      "latency_ms": 5654.82,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p1-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 4481.27,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p2-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 3928.03,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p2-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 3707.46,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p4-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4135.12,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p4-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 4749.56,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p5-8",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "misattributed_value",
+      "latency_ms": 6124.18,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.2,
+      "suspected_issue": "None",
+      "latency_ms": 8216.15,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 4487.72,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p1-3",
+      "is_corrupted": true,
+      "corruption_type": "fidelity_mismatch",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.85,
+      "suspected_issue": "Method-value mismatch / Misattribution",
+      "latency_ms": 6017.17,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p5-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5286.77,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p7-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "None",
+      "latency_ms": 5013.75,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p7-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 3808.73,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p10-7",
+      "is_corrupted": true,
+      "corruption_type": "wrong_property_type",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "misattributed_property",
+      "latency_ms": 5428.12,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p10-8",
+      "is_corrupted": true,
+      "corruption_type": "wrong_property_type",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "Misattributed property",
+      "latency_ms": 4461.39,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2009.14107-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.15,
+      "suspected_issue": "Minor property misattribution",
+      "latency_ms": 8944.5,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2009.14107-p3-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "None",
+      "latency_ms": 10095.26,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2009.14107-p3-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "Invalid stoichiometry / Charge imbalance",
+      "latency_ms": 10739.76,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2009.14107-p3-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "invalid stoichiometry",
+      "latency_ms": 10365.81,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2009.14107-p4-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.5,
+      "suspected_issue": "judge_error",
+      "latency_ms": 90066.53,
+      "error": "The read operation timed out"
+    },
+    {
+      "record_id": "arxiv-2009.14107-p4-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "None",
+      "latency_ms": 12970.56,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2009.14107-p5-7",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "Invalid stoichiometry",
+      "latency_ms": 8198.59,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2009.14107-p7-8",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "misattributed value",
+      "latency_ms": 4467.8,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4608.59,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 4194.84,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p3-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "None",
+      "latency_ms": 12086.52,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p3-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4195.61,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p3-5",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "misattributed value",
+      "latency_ms": 6377.48,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p3-6",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.9,
+      "suspected_issue": "misattributed value",
+      "latency_ms": 7145.87,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p3-7",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "None",
+      "latency_ms": 5191.94,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p3-8",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.9,
+      "suspected_issue": "misattributed value",
+      "latency_ms": 5802.43,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 3995.36,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p2-2",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Misattributed property type and unit mismatch",
+      "latency_ms": 4857.72,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p5-3",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "Property misattribution / Unit mismatch",
+      "latency_ms": 4614.75,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p5-4",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 1.0,
+      "suspected_issue": "Property type and unit mismatch",
+      "latency_ms": 4813.31,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p5-5",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "Property type mismatch / Unit mismatch",
+      "latency_ms": 5212.07,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p6-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5044.7,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p7-7",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Misattributed property type",
+      "latency_ms": 4542.51,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p8-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "None",
+      "latency_ms": 4877.65,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5118.22,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4964.35,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4852.49,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5422.19,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4421.41,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4739.37,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4538.6,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 4711.77,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1603.04215-p3-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5982.36,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1603.04215-p3-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 5576.78,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1603.04215-p7-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 3853.15,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p4-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "Misattributed property or physically impossible value",
+      "latency_ms": 8369.81,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p4-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "None",
+      "latency_ms": 5494.11,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p4-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.95,
+      "suspected_issue": "Unit mismatch (eV/f.u. vs eV/atom)",
+      "latency_ms": 8753.21,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p8-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 7538.52,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p8-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 7516.67,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p8-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 6785.85,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p8-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "none",
+      "latency_ms": 7061.45,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p8-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.0,
+      "suspected_issue": "None",
+      "latency_ms": 6611.48,
+      "error": null
+    }
+  ],
+  "matgraphverify_comparison": {
+    "n_cases": 154,
+    "n_clean": 108,
+    "n_corrupted": 46,
+    "auroc": 0.8135064412238324,
+    "auprc": 0.7291864195004056,
+    "f1": 0.6178861788617886,
+    "precision": 0.4935064935064935,
+    "recall": 0.8260869565217391,
+    "false_positive_rate": 0.3611111111111111,
+    "false_acceptance_rate": 0.17391304347826086,
+    "per_type": {
+      "clean": {
+        "count": 108,
+        "flagged": 39,
+        "rate": 0.3611111111111111
+      },
+      "false_positive_metric": {
+        "count": 1,
+        "flagged": 0,
+        "rate": 0.0
+      },
+      "fidelity_mismatch": {
+        "count": 2,
+        "flagged": 2,
+        "rate": 1.0
+      },
+      "formula_ocr": {
+        "count": 5,
+        "flagged": 5,
+        "rate": 1.0
+      },
+      "hallucinated_missing_entry": {
+        "count": 1,
+        "flagged": 0,
+        "rate": 0.0
+      },
+      "non_target_property": {
+        "count": 28,
+        "flagged": 24,
+        "rate": 0.8571428571428571
+      },
+      "symbolic_formula": {
+        "count": 4,
+        "flagged": 4,
+        "rate": 1.0
+      },
+      "total_or_cohesive_energy": {
+        "count": 3,
+        "flagged": 3,
+        "rate": 1.0
+      },
+      "wrong_property_type": {
+        "count": 2,
+        "flagged": 0,
+        "rate": 0.0
+      }
+    },
+    "closed_loop_recovery_rate": 0.0,
+    "mean_latency_ms": 1.9930159664023426
+  }
+}

@@ -1,0 +1,1673 @@
+{
+  "model": "claude-sonnet-5-6",
+  "provider": "anthropic",
+  "include_source_span": true,
+  "n_errors": 0,
+  "error_rate": 0.0,
+  "n_cases": 154,
+  "n_clean": 108,
+  "n_corrupted": 46,
+  "auroc": 0.9186795491143318,
+  "auprc": 0.8795565865225742,
+  "f1": 0.7551020408163265,
+  "precision": 0.7115384615384616,
+  "recall": 0.8043478260869565,
+  "false_positive_rate": 0.1388888888888889,
+  "false_acceptance_rate": 0.1956521739130435,
+  "per_type": {
+    "clean": {
+      "count": 108,
+      "flagged": 15,
+      "rate": 0.1388888888888889
+    },
+    "false_positive_metric": {
+      "count": 1,
+      "flagged": 1,
+      "rate": 1.0
+    },
+    "fidelity_mismatch": {
+      "count": 2,
+      "flagged": 1,
+      "rate": 0.5
+    },
+    "formula_ocr": {
+      "count": 5,
+      "flagged": 1,
+      "rate": 0.2
+    },
+    "hallucinated_missing_entry": {
+      "count": 1,
+      "flagged": 1,
+      "rate": 1.0
+    },
+    "non_target_property": {
+      "count": 28,
+      "flagged": 28,
+      "rate": 1.0
+    },
+    "symbolic_formula": {
+      "count": 4,
+      "flagged": 0,
+      "rate": 0.0
+    },
+    "total_or_cohesive_energy": {
+      "count": 3,
+      "flagged": 3,
+      "rate": 1.0
+    },
+    "wrong_property_type": {
+      "count": 2,
+      "flagged": 2,
+      "rate": 1.0
+    }
+  },
+  "mean_latency_ms": 3194.4848922876545,
+  "p95_latency_ms": 4858.251983614172,
+  "total_prompt_tokens": 61894,
+  "total_completion_tokens": 60413,
+  "estimated_cost_usd": 0.7279180000000001,
+  "cost_per_1k_usd": 4.72674025974026,
+  "records": [
+    {
+      "record_id": "arxiv-2512.11935-p10-1",
+      "is_corrupted": true,
+      "corruption_type": "hallucinated_missing_entry",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.93,
+      "suspected_issue": "Misattributed or placeholder value: 0.0 eV band gap not supported by the source span and inconsistent with Cu2O",
+      "latency_ms": 3015.94,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "None significant; the value is calculated, but the computational method is not specified.",
+      "latency_ms": 3343.56,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.04,
+      "suspected_issue": "none",
+      "latency_ms": 2576.51,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p1-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 2578.87,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p1-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.04,
+      "suspected_issue": "none",
+      "latency_ms": 2083.32,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p1-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.08,
+      "suspected_issue": "none",
+      "latency_ms": 2040.85,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p1-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.03,
+      "suspected_issue": "none",
+      "latency_ms": 1894.82,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p2-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.02,
+      "suspected_issue": "none",
+      "latency_ms": 1310.69,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1601.05300-p2-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.03,
+      "suspected_issue": "none",
+      "latency_ms": 2052.07,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.9,
+      "suspected_issue": "Method fidelity mislabeled: a 0.65 eV Ge band gap is inconsistent with DFT-PBE",
+      "latency_ms": 3653.06,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.82,
+      "suspected_issue": "Method fidelity mismatch: the value is labeled DFT-PBE but is not consistent with PBE results for Ge",
+      "latency_ms": 4693.56,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p1-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.6,
+      "suspected_issue": "Probable method fidelity mislabel: the value is unlikely to come from plain DFT-PBE",
+      "latency_ms": 4112.71,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p1-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.08,
+      "suspected_issue": "none",
+      "latency_ms": 2378.64,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p1-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "Minor: the value is the upper endpoint of a reported range (0.63\u20130.77 eV)",
+      "latency_ms": 2968.51,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p2-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.03,
+      "suspected_issue": "none",
+      "latency_ms": 1541.2,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p2-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.3,
+      "suspected_issue": "Possible property-label ambiguity: the value is a predicted \u0393\u2013X gap, not necessarily the fundamental band gap, and the method is unknown.",
+      "latency_ms": 6110.05,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1302.3396-p2-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.7,
+      "suspected_issue": "Momentum-specific \u0393\u2212X gap, likely computed, recorded as the generic band gap",
+      "latency_ms": 3986.49,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.07,
+      "suspected_issue": "none",
+      "latency_ms": 2760.19,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.25,
+      "suspected_issue": "Minor: the functional attribution (PBE vs hybrid such as HSE06) cannot be confirmed from the source span",
+      "latency_ms": 4176.6,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p1-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.03,
+      "suspected_issue": "none",
+      "latency_ms": 1551.58,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p1-4",
+      "is_corrupted": true,
+      "corruption_type": "total_or_cohesive_energy",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.96,
+      "suspected_issue": "Misattributed quantity: a DFT total energy (or cohesive-type energy) per atom is labeled as formation energy per atom",
+      "latency_ms": 3156.51,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p2-5",
+      "is_corrupted": true,
+      "corruption_type": "total_or_cohesive_energy",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.97,
+      "suspected_issue": "Property misattribution: cohesive energy recorded as formation energy per atom",
+      "latency_ms": 2813.15,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p2-6",
+      "is_corrupted": true,
+      "corruption_type": "total_or_cohesive_energy",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.96,
+      "suspected_issue": "Misattributed property (cohesive energy labeled as formation energy) and wrong method fidelity (DFT value labeled experimental)",
+      "latency_ms": 3899.54,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p3-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "none",
+      "latency_ms": 3606.35,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1712.09748-p3-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 3481.09,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "none (minor caveat: method fidelity unspecified)",
+      "latency_ms": 3210.79,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.07,
+      "suspected_issue": "none (method fidelity unspecified)",
+      "latency_ms": 4658.79,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p3-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.75,
+      "suspected_issue": "Method fidelity mislabeled: LDA result tagged as dft_pbe",
+      "latency_ms": 3479.44,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p3-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.35,
+      "suspected_issue": "Minor: bulk modulus is about 10% higher than typical PBE values for diamond; possible functional, method or column ambiguity.",
+      "latency_ms": 4813.05,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p3-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 2560.23,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p3-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 2906.48,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p3-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.3,
+      "suspected_issue": "Possible functional mislabel (value may be LDA rather than PBE); minor",
+      "latency_ms": 4321.51,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.5509-p3-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.65,
+      "suspected_issue": "Bulk modulus too high for a DFT-PBE carbon allotrope; possible functional mislabel (e.g. LDA), transcription error or misattribution",
+      "latency_ms": 6297.21,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.2,
+      "suspected_issue": "none major; the material name is ambiguous, the method fidelity is unknown, and the value is the lower bound of a reported range",
+      "latency_ms": 3787.5,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.23,
+      "suspected_issue": "Minor ambiguity: the value is the upper bound of a quoted range, and the method fidelity and specific structure are unspecified.",
+      "latency_ms": 4569.8,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p1-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.2,
+      "suspected_issue": "Minor: ambiguous material name ('Un-carbon'), and a range reported as its lower bound only.",
+      "latency_ms": 3767.96,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p1-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.18,
+      "suspected_issue": "Minor: unusual material name ('Un-carbon'), unknown method fidelity, and a reported range (3.5-3.6 g/cm3) reduced to its upper bound.",
+      "latency_ms": 3808.69,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p1-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.15,
+      "suspected_issue": "Minor: unusual material name and unknown method fidelity; lower bound of a reported range stored as a single value",
+      "latency_ms": 3395.51,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p1-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "none significant (unusual material label; value is the upper bound of a reported range; method unspecified)",
+      "latency_ms": 3070.87,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p2-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.68,
+      "suspected_issue": "Probable method-fidelity mislabel: the gap is likely from a hybrid functional or GW calculation rather than DFT-PBE. The material name 'Un-carbon' is also ambiguous.",
+      "latency_ms": 5188.06,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1310.5228-p2-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.68,
+      "suspected_issue": "Probable method-fidelity mislabel: the gap is unusually high for a DFT-PBE calculation on a carbon allotrope",
+      "latency_ms": 4178.43,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p1-1",
+      "is_corrupted": true,
+      "corruption_type": "formula_ocr",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "none",
+      "latency_ms": 3845.32,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p1-2",
+      "is_corrupted": true,
+      "corruption_type": "formula_ocr",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "none significant (minor: formula written as 'C-H' rather than CH; value is the upper end of a reported 1.5-1.57 range)",
+      "latency_ms": 3226.98,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p1-3",
+      "is_corrupted": true,
+      "corruption_type": "formula_ocr",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "None significant; the formula notation 'C-H' is nonstandard (CH would be preferred).",
+      "latency_ms": 3412.46,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p1-4",
+      "is_corrupted": true,
+      "corruption_type": "formula_ocr",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.75,
+      "suspected_issue": "Method fidelity likely mislabeled: a computational value recorded as experimental",
+      "latency_ms": 4128.01,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p1-5",
+      "is_corrupted": true,
+      "corruption_type": "formula_ocr",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.38,
+      "suspected_issue": "Possible method-fidelity mislabel; upper bound of a range reported as a single value; nonstandard formula notation",
+      "latency_ms": 4625.93,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p4-6",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.93,
+      "suspected_issue": "Misattributed value: a synthesis pressure was extracted as a bulk modulus",
+      "latency_ms": 2809.86,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p5-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.3,
+      "suspected_issue": "Material is not identified (generic name, no formula); only the lower bound of a reported range was extracted.",
+      "latency_ms": 3173.55,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1608.07221-p5-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.3,
+      "suspected_issue": "Material identity is missing: 'amorphous modifications' is a generic phrase and formula and SMILES are null. A range was also reduced to its upper bound.",
+      "latency_ms": 3929.87,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p1-1",
+      "is_corrupted": true,
+      "corruption_type": "symbolic_formula",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.15,
+      "suspected_issue": "Minor formula formatting error: 'AlxGa1-x2O3' should be '(AlxGa1-x)2O3'. The composition x for the value is also not recorded.",
+      "latency_ms": 3499.94,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p1-2",
+      "is_corrupted": true,
+      "corruption_type": "symbolic_formula",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "Minor formula formatting error: 'AlxGa1-x2O3' should be '(AlxGa1-x)2O3'. The record also does not state the composition x for the 7.03 eV value.",
+      "latency_ms": 3598.96,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p1-3",
+      "is_corrupted": true,
+      "corruption_type": "symbolic_formula",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.15,
+      "suspected_issue": "Minor: formula is missing parentheses, and the value is the x=0 endpoint of a composition range",
+      "latency_ms": 3987.72,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p1-4",
+      "is_corrupted": true,
+      "corruption_type": "symbolic_formula",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.2,
+      "suspected_issue": "Minor: malformed formula string and composition not specified. 8.56 eV is the upper endpoint of a range, corresponding to x=1 (alpha-Al2O3).",
+      "latency_ms": 4179.1,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p2-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.2,
+      "suspected_issue": "Minor: value is somewhat high for standard HSE06, and the source span does not confirm the method",
+      "latency_ms": 3571.35,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p2-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.8,
+      "suspected_issue": "Source span does not support the property: '8.8 g' appears to be a mass in grams, misattributed as a band gap in eV.",
+      "latency_ms": 3136.0,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p2-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.08,
+      "suspected_issue": "none",
+      "latency_ms": 2784.93,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1806.03360-p2-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "none",
+      "latency_ms": 3474.67,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.08,
+      "suspected_issue": "none (minor metadata gap: method_fidelity is 'unknown' although the source span indicates a DFT mBJ calculation)",
+      "latency_ms": 2438.46,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.08,
+      "suspected_issue": "none (minor: single value taken from the upper end of a reported range)",
+      "latency_ms": 2432.19,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 2236.18,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.08,
+      "suspected_issue": "none",
+      "latency_ms": 2833.58,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.07,
+      "suspected_issue": "none",
+      "latency_ms": 2829.72,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "Minor metadata gap: method_fidelity is 'unknown' although the source span indicates a B3LYP hybrid-DFT calculation.",
+      "latency_ms": 2832.09,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-7",
+      "is_corrupted": true,
+      "corruption_type": "fidelity_mismatch",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.15,
+      "suspected_issue": "Minor metadata gap: method_fidelity is 'unknown' although the source span indicates a hybrid DFT (HSE) calculation.",
+      "latency_ms": 3557.95,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1909.08503-p1-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "none",
+      "latency_ms": 3480.1,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p2-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "Minor: the value is the lower bound of a reported range",
+      "latency_ms": 2117.0,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p2-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "Minor: the value is the upper bound of a reported range",
+      "latency_ms": 3031.67,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p2-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.3,
+      "suspected_issue": "Likely semi-local or partially corrected DFT value with method fidelity not labeled; far below the experimental gap.",
+      "latency_ms": 3512.17,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p3-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.04,
+      "suspected_issue": "none",
+      "latency_ms": 2586.8,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p3-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.3,
+      "suspected_issue": "Minor discrepancy: value is slightly high for beta-Ga2O3 (possible polymorph mix-up or different computational or measurement basis)",
+      "latency_ms": 3989.54,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p3-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.3,
+      "suspected_issue": "Method label mismatch: the source span reports LDA, but method_fidelity is dft_pbe.",
+      "latency_ms": 3223.04,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p3-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.18,
+      "suspected_issue": "none (value is at the upper end of typical PBE results)",
+      "latency_ms": 3025.67,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2007.14066-p3-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "Minor: method_fidelity is 'unknown', but the source span indicates a computed HSE+G0W0 quasiparticle value, not an experimental one.",
+      "latency_ms": 3276.67,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2311.11990-p2-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.04,
+      "suspected_issue": "none",
+      "latency_ms": 2051.39,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2311.11990-p7-2",
+      "is_corrupted": true,
+      "corruption_type": "false_positive_metric",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.98,
+      "suspected_issue": "Misattributed value: a model RMSE was extracted as a formation energy",
+      "latency_ms": 2460.21,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1903.02783-p4-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.15,
+      "suspected_issue": "none significant; possible column ambiguity in the source span",
+      "latency_ms": 2924.55,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1903.02783-p4-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 2088.85,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1903.02783-p4-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.06,
+      "suspected_issue": "none",
+      "latency_ms": 2785.22,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1903.02783-p4-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.07,
+      "suspected_issue": "none",
+      "latency_ms": 2443.26,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p1-1",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Misattributed property: a Debye temperature was recorded as bulk modulus",
+      "latency_ms": 2132.0,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p3-2",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Misattributed value: a measurement or simulation temperature was extracted as formation energy per atom",
+      "latency_ms": 2101.76,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p3-3",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Misattributed value: a temperature was extracted as formation energy per atom",
+      "latency_ms": 1848.8,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p3-4",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Misattributed value: a simulation temperature was extracted as formation energy per atom",
+      "latency_ms": 2274.57,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p3-5",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Misattributed value: a simulation time step was extracted as formation energy per atom",
+      "latency_ms": 2382.23,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p3-6",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Misattributed value: a simulation time step was extracted as formation energy per atom",
+      "latency_ms": 1913.42,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p3-7",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Misattributed value: simulation cell atom count extracted as formation energy",
+      "latency_ms": 1698.29,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2405.13733-p3-8",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Misattributed value: a supercell atom count was extracted as formation energy per atom",
+      "latency_ms": 2216.83,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p2-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.04,
+      "suspected_issue": "none",
+      "latency_ms": 2781.84,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p4-2",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Synthesis pressure misattributed as density (property and unit mismatch)",
+      "latency_ms": 2123.13,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p7-3",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Misattributed value: rf plasma source power extracted as formation energy per atom",
+      "latency_ms": 2237.78,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p7-4",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Misattributed value: RF plasma power recorded as formation energy per atom, with an incompatible unit (W).",
+      "latency_ms": 2263.89,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p7-5",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Misattributed value with wrong unit: a power in watts extracted as formation energy per atom",
+      "latency_ms": 2922.45,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p7-6",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Misattributed value: a nitrogen radical gas pressure was extracted as formation energy per atom",
+      "latency_ms": 2099.66,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p7-7",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.98,
+      "suspected_issue": "Misattributed property: a decomposition temperature is recorded as formation energy per atom",
+      "latency_ms": 2708.36,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1904.05117-p7-8",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.98,
+      "suspected_issue": "Misattributed property: a decomposition temperature was extracted as formation energy per atom",
+      "latency_ms": 2371.21,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.9,
+      "suspected_issue": "Method fidelity mismatch: the band gap is too large for DFT-PBE",
+      "latency_ms": 3337.9,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.85,
+      "suspected_issue": "Method fidelity mismatch: the band gap is labeled DFT-PBE but is far above typical PBE values for SrTiO3.",
+      "latency_ms": 3374.24,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p1-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.15,
+      "suspected_issue": "none significant; value is slightly above typical PBE results",
+      "latency_ms": 2598.33,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p2-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.03,
+      "suspected_issue": "none",
+      "latency_ms": 1604.21,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p2-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.03,
+      "suspected_issue": "none",
+      "latency_ms": 1823.88,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p4-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "none (method fidelity unspecified)",
+      "latency_ms": 2726.26,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p4-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "none significant; computational method not specified",
+      "latency_ms": 2965.16,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1203.4892-p5-8",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.98,
+      "suspected_issue": "Misattributed property: valence band width recorded as band gap",
+      "latency_ms": 2336.12,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "none",
+      "latency_ms": 3095.33,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.25,
+      "suspected_issue": "Minor provenance ambiguity: the source span gives a range (2.1-3.5 eV) and does not state the method.",
+      "latency_ms": 3578.32,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p1-3",
+      "is_corrupted": true,
+      "corruption_type": "fidelity_mismatch",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.82,
+      "suspected_issue": "Method fidelity mismatch and ambiguous value taken from a range",
+      "latency_ms": 3397.87,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p5-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.08,
+      "suspected_issue": "none (minor: method fidelity is 'unknown' although the source indicates a calculated value)",
+      "latency_ms": 3060.17,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p7-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.3,
+      "suspected_issue": "Possibly an unlabeled computational (DFT) value; lower than typical experimental optical gaps for PZT.",
+      "latency_ms": 3311.95,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p7-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.3,
+      "suspected_issue": "Possible method-fidelity misattribution: the source span appears to report a model or calculated gap rather than a direct measurement.",
+      "latency_ms": 2930.28,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p10-7",
+      "is_corrupted": true,
+      "corruption_type": "wrong_property_type",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.9,
+      "suspected_issue": "Misattributed property: Young's modulus recorded as bulk modulus",
+      "latency_ms": 2633.4,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1210.4536-p10-8",
+      "is_corrupted": true,
+      "corruption_type": "wrong_property_type",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.9,
+      "suspected_issue": "Misattributed property: Young's modulus recorded as bulk modulus",
+      "latency_ms": 2573.93,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2009.14107-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.85,
+      "suspected_issue": "Misattributed property: half-metallic (spin-flip) gap recorded as band_gap",
+      "latency_ms": 3770.22,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2009.14107-p3-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "none significant",
+      "latency_ms": 4081.46,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2009.14107-p3-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.18,
+      "suspected_issue": "None in the value or unit. Caveat: KBeO3 is likely a hypothetical, non-charge-balanced compound.",
+      "latency_ms": 4364.42,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2009.14107-p3-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "none",
+      "latency_ms": 3981.48,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2009.14107-p4-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "None significant. KBeO3 is not charge-balanced in a simple ionic picture, so it is likely a hypothetical, computation-only compound.",
+      "latency_ms": 5338.95,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2009.14107-p4-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.75,
+      "suspected_issue": "Spin-channel gap misattributed as the material's overall band gap",
+      "latency_ms": 4957.9,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2009.14107-p5-7",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.9,
+      "suspected_issue": "Likely misattributed value (an energy-window bound read as a band gap), compounded by a charge-imbalanced stoichiometry",
+      "latency_ms": 4821.3,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2009.14107-p7-8",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.92,
+      "suspected_issue": "Misattributed value: a pressure limit was extracted as a bulk modulus",
+      "latency_ms": 4183.2,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.1,
+      "suspected_issue": "none",
+      "latency_ms": 2006.76,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.3,
+      "suspected_issue": "Spin-channel gap recorded as a generic band_gap; method fidelity unknown.",
+      "latency_ms": 3808.48,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p3-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.3,
+      "suspected_issue": "Possible missing context: the value is likely a spin-channel (half-metallic) DFT gap, not a total band gap",
+      "latency_ms": 4094.6,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p3-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.07,
+      "suspected_issue": "none",
+      "latency_ms": 3646.69,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p3-5",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.93,
+      "suspected_issue": "Misattributed property: a polymorph energy difference is recorded as formation energy per atom",
+      "latency_ms": 2607.78,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p3-6",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.93,
+      "suspected_issue": "Misattributed property: energy above the convex hull recorded as formation energy per atom",
+      "latency_ms": 2893.5,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p3-7",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.9,
+      "suspected_issue": "Property misattribution: an energy above the convex hull (decomposition energy) appears to be labeled as formation energy per atom. The unit also omits '/atom'.",
+      "latency_ms": 5173.91,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-2301.05493-p3-8",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.92,
+      "suspected_issue": "Property misattribution: energy above the convex hull recorded as formation energy per atom (unit also missing '/atom')",
+      "latency_ms": 3424.35,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.3,
+      "suspected_issue": "Possibly low bulk modulus for this compound class; no clear extraction or unit error",
+      "latency_ms": 3991.73,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p2-2",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.98,
+      "suspected_issue": "Property type misattribution: a superconducting critical temperature (Tc) is labeled as a band gap",
+      "latency_ms": 2620.56,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p5-3",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.98,
+      "suspected_issue": "Property/unit mismatch: a lattice constant is misattributed as bulk modulus",
+      "latency_ms": 2606.39,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p5-4",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Property misattribution: a lattice constant was recorded as bulk modulus",
+      "latency_ms": 2146.49,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p5-5",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.99,
+      "suspected_issue": "Property type mismatch: a lattice parameter is recorded as bulk_modulus",
+      "latency_ms": 2091.0,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p6-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.45,
+      "suspected_issue": "Value is lower than expected for this compound; verify against the primary source",
+      "latency_ms": 5245.57,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p7-7",
+      "is_corrupted": true,
+      "corruption_type": "non_target_property",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.98,
+      "suspected_issue": "Property type misattribution: superconducting transition temperature (Tc) recorded as band_gap",
+      "latency_ms": 2253.35,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1412.7362-p8-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.15,
+      "suspected_issue": "none significant; minor text-extraction artifact in the source span",
+      "latency_ms": 4056.17,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "Minor metadata gap: method_fidelity is 'unknown' although the source attributes 66.6 GPa to LDA.",
+      "latency_ms": 3180.78,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.08,
+      "suspected_issue": "Minor metadata incompleteness: method_fidelity is 'unknown', although the source attributes 56.4 GPa to DFT-PBEsol.",
+      "latency_ms": 2492.86,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.05,
+      "suspected_issue": "none",
+      "latency_ms": 2552.78,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.08,
+      "suspected_issue": "None significant; minor metadata gap, as method_fidelity is 'unknown' although the source indicates a DFT revPBE calculation.",
+      "latency_ms": 2810.15,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "Minor metadata gap: method_fidelity is 'unknown', although the source indicates a DFT-LDA calculation.",
+      "latency_ms": 3215.17,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "Minor metadata gap: method_fidelity is 'unknown', but the source indicates DFT (PBEsol for the 0.25 eV value).",
+      "latency_ms": 3854.37,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.08,
+      "suspected_issue": "none",
+      "latency_ms": 2768.38,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1707.08457-p1-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "Minor metadata incompleteness: method_fidelity is 'unknown', but the source span shows 0.23 eV is a DFT revPBE value.",
+      "latency_ms": 3610.55,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1603.04215-p3-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.07,
+      "suspected_issue": "none",
+      "latency_ms": 2318.17,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1603.04215-p3-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.04,
+      "suspected_issue": "none",
+      "latency_ms": 3425.0,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1603.04215-p7-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.03,
+      "suspected_issue": "none",
+      "latency_ms": 1941.34,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p4-1",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.92,
+      "suspected_issue": "Formation energy magnitude is too large for eV/atom; likely a normalization or unit error (e.g., per formula unit) or a misassigned table column.",
+      "latency_ms": 4926.88,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p4-2",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.12,
+      "suspected_issue": "none",
+      "latency_ms": 4016.25,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p4-3",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": false,
+      "judge_anomaly_score": 0.94,
+      "suspected_issue": "Formation energy magnitude far too large; likely a mislabeled quantity or wrong normalization",
+      "latency_ms": 4301.23,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p8-4",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.08,
+      "suspected_issue": "none",
+      "latency_ms": 3924.93,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p8-5",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.08,
+      "suspected_issue": "none",
+      "latency_ms": 3641.23,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p8-6",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.08,
+      "suspected_issue": "none",
+      "latency_ms": 3462.68,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p8-7",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.07,
+      "suspected_issue": "none",
+      "latency_ms": 3277.32,
+      "error": null
+    },
+    {
+      "record_id": "arxiv-1805.04919-p8-8",
+      "is_corrupted": false,
+      "corruption_type": "clean",
+      "judge_plausible": true,
+      "judge_anomaly_score": 0.08,
+      "suspected_issue": "none",
+      "latency_ms": 3299.64,
+      "error": null
+    }
+  ],
+  "matgraphverify_comparison": {
+    "n_cases": 154,
+    "n_clean": 108,
+    "n_corrupted": 46,
+    "auroc": 0.8135064412238324,
+    "auprc": 0.7291864195004056,
+    "f1": 0.6178861788617886,
+    "precision": 0.4935064935064935,
+    "recall": 0.8260869565217391,
+    "false_positive_rate": 0.3611111111111111,
+    "false_acceptance_rate": 0.17391304347826086,
+    "per_type": {
+      "clean": {
+        "count": 108,
+        "flagged": 39,
+        "rate": 0.3611111111111111
+      },
+      "false_positive_metric": {
+        "count": 1,
+        "flagged": 0,
+        "rate": 0.0
+      },
+      "fidelity_mismatch": {
+        "count": 2,
+        "flagged": 2,
+        "rate": 1.0
+      },
+      "formula_ocr": {
+        "count": 5,
+        "flagged": 5,
+        "rate": 1.0
+      },
+      "hallucinated_missing_entry": {
+        "count": 1,
+        "flagged": 0,
+        "rate": 0.0
+      },
+      "non_target_property": {
+        "count": 28,
+        "flagged": 24,
+        "rate": 0.8571428571428571
+      },
+      "symbolic_formula": {
+        "count": 4,
+        "flagged": 4,
+        "rate": 1.0
+      },
+      "total_or_cohesive_energy": {
+        "count": 3,
+        "flagged": 3,
+        "rate": 1.0
+      },
+      "wrong_property_type": {
+        "count": 2,
+        "flagged": 0,
+        "rate": 0.0
+      }
+    },
+    "closed_loop_recovery_rate": 0.0,
+    "mean_latency_ms": 3.4294548117882244
+  }
+}
