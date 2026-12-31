@@ -426,6 +426,28 @@ def test_ui_server_endpoints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
         json.dumps({"auroc": 0.9069, "records": [{"record_id": "drop-me"}]}),
         encoding="utf-8",
     )
+    (report_dir / "llm_judge_multi_v1.json").write_text(
+        json.dumps(
+            {
+                "n_cases": 720,
+                "model_summaries": {"gemini-3.8-flash": {"auroc": 0.9795}},
+                "records": [{"id": "drop"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (report_dir / "hybrid_cascade_results.json").write_text(
+        json.dumps(
+            {
+                "matphysbench_real": {
+                    "alpha_sweep": {"alpha_0.01": {"f1": 0.7347}},
+                    "clean_fp_root_causes_alpha_0_05": {"total_clean": 108, "items": [{"drop": 1}]},
+                    "hybrid_cascade": {"cascades": {"gemini-3.8-flash": {}}, "rows": [{"drop": 2}]},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
     sample_case = {
         "record": ExtractedRecord(
             record_id="case-0",
@@ -452,6 +474,7 @@ def test_ui_server_endpoints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     status, html = _call_handler(handler_cls, "GET", "/")
     assert status == 200
     assert b"MatGraphVerify" in html
+    assert b'value="anthropic"' in html
 
     status, st_raw = _call_handler(handler_cls, "GET", "/api/state")
     assert status == 200
@@ -467,6 +490,13 @@ def test_ui_server_endpoints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     assert st_json["real_results"]["n_annotated"] == 154
     assert st_json["llm_judge_v1"]["auroc"] == pytest.approx(0.9069)
     assert "records" not in st_json["llm_judge_v1"]
+    multi_v1 = st_json["llm_judge_multi_v1"]
+    assert multi_v1["model_summaries"]["gemini-3.8-flash"]["auroc"] == pytest.approx(0.9795)
+    assert "records" not in multi_v1
+    real_hc = st_json["hybrid_cascade"]["matphysbench_real"]
+    assert real_hc["alpha_sweep"]["alpha_0.01"]["f1"] == pytest.approx(0.7347)
+    assert "rows" not in real_hc["hybrid_cascade"]
+    assert "items" not in real_hc["clean_fp_root_causes_alpha_0_05"]
 
     status, case_raw = _call_handler(handler_cls, "GET", "/api/case/0")
     assert status == 200

@@ -148,6 +148,9 @@ class AppState:
     real_results: dict[str, Any]
     llm_judge_v1: dict[str, Any]
     llm_judge_real: dict[str, Any]
+    llm_judge_multi_v1: dict[str, Any]
+    llm_judge_multi_real: dict[str, Any]
+    hybrid_cascade: dict[str, Any]
     cases: list[dict[str, Any]]
     cases_summary: list[dict[str, Any]]
     throughput: dict[str, float]
@@ -168,6 +171,30 @@ def _load_optional_report(
     for key in strip_keys:
         payload.pop(key, None)
     return payload
+
+
+def _compact_hybrid_report(report_dir: Path | None) -> dict[str, Any]:
+    raw = _load_optional_report(report_dir, "hybrid_cascade_results.json")
+    if not raw:
+        return {}
+    out: dict[str, Any] = {}
+    for suite_key in ("matphysbench_v1", "matphysbench_real"):
+        section = raw.get(suite_key)
+        if not isinstance(section, dict):
+            continue
+        compact_sec: dict[str, Any] = {}
+        if "alpha_sweep" in section:
+            compact_sec["alpha_sweep"] = section["alpha_sweep"]
+        fp_causes = section.get("clean_fp_root_causes_alpha_0_05")
+        if isinstance(fp_causes, dict):
+            compact_sec["clean_fp_root_causes_alpha_0_05"] = {
+                k: v for k, v in fp_causes.items() if k != "items"
+            }
+        hc = section.get("hybrid_cascade")
+        if isinstance(hc, dict):
+            compact_sec["hybrid_cascade"] = {k: v for k, v in hc.items() if k != "rows"}
+        out[suite_key] = compact_sec
+    return out
 
 
 def _extract_structure_summary(record: ExtractedRecord) -> dict[str, Any]:
@@ -256,6 +283,13 @@ def load_app_state(
     llm_judge_real = _load_optional_report(
         report_dir, "llm_judge_real_results.json", strip_keys=("records",)
     )
+    llm_judge_multi_v1 = _load_optional_report(
+        report_dir, "llm_judge_multi_v1.json", strip_keys=("records",)
+    )
+    llm_judge_multi_real = _load_optional_report(
+        report_dir, "llm_judge_multi_real.json", strip_keys=("records",)
+    )
+    hybrid_cascade = _compact_hybrid_report(report_dir)
     cases: list[dict[str, Any]] = []
     if report_dir:
         jsonl_path = report_dir / "matphysbench_v1.jsonl"
@@ -283,6 +317,9 @@ def load_app_state(
         real_results=real_results,
         llm_judge_v1=llm_judge_v1,
         llm_judge_real=llm_judge_real,
+        llm_judge_multi_v1=llm_judge_multi_v1,
+        llm_judge_multi_real=llm_judge_multi_real,
+        hybrid_cascade=hybrid_cascade,
         cases=cases,
         cases_summary=cases_summary,
         throughput={
@@ -342,6 +379,9 @@ def make_handler(state: AppState) -> type[BaseHTTPRequestHandler]:
                         "real_results": state.real_results,
                         "llm_judge_v1": state.llm_judge_v1,
                         "llm_judge_real": state.llm_judge_real,
+                        "llm_judge_multi_v1": state.llm_judge_multi_v1,
+                        "llm_judge_multi_real": state.llm_judge_multi_real,
+                        "hybrid_cascade": state.hybrid_cascade,
                         "throughput": state.throughput,
                         "presets": DEFAULT_PRESETS,
                         "cases_summary": state.cases_summary,
