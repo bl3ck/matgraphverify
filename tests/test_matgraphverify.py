@@ -2006,3 +2006,204 @@ def test_anthropic_and_openai_reasoning_multi_provider_e2e(
     assert "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" in seen_urls
     assert "https://api.openai.com/v1/chat/completions" in seen_urls
     assert "https://api.anthropic.com/v1/messages" in seen_urls
+
+
+def test_wilson_and_stratified_bootstrap_cis() -> None:
+    from matgraphverify.llm_judge import (
+        stratified_bootstrap_auc_cis,
+        wilson_confidence_interval,
+    )
+
+    ci_all = wilson_confidence_interval(5, 5)
+    assert ci_all["estimate"] == pytest.approx(1.0)
+    assert ci_all["low"] == pytest.approx(0.5655085, rel=1e-4)
+    assert ci_all["high"] == pytest.approx(1.0)
+
+    ci_zero = wilson_confidence_interval(0, 4)
+    assert ci_zero["estimate"] == pytest.approx(0.0)
+    assert ci_zero["low"] == pytest.approx(0.0)
+    assert ci_zero["high"] == pytest.approx(0.4899, rel=1e-3)
+
+    ci_mid = wilson_confidence_interval(38, 46)
+    assert ci_mid["low"] < ci_mid["estimate"] < ci_mid["high"]
+    assert ci_mid["low"] >= 0.0 and ci_mid["high"] <= 1.0
+
+    with pytest.raises(ValueError, match="total must be positive"):
+        wilson_confidence_interval(0, 0)
+    with pytest.raises(ValueError, match="successes must satisfy"):
+        wilson_confidence_interval(6, 5)
+
+    y_true = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1]
+    y_score = [0.05, 0.12, 0.25, 0.40, 0.30, 0.60, 0.72, 0.85, 0.91, 0.98]
+    boot1 = stratified_bootstrap_auc_cis(y_true, y_score, n_bootstrap=200, seed=42)
+    boot2 = stratified_bootstrap_auc_cis(y_true, y_score, n_bootstrap=200, seed=42)
+    assert boot1 == boot2
+    assert boot1["auroc"]["estimate"] == pytest.approx(1.0)
+    assert boot1["auroc"]["low"] == pytest.approx(1.0)
+    assert boot1["auroc"]["high"] == pytest.approx(1.0)
+    assert boot1["auprc"]["low"] <= boot1["auprc"]["estimate"] <= boot1["auprc"]["high"]
+
+    with pytest.raises(ValueError, match="Both positive and negative"):
+        stratified_bootstrap_auc_cis([0, 0, 0], [0.1, 0.2, 0.3], n_bootstrap=50)
+
+
+def test_evaluate_hybrid_cascade_policies_local(tmp_path: Path) -> None:
+    from matgraphverify.benchmark import BenchmarkCase
+    from matgraphverify.llm_judge import evaluate_hybrid_cascade
+
+    model = CrystalPlausibilityGNN(hidden_dim=16, num_layers=1)
+    model.set_target_stats(
+        {
+            PropertyType.BAND_GAP: (1.0, 0.5),
+            PropertyType.FORMATION_ENERGY: (-1.0, 0.5),
+            PropertyType.BULK_MODULUS: (80.0, 20.0),
+            PropertyType.DENSITY: (4.0, 1.0),
+        }
+    )
+    cal = FidelityConformalCalibrator()
+    for prop in PropertyType:
+        cal.fit_group(
+            prop,
+            MethodFidelity.DFT_PBE,
+            y_true=np.array([1.0, 1.0, 1.0]),
+            y_pred=np.array([1.0, 1.0, 1.0]),
+            sigma_pred=np.array([0.4, 0.4, 0.4]),
+            min_sigma=0.3,
+        )
+    verifier = MatGraphVerifier(model=model, calibrator=cal)
+
+    cases = [
+        # Clean case passed by both MGV and LLM
+        BenchmarkCase(
+            record=ExtractedRecord(
+                record_id="c-clean-ok",
+                material_name="Si",
+                formula="Si",
+                property_type=PropertyType.BAND_GAP,
+                value=1.0,
+                unit="eV",
+                method_fidelity=MethodFidelity.DFT_PBE,
+            ),
+            is_corrupted=False,
+            corruption_type="clean",
+            ground_truth_value=1.0,
+            ground_truth_unit="eV",
+        ),
+        # Clean case falsely flagged by GNN (high gap) but accepted by LLM
+        BenchmarkCase(
+            record=ExtractedRecord(
+                record_id="c-clean-gnn-fp",
+                material_name="C",
+                formula="C",
+                property_type=PropertyType.BAND_GAP,
+                value=5.4,
+                unit="eV",
+                method_fidelity=MethodFidelity.DFT_PBE,
+            ),
+            is_corrupted=False,
+            corruption_type="clean",
+            ground_truth_value=5.4,
+            ground_truth_unit="eV",
+        ),
+        # Hard deterministic rule error (formula OCR) missed by LLM
+        BenchmarkCase(
+            record=ExtractedRecord(
+                record_id="c-err-ocr",
+                material_name="C-H",
+                formula="C-H",
+                property_type=PropertyType.BAND_GAP,
+                value=2.0,
+                unit="eV",
+                method_fidelity=MethodFidelity.DFT_PBE,
+            ),
+            is_corrupted=True,
+            corruption_type="formula_ocr",
+            ground_truth_value=2.0,
+            ground_truth_unit="eV",
+        ),
+        # Prose wrong_property_type error missed by MGV, caught by LLM
+        BenchmarkCase(
+            record=ExtractedRecord(
+                record_id="c-err-wrongprop",
+                material_name="Si",
+                formula="Si",
+                property_type=PropertyType.BAND_GAP,
+                value=1.1,
+                unit="eV",
+                method_fidelity=MethodFidelity.DFT_PBE,
+            ),
+            is_corrupted=True,
+            corruption_type="wrong_property_type",
+            ground_truth_value=1.1,
+            ground_truth_unit="eV",
+        ),
+    ]
+
+    cached_report = {
+        "model": "mock-judge",
+        "cost_per_1k_usd": 1.0,
+        "mean_latency_ms": 1000.0,
+        "records": [
+            {
+                "record_id": "c-clean-ok",
+                "judge_plausible": True,
+                "judge_anomaly_score": 0.05,
+                "latency_ms": 800.0,
+            },
+            {
+                "record_id": "c-clean-gnn-fp",
+                "judge_plausible": True,
+                "judge_anomaly_score": 0.10,
+                "latency_ms": 900.0,
+            },
+            {
+                "record_id": "c-err-ocr",
+                "judge_plausible": True,
+                "judge_anomaly_score": 0.20,
+                "latency_ms": 1100.0,
+            },
+            {
+                "record_id": "c-err-wrongprop",
+                "judge_plausible": False,
+                "judge_anomaly_score": 0.95,
+                "latency_ms": 1200.0,
+            },
+        ],
+    }
+    report_path = tmp_path / "cached_judge.json"
+    report_path.write_text(json.dumps(cached_report), encoding="utf-8")
+
+    res = evaluate_hybrid_cascade(
+        cases,
+        verifier,
+        {"mock-judge": report_path},
+        n_bootstrap=100,
+        bootstrap_seed=42,
+    )
+    assert res["n_cases"] == 4
+    assert res["flag_breakdown"]["hard_deterministic_error"] == 1
+    assert res["flag_breakdown"]["soft_error_only"] == 1
+
+    # det_lock_llm_fallback locks c-err-ocr locally (75% routed) and catches c-err-wrongprop via LLM
+    fb = res["cascades"]["mock-judge"]["det_lock_llm_fallback"]
+    assert fb["routed_to_llm_count"] == 3
+    assert fb["routed_to_llm_pct"] == pytest.approx(75.0)
+    assert fb["effective_cost_per_1k_usd"] == pytest.approx(0.75)
+    assert fb["recall"] == pytest.approx(1.0)
+    assert fb["false_positive_rate"] == pytest.approx(0.0)
+    assert fb["per_type"]["formula_ocr"]["rate"] == pytest.approx(1.0)
+    assert fb["per_type"]["wrong_property_type"]["rate"] == pytest.approx(1.0)
+
+    # det_lock_flag_escalation routes only soft GNN flag (25% routed) and clears Clean FP
+    esc = res["cascades"]["mock-judge"]["det_lock_flag_escalation"]
+    assert esc["routed_to_llm_count"] == 1
+    assert esc["routed_to_llm_pct"] == pytest.approx(25.0)
+    assert esc["effective_cost_per_1k_usd"] == pytest.approx(0.25)
+    assert esc["false_positive_rate"] == pytest.approx(0.0)
+    assert esc["per_type"]["formula_ocr"]["rate"] == pytest.approx(1.0)
+
+    # Mismatched record_ids must raise cleanly
+    bad_report = dict(cached_report)
+    bad_report["records"] = list(reversed(cached_report["records"]))
+    with pytest.raises(ValueError, match="Record ID alignment mismatch"):
+        evaluate_hybrid_cascade(cases, verifier, {"mock-judge": bad_report}, n_bootstrap=50)

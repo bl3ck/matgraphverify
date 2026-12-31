@@ -6,15 +6,16 @@ import json
 import math
 import re
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+from sklearn.metrics import average_precision_score, roc_auc_score
 
 from matgraphverify.benchmark import BenchmarkCase, _score_config, compute_detection_metrics
-from matgraphverify.schemas import ExtractedRecord
+from matgraphverify.schemas import ExtractedRecord, IssueSeverity
 from matgraphverify.verifier import MatGraphVerifier
 
 DEFAULT_MULTI_JUDGE_MODELS: tuple[str, ...] = (
@@ -391,4 +392,326 @@ def evaluate_multi_llm_judges(
         "comparison": comparison,
         "model_summaries": model_summaries,
         "per_model_paths": per_model_paths,
+    }
+
+
+HARD_DETERMINISTIC_ERROR_CODES: frozenset[str] = frozenset(
+    {
+        "NON_FINITE_VALUE",
+        "MISSING_UNIT",
+        "UNPARSABLE_UNIT",
+        "UNIT_DIMENSION_MISMATCH",
+        "INVALID_PHYSICAL_RANGE",
+        "INVALID_STRUCTURE",
+        "INVALID_CELL_VOLUME",
+        "IMPLAUSIBLE_ATOMIC_VOLUME",
+        "STRUCTURE_DENSITY_MISMATCH",
+        "FORMULA_STRUCTURE_MISMATCH",
+        "INVALID_FORMULA",
+        "INVALID_SMILES",
+        "FORMULA_SMILES_MISMATCH",
+    }
+)
+
+HYBRID_CASCADE_POLICIES: tuple[str, ...] = (
+    "det_lock_llm_fallback",
+    "det_lock_flag_escalation",
+    "det_lock_issue_escalation",
+    "mgv_gate_union",
+)
+
+
+def wilson_confidence_interval(
+    successes: int,
+    total: int,
+    *,
+    z: float = 1.959963984540054,
+) -> dict[str, float | int]:
+    """Compute exact Wilson score confidence interval for a binomial proportion."""
+    if total <= 0:
+        raise ValueError("total must be positive.")
+    if successes < 0 or successes > total:
+        raise ValueError("successes must satisfy 0 <= successes <= total.")
+    n = float(total)
+    p = float(successes) / n
+    z2 = z * z
+    denom = 1.0 + z2 / n
+    center = (p + z2 / (2.0 * n)) / denom
+    half = (z * math.sqrt((p * (1.0 - p) + z2 / (4.0 * n)) / n)) / denom
+    return {
+        "estimate": p,
+        "low": max(0.0, center - half),
+        "high": min(1.0, center + half),
+        "k": int(successes),
+        "n": int(total),
+    }
+
+
+def stratified_bootstrap_auc_cis(
+    y_true: Sequence[int] | np.ndarray,
+    y_score: Sequence[float] | np.ndarray,
+    *,
+    n_bootstrap: int = 2000,
+    seed: int = 42,
+    alpha: float = 0.05,
+) -> dict[str, Any]:
+    """Compute stratified bootstrap percentile CIs for AUROC and AUPRC."""
+    if n_bootstrap <= 0:
+        raise ValueError("n_bootstrap must be positive.")
+    if not (0.0 < alpha < 1.0):
+        raise ValueError("alpha must lie strictly in (0, 1).")
+
+    yt = np.asarray(y_true, dtype=np.int64)
+    ys = np.asarray(y_score, dtype=np.float64)
+    if yt.shape != ys.shape or yt.ndim != 1 or len(yt) == 0:
+        raise ValueError("y_true and y_score must be non-empty 1D arrays of equal length.")
+
+    pos_idx = np.flatnonzero(yt == 1)
+    neg_idx = np.flatnonzero(yt == 0)
+    if len(pos_idx) == 0 or len(neg_idx) == 0:
+        raise ValueError("Both positive and negative classes are required for AUROC/AUPRC CIs.")
+
+    auroc_est = float(roc_auc_score(yt, ys))
+    auprc_est = float(average_precision_score(yt, ys))
+    rng = np.random.default_rng(seed)
+    aurocs = np.empty(n_bootstrap, dtype=np.float64)
+    auprcs = np.empty(n_bootstrap, dtype=np.float64)
+    n_pos = len(pos_idx)
+    n_neg = len(neg_idx)
+    for b in range(n_bootstrap):
+        sampled = np.concatenate(
+            [
+                rng.choice(pos_idx, size=n_pos, replace=True),
+                rng.choice(neg_idx, size=n_neg, replace=True),
+            ]
+        )
+        y_b = yt[sampled]
+        s_b = ys[sampled]
+        aurocs[b] = float(roc_auc_score(y_b, s_b))
+        auprcs[b] = float(average_precision_score(y_b, s_b))
+
+    lo_q = 100.0 * (alpha / 2.0)
+    hi_q = 100.0 * (1.0 - alpha / 2.0)
+    return {
+        "auroc": {
+            "estimate": auroc_est,
+            "low": float(np.percentile(aurocs, lo_q)),
+            "high": float(np.percentile(aurocs, hi_q)),
+        },
+        "auprc": {
+            "estimate": auprc_est,
+            "low": float(np.percentile(auprcs, lo_q)),
+            "high": float(np.percentile(auprcs, hi_q)),
+        },
+        "n_bootstrap": int(n_bootstrap),
+        "seed": int(seed),
+        "alpha": float(alpha),
+    }
+
+
+def _load_judge_report(report_or_path: Mapping[str, Any] | Path | str) -> dict[str, Any]:
+    if isinstance(report_or_path, (Path, str)):
+        return json.loads(Path(report_or_path).read_text(encoding="utf-8"))
+    return dict(report_or_path)
+
+
+def _route_cascade_record(
+    policy: str,
+    *,
+    has_hard_rule: bool,
+    mgv_plausible: bool,
+    has_any_issue: bool,
+    mgv_anomaly_score: float,
+    llm_plausible: bool,
+    llm_score: float,
+) -> tuple[bool, float, bool]:
+    """Compute ``(final_plausible, final_anomaly_score, routed_to_llm)`` from verifier flags."""
+    local_reject_score = 2.0 + float(mgv_anomaly_score)
+    local_accept_score = min(0.45, max(0.0, float(mgv_anomaly_score) / 10.0))
+
+    if policy == "det_lock_llm_fallback":
+        if has_hard_rule:
+            return False, local_reject_score, False
+        return llm_plausible, llm_score, True
+    if policy == "det_lock_flag_escalation":
+        if has_hard_rule:
+            return False, local_reject_score, False
+        if not mgv_plausible:
+            return llm_plausible, llm_score, True
+        return True, local_accept_score, False
+    if policy == "det_lock_issue_escalation":
+        if has_hard_rule:
+            return False, local_reject_score, False
+        if has_any_issue:
+            return llm_plausible, llm_score, True
+        return True, local_accept_score, False
+    if policy == "mgv_gate_union":
+        if not mgv_plausible:
+            return False, local_reject_score, False
+        return llm_plausible, llm_score, True
+    raise ValueError(f"Unsupported hybrid cascade policy: {policy!r}")
+
+
+def evaluate_hybrid_cascade(
+    cases: Sequence[BenchmarkCase],
+    verifier: MatGraphVerifier,
+    judge_reports: Mapping[str, Mapping[str, Any] | Path | str],
+    *,
+    policies: Sequence[str] = HYBRID_CASCADE_POLICIES,
+    hard_rule_codes: frozenset[str] = HARD_DETERMINISTIC_ERROR_CODES,
+    n_bootstrap: int = 2000,
+    bootstrap_seed: int = 42,
+) -> dict[str, Any]:
+    """Evaluate leak-free MatGraphVerify-first + selective LLM cascades on cached judgments."""
+    case_list = list(cases)
+    n_cases = len(case_list)
+    if n_cases == 0:
+        raise ValueError("cases cannot be empty.")
+    if not judge_reports:
+        raise ValueError("judge_reports must contain at least one cached model report.")
+
+    t0 = time.perf_counter()
+    mgv_results = [verifier.verify(c.record) for c in case_list]
+    mgv_mean_ms = (time.perf_counter() - t0) * 1000.0 / n_cases
+
+    y_true = [1 if c.is_corrupted else 0 for c in case_list]
+    case_ids = [c.record.record_id for c in case_list]
+
+    mgv_plausible = [r.is_plausible for r in mgv_results]
+    mgv_scores = [float(r.anomaly_score) for r in mgv_results]
+    mgv_metrics = compute_detection_metrics(case_list, mgv_plausible, mgv_scores)
+    mgv_cis = stratified_bootstrap_auc_cis(
+        y_true, mgv_scores, n_bootstrap=n_bootstrap, seed=bootstrap_seed
+    )
+
+    mgv_flags: list[tuple[bool, bool, bool, float]] = []
+    n_hard_rule = 0
+    n_soft_error = 0
+    n_warning_only = 0
+    for r in mgv_results:
+        err_codes = {i.code for i in r.issues if i.severity == IssueSeverity.ERROR}
+        has_hard = bool(err_codes & hard_rule_codes)
+        has_any_issue = len(r.issues) > 0
+        if has_hard:
+            n_hard_rule += 1
+        elif not r.is_plausible:
+            n_soft_error += 1
+        elif has_any_issue:
+            n_warning_only += 1
+        mgv_flags.append((has_hard, r.is_plausible, has_any_issue, float(r.anomaly_score)))
+
+    llm_baselines: dict[str, dict[str, Any]] = {}
+    cascades: dict[str, dict[str, dict[str, Any]]] = {}
+    rows: list[dict[str, Any]] = [
+        {
+            "verifier": "MatGraphVerify",
+            "policy": "local_only",
+            "model": "MatGraphVerify",
+            "routed_to_llm_count": 0,
+            "routed_to_llm_pct": 0.0,
+            "effective_latency_ms": mgv_mean_ms,
+            "effective_cost_per_1k_usd": 0.0,
+            "cost_savings_pct": 100.0,
+            **mgv_metrics,
+            "auc_cis": mgv_cis,
+        }
+    ]
+
+    for model_name, raw_source in judge_reports.items():
+        report = _load_judge_report(raw_source)
+        records = list(report.get("records") or [])
+        if len(records) != n_cases:
+            raise ValueError(
+                f"Model {model_name!r} has {len(records)} records, expected {n_cases}."
+            )
+        rec_ids = [r.get("record_id") for r in records]
+        if rec_ids != case_ids:
+            raise ValueError(f"Record ID alignment mismatch for model {model_name!r}.")
+
+        llm_plausible = [bool(r["judge_plausible"]) for r in records]
+        llm_scores = [float(r["judge_anomaly_score"]) for r in records]
+        llm_latencies = [float(r.get("latency_ms", 0.0) or 0.0) for r in records]
+        base_cost_1k = float(report.get("cost_per_1k_usd", 0.0) or 0.0)
+        base_lat_ms = float(report.get("mean_latency_ms") or (sum(llm_latencies) / max(n_cases, 1)))
+
+        llm_det = compute_detection_metrics(case_list, llm_plausible, llm_scores)
+        llm_cis = stratified_bootstrap_auc_cis(
+            y_true, llm_scores, n_bootstrap=n_bootstrap, seed=bootstrap_seed
+        )
+        llm_baselines[model_name] = {
+            **llm_det,
+            "routed_to_llm_count": n_cases,
+            "routed_to_llm_pct": 100.0,
+            "effective_latency_ms": base_lat_ms,
+            "effective_cost_per_1k_usd": base_cost_1k,
+            "auc_cis": llm_cis,
+        }
+
+        cascades[model_name] = {}
+        for policy in policies:
+            p_flags: list[bool] = []
+            p_scores: list[float] = []
+            routed_mask: list[bool] = []
+            for (has_hard, m_plaus, has_issue, m_score), lp, ls in zip(
+                mgv_flags, llm_plausible, llm_scores, strict=True
+            ):
+                fp, fs, routed = _route_cascade_record(
+                    policy,
+                    has_hard_rule=has_hard,
+                    mgv_plausible=m_plaus,
+                    has_any_issue=has_issue,
+                    mgv_anomaly_score=m_score,
+                    llm_plausible=lp,
+                    llm_score=ls,
+                )
+                p_flags.append(fp)
+                p_scores.append(fs)
+                routed_mask.append(routed)
+
+            n_routed = sum(1 for r in routed_mask if r)
+            route_frac = n_routed / n_cases
+            eff_ms = (
+                mgv_mean_ms
+                + sum(lat for lat, r in zip(llm_latencies, routed_mask, strict=True) if r) / n_cases
+            )
+            eff_cost_1k = base_cost_1k * route_frac
+            det = compute_detection_metrics(case_list, p_flags, p_scores)
+            cis = stratified_bootstrap_auc_cis(
+                y_true, p_scores, n_bootstrap=n_bootstrap, seed=bootstrap_seed
+            )
+            entry = {
+                "verifier": f"Hybrid({policy})+{model_name}",
+                "policy": policy,
+                "model": model_name,
+                "routed_to_llm_count": n_routed,
+                "routed_to_llm_pct": 100.0 * route_frac,
+                "effective_latency_ms": eff_ms,
+                "effective_cost_per_1k_usd": eff_cost_1k,
+                "cost_savings_pct": 100.0 * (1.0 - route_frac),
+                "speedup_vs_llm": (base_lat_ms / eff_ms) if eff_ms > 0 else 1.0,
+                **det,
+                "auc_cis": cis,
+            }
+            cascades[model_name][policy] = entry
+            rows.append(entry)
+
+    return {
+        "n_cases": n_cases,
+        "n_clean": sum(1 for c in case_list if not c.is_corrupted),
+        "n_corrupted": sum(1 for c in case_list if c.is_corrupted),
+        "mgv_mean_latency_ms": mgv_mean_ms,
+        "flag_breakdown": {
+            "hard_deterministic_error": n_hard_rule,
+            "soft_error_only": n_soft_error,
+            "warning_only": n_warning_only,
+            "clean_no_issue": n_cases - n_hard_rule - n_soft_error - n_warning_only,
+        },
+        "matgraphverify": {
+            **mgv_metrics,
+            "mean_latency_ms": mgv_mean_ms,
+            "auc_cis": mgv_cis,
+        },
+        "llm_baselines": llm_baselines,
+        "cascades": cascades,
+        "rows": rows,
     }
