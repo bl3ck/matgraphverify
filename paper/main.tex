@@ -57,7 +57,7 @@
     \noindent Large language models (LLMs) can pull materials properties out of scientific PDFs and tables at scale, yet even valid JSON outputs hide quiet physics errors: dropped SI prefixes (\texttt{meV} read as \texttt{eV}), impossible chemical formulas, numbers copied from the wrong table row, and DFT calculations mixed up with experimental measurements. We present \textbf{MatGraphVerify}, an open plausibility checker that combines deterministic unit and chemistry rules (\texttt{pint}, \texttt{pymatgen}, \texttt{RDKit}) with a multi-task crystal graph neural network (\texttt{CrystalPlausibilityGNN}). Using split-conformal calibration tuned separately for computational and experimental methods, it turns model predictions into calibrated intervals and gives the extractor concrete hints to fix flagged errors on a second pass. To test it, we release \textbf{MatPhysBench v1} ($93{,}766$ NIST JARVIS-DFT crystals and $2{,}069$ Foundry-ML experimental band gaps with zero chemical-formula overlap across training ($74{,}746$), calibration ($9{,}557$), and test ($9{,}463$) splits) alongside \textbf{MatPhysBench-Real} ($154$ audited claims from $22$ arXiv papers).
 
     \vspace{0.45em}
-    \noindent Across three random seeds on \textbf{MatPhysBench v1}, \textbf{MatGraphVerify} reaches $0.9827 \pm 0.0032$ AUROC and $0.9030 \pm 0.0119$ F1, cutting missed errors (false acceptance rate, FAR) from $45.6\%$ with rules alone ($0.7665$ AUROC) and $39.8\%$ with the GNN alone ($0.7716$ AUROC) down to $10.7\%$. Even without 3D crystal coordinates, it reaches $0.9664 \pm 0.0101$ AUROC and outperforms formula-only Ridge ($0.9551$) and CrabNet ($0.9622$) under identical rules and calibration. Empirical coverage holds at $94\%$ to $95.5\%$ at $\alpha = 0.05$, while strict $\alpha = 0.01$ filtering limits clean false alarms to $2.0\%$. Guided retries raise controlled extraction accuracy from $33.3\%$ to $89.6\%$ ($+56.3$ percentage points) with $0.0\%$ clean loss, and raise real-paper accuracy on \textbf{MatPhysBench-Real} from $70.1\%$ to $72.1\%$ ($+2.0$ points, $96.3\%$ clean preservation). Against a live \texttt{gemini-3.5-flash-lite} judge, \textbf{MatGraphVerify} catches far more row swaps ($97.5\%$ vs.\ $41.3\%$ on \texttt{v1}; $0.9803$ vs.\ $0.9069$ AUROC) and real-paper errors ($82.6\%$ vs.\ $58.7\%$; $0.8135$ vs.\ $0.7890$ AUROC) while running $260\times$ to $467\times$ faster at zero API cost.
+    \noindent Across three random seeds on \textbf{MatPhysBench v1}, \textbf{MatGraphVerify} reaches $0.9827 \pm 0.0032$ AUROC and $0.9030 \pm 0.0119$ F1, cutting missed errors (false acceptance rate, FAR) from $45.6\%$ with rules alone ($0.7665$ AUROC) and $39.8\%$ with the GNN alone ($0.7716$ AUROC) down to $10.7\%$. Even without 3D crystal coordinates, it reaches $0.9664 \pm 0.0101$ AUROC and outperforms formula-only Ridge ($0.9551$) and CrabNet ($0.9622$) under identical rules and calibration. Empirical coverage holds at $94\%$ to $95.5\%$ at $\alpha = 0.05$, while strict $\alpha = 0.01$ filtering limits clean false alarms to $2.0\%$. Guided retries raise controlled extraction accuracy from $33.3\%$ to $89.6\%$ ($+56.3$ percentage points) with $0.0\%$ clean loss, and raise real-paper accuracy on \textbf{MatPhysBench-Real} from $70.1\%$ to $72.1\%$ ($+2.0$ points, $96.3\%$ clean preservation). Against live LLM judges from Google, OpenAI, and Anthropic, \textbf{MatGraphVerify} keeps the highest AUROC ($0.9803$) and row-swap recall ($97.5\%$ vs.\ $40.0\%$ to $87.5\%$) on \textbf{MatPhysBench v1} while running $225\times$ to $1{,}379\times$ faster at zero API cost, and catches $100\%$ of real-paper formula OCR and broken symbolic syntax errors missed by most tested LLMs.
     \end{abstract}
     \end{minipage}
     \end{center}
@@ -224,8 +224,8 @@ We train on the NIST JARVIS-DFT 3D dataset~\cite{choudhary2020jarvis} ($93{,}766
   \item \textbf{Closed-loop retries ($n=240$):} Runs a zero-leakage table extractor on Pass@1 (initial extraction) and Pass@2 (guided retry) over grounded literature tables and prose snippets.
 \end{itemize}
 
-\subsection{MatPhysBench-Real and LLM Judge}
-To test extraction outside synthetic perturbations, we built \textbf{MatPhysBench-Real}: $154$ claims manually checked against $22$ open-access arXiv \texttt{cond-mat.mtrl-sci} papers (covering semiconductors, wide-gap oxides, nitrides, SiC, carbon allotropes, perovskites, Heusler alloys, and MAX phases). Auditing against the source PDF pages yielded $119$ valid claims ($108$ clean on Pass@1, $5$ formula OCR typos, $4$ broken symbolic alloy parentheses, $2$ missing DFT/hybrid labels) and $35$ off-target extractions ($28$ non-target scalars such as Debye temperature, MD timesteps, or synthesis pressures; $3$ total/cohesive energies; $2$ Young's moduli; $1$ RMSE metric; and $1$ hallucinated entry). On both \textbf{MatPhysBench v1} (seed 42, $n=720$) and \textbf{MatPhysBench-Real}, we compare \textbf{MatGraphVerify} head-to-head against a live \texttt{gemini-3.5-flash-lite} LLM-as-judge given each claim and its source excerpt.
+\subsection{MatPhysBench-Real and Multi-Vendor LLM Judges}
+To test extraction outside synthetic perturbations, we built \textbf{MatPhysBench-Real}: $154$ claims manually checked against $22$ open-access arXiv \texttt{cond-mat.mtrl-sci} papers (covering semiconductors, wide-gap oxides, nitrides, SiC, carbon allotropes, perovskites, Heusler alloys, and MAX phases). Auditing against the source PDF pages yielded $119$ valid claims ($108$ clean on Pass@1, $5$ formula OCR typos, $4$ broken symbolic alloy parentheses, $2$ missing DFT/hybrid labels) and $35$ off-target extractions ($28$ non-target scalars such as Debye temperature, MD timesteps, or synthesis pressures; $3$ total/cohesive energies; $2$ Young's moduli; $1$ RMSE metric; and $1$ hallucinated entry). We also benchmark \textbf{MatGraphVerify} against live LLM-as-judge baselines across Google, OpenAI, and Anthropic given each claim and its source passage: four fast or budget models on \textbf{MatPhysBench v1} (seed 42, $n=720$: \texttt{gemini-3.5-flash-lite}, \texttt{gemini-3.8-flash}, \texttt{gpt-6-luna}, \texttt{claude-haiku-5-5}) and nine models across budget, open-weight, Flash, and reasoning tiers on \textbf{MatPhysBench-Real} ($n=154$: Google \texttt{gemini-3.5-flash-lite}, \texttt{gemma-4-31b-it}, \texttt{gemini-3.8-flash}, \texttt{gemini-3.1-pro-preview}, and \texttt{gemini-4-neon}; OpenAI \texttt{gpt-6-luna} and \texttt{gpt-6.2-sol}; Anthropic \texttt{claude-haiku-5-5} and \texttt{claude-sonnet-5-6}).
 
 \section{Results}
 
@@ -315,18 +315,31 @@ To test real PDF ingestion end-to-end, \textbf{MatGraphVerify} includes a live P
 
 \begin{table*}[t]
 \centering
-\caption{MatGraphVerify vs.\ Gemini \texttt{3.5-flash-lite} LLM-as-judge on MatPhysBench v1 (seed 42, $n=720$) and MatPhysBench-Real ($22$ arXiv PDFs, $n=154$).}
+\caption{Cross-vendor LLM-as-judge comparison against \textbf{MatGraphVerify} on MatPhysBench v1 (seed 42, $n=720$) and MatPhysBench-Real ($22$ arXiv PDFs, $n=154$). Models marked $^*$ experienced rare API timeout, rate-limit, or truncated-JSON errors ($\le 3/154$ on Real; $1/720$ on v1), scored conservatively at $0.5$ anomaly.}
 \label{tab:llm_judge}
-\resizebox{0.92\textwidth}{!}{%
-\begin{tabular}{llccccccc}
+\resizebox{0.99\textwidth}{!}{%
+\begin{tabular}{llcccccccc}
 \toprule
-Benchmark & Verifier & AUROC & AUPRC & F1 & Recall & FAR ($\downarrow$) & Latency (ms) & Cost (\$/1k) \\
+Verifier & Vendor & AUROC & AUPRC & F1 & Recall & FAR ($\downarrow$) & Clean FPR ($\downarrow$) & Latency (ms) & Cost (\$/1k) \\
 \midrule
-MatPhysBench v1 & Gemini \texttt{3.5-flash-lite} & $0.9069$ & $0.8878$ & $0.8707$ & $0.8313$ & $0.1688$ & $867.69$ & $\$0.065$ \\
-MatPhysBench v1 & \textbf{MatGraphVerify} & $\mathbf{0.9803}$ & $\mathbf{0.9745}$ & $\mathbf{0.9042}$ & $\mathbf{0.9000}$ & $\mathbf{0.1000}$ & $\mathbf{3.34}$ & $\mathbf{\$0.000}$ \\
+\multicolumn{10}{l}{\textit{MatPhysBench v1 (seed 42, $n=720$: $400$ clean, $320$ corrupted)}} \\
+\textbf{MatGraphVerify} & Local & $\mathbf{0.9803}$ & $\mathbf{0.9745}$ & $0.9042$ & $0.9000$ & $0.1000$ & $0.0725$ & $\mathbf{3.72}$ & $\mathbf{\$0.000}$ \\
+\texttt{gemini-3.5-flash-lite} & Google & $0.8947$ & $0.8683$ & $0.8576$ & $0.8281$ & $0.1719$ & $0.0825$ & $835.7$ & $\$0.065$ \\
+\texttt{gemini-3.8-flash} & Google & $0.9795$ & $0.9677$ & $\mathbf{0.9521}$ & $\mathbf{0.9625}$ & $\mathbf{0.0375}$ & $\mathbf{0.0475}$ & $5{,}126.5$ & $\$0.567$ \\
+\texttt{gpt-6-luna} & OpenAI & $0.9770$ & $0.9601$ & $0.9134$ & $0.9563$ & $0.0438$ & $0.1100$ & $4{,}290.6$ & $\$0.238$ \\
+\texttt{claude-haiku-5-5}$^*$ & Anthropic & $0.9622$ & $0.9474$ & $0.8663$ & $0.9313$ & $0.0688$ & $0.1750$ & $3{,}055.8$ & $\$0.297$ \\
 \midrule
-MatPhysBench-Real & Gemini \texttt{3.5-flash-lite} & $0.7890$ & $0.6449$ & $0.6067$ & $0.5870$ & $0.4130$ & $864.41$ & $\$0.068$ \\
-MatPhysBench-Real & \textbf{MatGraphVerify} & $\mathbf{0.8135}$ & $\mathbf{0.7292}$ & $\mathbf{0.6179}$ & $\mathbf{0.8261}$ & $\mathbf{0.1739}$ & $\mathbf{1.85}$ & $\mathbf{\$0.000}$ \\
+\multicolumn{10}{l}{\textit{MatPhysBench-Real ($22$ arXiv PDFs, $n=154$: $108$ clean, $46$ errors)}} \\
+\textbf{MatGraphVerify} & Local & $0.8135$ & $0.7292$ & $0.6179$ & $0.8261$ & $0.1739$ & $0.3611$ & $\mathbf{1.99}$ & $\mathbf{\$0.000}$ \\
+\texttt{gemini-3.5-flash-lite} & Google & $0.8091$ & $0.6948$ & $0.6364$ & $0.6087$ & $0.3913$ & $0.1296$ & $807.8$ & $\$0.068$ \\
+\texttt{gemma-4-31b-it}$^*$ & Google (OW) & $0.8287$ & $0.7800$ & $0.7692$ & $0.7609$ & $0.2391$ & $0.0926$ & $16{,}635.8$ & $\$0.000$ \\
+\texttt{gemini-3.8-flash} & Google & $0.9097$ & $0.8498$ & $\mathbf{0.8132}$ & $0.8043$ & $0.1957$ & $\mathbf{0.0741}$ & $4{,}577.8$ & $\$0.571$ \\
+\texttt{gemini-3.1-pro-preview}$^*$ & Google & $0.9026$ & $0.8281$ & $0.7527$ & $0.7609$ & $0.2391$ & $0.1111$ & $6{,}120.3$ & $\$1.631$ \\
+\texttt{gemini-4-neon}$^*$ & Google & $\mathbf{0.9349}$ & $\mathbf{0.8908}$ & $0.7959$ & $\mathbf{0.8478}$ & $\mathbf{0.1522}$ & $0.1204$ & $12{,}964.6$ & $\$3.212$ \\
+\texttt{gpt-6-luna} & OpenAI & $0.8988$ & $0.8497$ & $0.7451$ & $0.8261$ & $0.1739$ & $0.1667$ & $3{,}551.8$ & $\$0.206$ \\
+\texttt{gpt-6.2-sol} & OpenAI & $0.9152$ & $0.8732$ & $0.7308$ & $0.8261$ & $0.1739$ & $0.1852$ & $2{,}796.2$ & $\$1.927$ \\
+\texttt{claude-haiku-5-5}$^*$ & Anthropic & $0.8811$ & $0.8366$ & $0.6857$ & $0.7826$ & $0.2174$ & $0.2130$ & $3{,}116.2$ & $\$0.305$ \\
+\texttt{claude-sonnet-5-6} & Anthropic & $0.9187$ & $0.8796$ & $0.7551$ & $0.8043$ & $0.1957$ & $0.1389$ & $3{,}194.5$ & $\$4.727$ \\
 \bottomrule
 \end{tabular}%
 }
@@ -334,28 +347,28 @@ MatPhysBench-Real & \textbf{MatGraphVerify} & $\mathbf{0.8135}$ & $\mathbf{0.729
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.92\textwidth]{figures/fig4_real_and_llm_judge.pdf}
-  \caption{(a) Overall AUROC, AUPRC, F1, and Recall comparing Gemini \texttt{3.5-flash-lite} LLM-as-judge against \textbf{MatGraphVerify} on MatPhysBench v1 ($n=720$) and MatPhysBench-Real ($n=154$); (b) Recall on key error categories.}
+  \includegraphics[width=0.96\textwidth]{figures/fig4_real_and_llm_judge.pdf}
+  \caption{(a) AUROC, overall recall, and row-swap recall across Google, OpenAI, and Anthropic judges vs.\ \textbf{MatGraphVerify} on MatPhysBench v1 ($n=720$); (b) Error-category recall across representative lab models on MatPhysBench-Real ($n=154$).}
   \label{fig:real_judge}
 \end{figure*}
 
-\subsection{Comparison Against an LLM Judge}
+\subsection{Comparison Against Multi-Vendor LLM Judges}
 \label{sec:real_judge}
-Table~\ref{tab:llm_judge} and Figure~\ref{fig:real_judge} show three clear differences against \texttt{gemini-3.5-flash-lite} acting as an LLM judge:
+Table~\ref{tab:llm_judge} and Figure~\ref{fig:real_judge} compare \textbf{MatGraphVerify} against models from Google, OpenAI, and Anthropic:
 
-\paragraph{Row swaps on MatPhysBench v1.}
-The Gemini judge catches obvious prefix slips ($100\%$) and metadata cues ($96.3\%$ method mix-ups on \texttt{v1}), but detects only $41.3\%$ ($33/80$) of table row swaps compared to $97.5\%$ ($78/80$) for \textbf{MatGraphVerify}. Without a quantitative crystal predictor, a language model cannot easily tell whether a plausible number belongs to a valid formula.
+\paragraph{Row swaps and cost on MatPhysBench v1.}
+Stronger LLM judges (\texttt{gemini-3.8-flash}, \texttt{gpt-6-luna}, \texttt{claude-haiku-5-5}) clear most stoichiometry, unit, and fidelity errors ($95\%$ to $100\%$) and raise row-swap recall sharply above \texttt{gemini-3.5-flash-lite} ($87.5\%$, $86.3\%$, and $77.5\%$ vs.\ $40.0\%$). Even so, \textbf{MatGraphVerify} retains the highest AUROC ($0.9803$), AUPRC ($0.9745$), and row-swap recall ($97.5\% = 78/80$), with fewer clean false alarms ($7.25\%$) than \texttt{flash-lite} ($8.25\%$), \texttt{gpt-6-luna} ($11.0\%$), and \texttt{claude-haiku-5-5} ($17.5\%$). It runs locally in $3.72\,\text{ms}$ per check at zero API cost ($225\times$ to $1{,}379\times$ faster than the tested API judges).
 
-\paragraph{Real-paper recall and speed.}
-On \textbf{MatPhysBench-Real}, the LLM judge misses $41.3\%$ ($19/46$) of Pass@1 errors, including $0/5$ hyphenated formula typos (such as \texttt{C-H} for \texttt{CH}), $0/4$ broken alloy parentheses, $0/2$ missing method labels, and $2/3$ cohesive-vs.-formation energy slips. \textbf{MatGraphVerify} reaches $82.6\%$ recall ($2.38\times$ lower FAR) at $467\times$ faster local execution ($1.85\,\text{ms}$ vs.\ $864.4\,\text{ms}$). Retrying flagged real claims lifts exact accuracy from $70.1\%$ to $72.1\%$ ($100\%$ recovery on formula OCR typos and $50\%$ on broken symbolic formulas, with $96.3\%$ clean preservation) and causes the extractor to skip $44$ non-target quantities (temperatures, timesteps, cohesive energy).
+\paragraph{Formula traps vs.\ prose filtering on MatPhysBench-Real.}
+Across all nine real-paper judges, frontier models filter out off-topic prose quantities at $96.4\%$ to $100\%$ recall and reach up to $0.9349$ AUROC (\texttt{gemini-4-neon}). However, every tested LLM still misses most chemical syntax traps: \texttt{formula\_ocr} recall stays at $0\%$ to $40\%$ (such as \texttt{C-H} read for \texttt{CH}), and \texttt{symbolic\_formula} recall stays at $0\%$ to $25\%$ for eight of nine judges (with only \texttt{gemini-4-neon} reaching $75\%$ at $12.96\,\text{s}$ per claim and $\$3.21/1\text{k}$). By contrast, \textbf{MatGraphVerify} catches $100\%$ of \texttt{formula\_ocr} ($5/5$), \texttt{symbolic\_formula} ($4/4$), and \texttt{fidelity\_mismatch} ($2/2$) errors in $1.99\,\text{ms}$. Retrying flagged real claims raises exact extraction accuracy from $70.1\%$ to $72.1\%$ ($96.3\%$ clean preservation) and skips $44$ non-target quantities cleanly.
 
-\paragraph{Complementary weaknesses.}
-\textbf{MatGraphVerify} triggers more clean false alarms on real papers ($36.1\%$ Clean FPR vs.\ $14.8\%$ for Gemini), mainly on carbon polymorphs (\emph{D/H/S/Un-carbon} sharing formula \texttt{C}), mixed-valence perovskites like \texttt{KBeO3}, and beyond-PBE functionals (\texttt{mBJ}, \texttt{B3LYP}, \texttt{HSE15}) evaluated under PBE priors when method labels are omitted. Conversely, the LLM judge spots prose-only distinctions better, catching Young's modulus vs.\ bulk modulus ($2/2$) and RMSE vs.\ formation energy ($1/1$).
+\paragraph{Complementary trade-offs.}
+On real papers, \textbf{MatGraphVerify} produces more clean false alarms ($36.1\%$ Clean FPR vs.\ $7.4\%$ to $21.3\%$ across the LLMs), mainly on carbon polymorphs (\emph{D/H/S/Un-carbon} sharing formula \texttt{C}), mixed-valence perovskites like \texttt{KBeO3}, and beyond-PBE functionals (\texttt{mBJ}, \texttt{B3LYP}, \texttt{HSE15}) checked under PBE priors when method labels are omitted. Conversely, LLMs catch prose-only labels better, including Young's modulus vs.\ bulk modulus ($2/2$) and RMSE vs.\ formation energy ($1/1$). Using \textbf{MatGraphVerify} as a fast local first filter and reserving LLM checks for prose-ambiguous claims pairs the strengths of both.
 
 \section{Limitations and Conclusion}
 \textbf{Scope and Limitations.} Our crystal GNN covers inorganic crystal properties available in NIST JARVIS-DFT and Foundry-ML (band gap, formation energy, bulk modulus, and density for structures with $\le 64$ sites and $Z \le 95$), using deterministic \texttt{RDKit} checks for organic SMILES. When formula-only records omit crystal polymorph geometry or hybrid-functional labels, calibrated intervals naturally reflect polymorph spread and DFT-PBE priors.
 
-\textbf{Conclusion.} Combining deterministic unit and chemistry rules with calibrated crystal graph intervals removes most quiet physics errors in LLM literature extraction. It catches quantitative row swaps and PDF typos that LLM self-checks miss, preserves clean records, runs $260\times$ to $467\times$ faster at zero API cost, and gives the extractor actionable hints to fix mistakes on a second pass.
+\textbf{Conclusion.} Combining deterministic unit and chemistry rules with calibrated crystal graph intervals removes most quiet physics errors in LLM literature extraction. It catches quantitative row swaps and chemical OCR traps that LLM judges across Google, OpenAI, and Anthropic miss, preserves clean records, runs $225\times$ to $1{,}379\times$ faster than tested API judges at zero API cost, and gives the extractor actionable hints to fix mistakes on a second pass.
 
 \subsection*{Code and Benchmark Availability}
 Code, the interactive verification workbench, \textbf{MatPhysBench v1}, \textbf{MatPhysBench-Real}, and evaluation scripts are released under the MIT License at \url{https://github.com/bl3ck/matgraphverify}.

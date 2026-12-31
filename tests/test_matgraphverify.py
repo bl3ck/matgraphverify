@@ -1442,6 +1442,50 @@ def test_generate_real_and_judge_figure(tmp_path: Path) -> None:
     assert len(outs) == 2
     assert all(p.exists() and p.stat().st_size > 0 for p in outs)
 
+    multi_v1 = {
+        "comparison": [
+            {
+                "verifier": "MatGraphVerify",
+                "auroc": 0.980,
+                "recall": 0.900,
+                "per_type": {"row_swap_error": {"count": 80, "flagged": 78}},
+            },
+            {
+                "verifier": "gpt-6-luna",
+                "auroc": 0.977,
+                "recall": 0.956,
+                "per_type": {"row_swap_error": {"count": 80, "flagged": 69}},
+            },
+        ]
+    }
+    multi_real = {
+        "comparison": [
+            {
+                "verifier": "MatGraphVerify",
+                "per_type": {
+                    "formula_ocr": {"count": 5, "flagged": 5},
+                    "symbolic_formula": {"count": 4, "flagged": 4},
+                    "fidelity_mismatch": {"count": 2, "flagged": 2},
+                    "non_target_property": {"count": 28, "flagged": 24},
+                    "total_or_cohesive_energy": {"count": 3, "flagged": 3},
+                },
+            },
+            {
+                "verifier": "claude-sonnet-5-6",
+                "per_type": {
+                    "formula_ocr": {"count": 5, "flagged": 1},
+                    "symbolic_formula": {"count": 4, "flagged": 0},
+                    "fidelity_mismatch": {"count": 2, "flagged": 1},
+                    "non_target_property": {"count": 28, "flagged": 28},
+                    "total_or_cohesive_energy": {"count": 3, "flagged": 3},
+                },
+            },
+        ]
+    }
+    multi_outs = generate_real_and_judge_figure(multi_v1, multi_real, tmp_path / "multi_figs")
+    assert len(multi_outs) == 2
+    assert all(p.exists() and p.stat().st_size > 0 for p in multi_outs)
+
 
 def test_crabnet_and_formula_only_baseline_suite() -> None:
     from matgraphverify.baselines import CrabNetRegressor, evaluate_formula_only_baselines

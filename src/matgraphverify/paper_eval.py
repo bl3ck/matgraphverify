@@ -332,12 +332,119 @@ def generate_paper_figures(suite: dict[str, Any], figures_dir: Path) -> list[Pat
     return written
 
 
+def _combined_rate(per_type: dict[str, Any], keys: tuple[str, ...]) -> float:
+    cnt = sum(int(per_type.get(k, {}).get("count", 0)) for k in keys)
+    flg = sum(int(per_type.get(k, {}).get("flagged", 0)) for k in keys)
+    return float(flg / cnt) if cnt > 0 else 0.0
+
+
+def _save_fig4(fig: Any, figures_dir: Path) -> list[Path]:
+    fig.tight_layout()
+    written: list[Path] = []
+    for ext in ("png", "pdf"):
+        out = figures_dir / f"fig4_real_and_llm_judge.{ext}"
+        fig.savefig(out, bbox_inches="tight")
+        written.append(out)
+    plt.close(fig)
+    return written
+
+
+def _generate_multi_vendor_judge_figure(
+    v1_judge_report: dict[str, Any],
+    real_judge_report: dict[str, Any],
+    figures_dir: Path,
+) -> list[Path]:
+    """Render Figure 4 across Google, OpenAI, and Anthropic LLM judges vs. MatGraphVerify."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.0))
+
+    v1_by_name = {row["verifier"]: row for row in v1_judge_report["comparison"]}
+    real_by_name = {row["verifier"]: row for row in real_judge_report["comparison"]}
+
+    v1_specs = [
+        ("MatGraphVerify", "MatGraphVerify (3.7 ms, $0)", "#1d4ed8"),
+        ("gemini-3.5-flash-lite", "Gemini 3.5-lite (836 ms)", "#94a3b8"),
+        ("gemini-3.8-flash", "Gemini 3.8-flash (5.1 s)", "#059669"),
+        ("gpt-6-luna", "GPT-6 Luna (4.3 s)", "#d97706"),
+        ("claude-haiku-5-5", "Claude Haiku 5.5 (3.1 s)", "#7c3aed"),
+    ]
+    v1_active = [(k, lbl, col) for k, lbl, col in v1_specs if k in v1_by_name]
+
+    x1 = np.arange(3)
+    w1 = 0.80 / max(len(v1_active), 1)
+    offset1 = (len(v1_active) - 1) / 2.0
+    for idx, (key, label, color) in enumerate(v1_active):
+        row = v1_by_name[key]
+        vals = [
+            float(row["auroc"]),
+            float(row["recall"]),
+            _combined_rate(row.get("per_type", {}), ("row_swap_error",)),
+        ]
+        bars = ax1.bar(x1 + (idx - offset1) * w1, vals, w1, label=label, color=color)
+        for b, v in zip(bars, vals, strict=True):
+            lbl_txt = f"{v:.3f}".lstrip("0") if v < 1.0 else "1.00"
+            ax1.text(
+                b.get_x() + b.get_width() / 2,
+                v + 0.015,
+                lbl_txt,
+                ha="center",
+                va="bottom",
+                fontsize=6.0,
+            )
+    ax1.set_xticks(x1)
+    ax1.set_xticklabels(["AUROC", "Overall Recall", "Row-Swap Recall"])
+    ax1.set_ylim(0, 1.15)
+    ax1.set_ylabel("Score")
+    ax1.set_title("(a) MatPhysBench v1 (n=720) Across Labs", pad=58)
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=2, frameon=True, fontsize=7.5)
+    ax1.grid(axis="y", linestyle="--", alpha=0.35)
+
+    real_specs = [
+        ("MatGraphVerify", "MatGraphVerify (2.0 ms, $0)", "#1d4ed8"),
+        ("gemini-3.5-flash-lite", "Gemini 3.5-lite", "#94a3b8"),
+        ("gemini-3.8-flash", "Gemini 3.8-flash", "#059669"),
+        ("gpt-6-luna", "GPT-6 Luna", "#d97706"),
+        ("claude-sonnet-5-6", "Claude Sonnet 5.6", "#7c3aed"),
+    ]
+    real_active = [(k, lbl, col) for k, lbl, col in real_specs if k in real_by_name]
+    real_groups = [
+        ("Formula OCR\n(n=5)", ("formula_ocr",)),
+        ("Symbolic\n(n=4)", ("symbolic_formula",)),
+        ("Method Label\n(n=2)", ("fidelity_mismatch",)),
+        ("Non-Target\n(n=31)", ("non_target_property", "total_or_cohesive_energy")),
+    ]
+    x2 = np.arange(len(real_groups))
+    w2 = 0.80 / max(len(real_active), 1)
+    offset2 = (len(real_active) - 1) / 2.0
+    for idx, (key, label, color) in enumerate(real_active):
+        pt = real_by_name[key].get("per_type", {})
+        rates = [_combined_rate(pt, ks) * 100.0 for _, ks in real_groups]
+        bars = ax2.bar(x2 + (idx - offset2) * w2, rates, w2, label=label, color=color)
+        for b, v in zip(bars, rates, strict=True):
+            ax2.text(
+                b.get_x() + b.get_width() / 2,
+                v + 1.5,
+                f"{v:.0f}",
+                ha="center",
+                va="bottom",
+                fontsize=6.5,
+            )
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels([g[0] for g in real_groups])
+    ax2.set_ylim(0, 115)
+    ax2.set_ylabel("Error Recall (%)")
+    ax2.set_title("(b) MatPhysBench-Real (n=154) Error-Category Recall", pad=58)
+    ax2.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=2, frameon=True, fontsize=7.5)
+    ax2.grid(axis="y", linestyle="--", alpha=0.35)
+
+    return _save_fig4(fig, figures_dir)
+
+
 def generate_real_and_judge_figure(
     v1_judge_report: dict[str, Any],
     real_judge_report: dict[str, Any],
     figures_dir: Path,
 ) -> list[Path]:
-    """Render Figure 4 comparing Gemini LLM-as-judge and MatGraphVerify on v1 and Real."""
+    """Render Figure 4 comparing LLM-as-judge baselines and MatGraphVerify on v1 and Real."""
     figures_dir.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update(
         {
@@ -350,6 +457,9 @@ def generate_real_and_judge_figure(
             "figure.dpi": 300,
         }
     )
+
+    if "comparison" in v1_judge_report and "comparison" in real_judge_report:
+        return _generate_multi_vendor_judge_figure(v1_judge_report, real_judge_report, figures_dir)
 
     mgv_v1 = v1_judge_report["matgraphverify_comparison"]
     mgv_real = real_judge_report["matgraphverify_comparison"]
@@ -385,11 +495,6 @@ def generate_real_and_judge_figure(
     ax1.set_title("(a) Overall Detection: v1 (n=720) vs. Real (n=154)", pad=34)
     ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, frameon=True)
     ax1.grid(axis="y", linestyle="--", alpha=0.35)
-
-    def _combined_rate(per_type: dict[str, Any], keys: tuple[str, ...]) -> float:
-        cnt = sum(int(per_type.get(k, {}).get("count", 0)) for k in keys)
-        flg = sum(int(per_type.get(k, {}).get("flagged", 0)) for k in keys)
-        return float(flg / cnt) if cnt > 0 else 0.0
 
     groups = [
         (
@@ -461,14 +566,7 @@ def generate_real_and_judge_figure(
     ax2.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, frameon=True)
     ax2.grid(axis="y", linestyle="--", alpha=0.35)
 
-    fig.tight_layout()
-    written: list[Path] = []
-    for ext in ("png", "pdf"):
-        out = figures_dir / f"fig4_real_and_llm_judge.{ext}"
-        fig.savefig(out, bbox_inches="tight")
-        written.append(out)
-    plt.close(fig)
-    return written
+    return _save_fig4(fig, figures_dir)
 
 
 def run_paper_suite(
