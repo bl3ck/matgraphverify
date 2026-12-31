@@ -49,7 +49,7 @@
       }
     },
     "closed_loop_recovery_rate": 0.834375,
-    "mean_latency_ms": 3.7348213540907533
+    "mean_latency_ms": 3.8957785291131586
   },
   "comparison": [
     {
@@ -67,8 +67,8 @@
       "recall": 0.9,
       "false_acceptance_rate": 0.1,
       "false_positive_rate": 0.0725,
-      "mean_latency_ms": 3.7348213540907533,
-      "p95_latency_ms": 3.7348213540907533,
+      "mean_latency_ms": 3.8957785291131586,
+      "p95_latency_ms": 3.8957785291131586,
       "speedup_vs_matgraphverify": 1.0,
       "cost_per_1k_usd": 0.0,
       "estimated_cost_usd": 0.0,
@@ -108,32 +108,32 @@
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini",
       "n_cases": 720,
-      "n_errors": 1,
-      "error_rate": 0.001388888888888889,
-      "auroc": 0.89134375,
-      "auprc": 0.8666991834816093,
-      "f1": 0.8511326860841424,
-      "precision": 0.8825503355704698,
-      "recall": 0.821875,
-      "false_acceptance_rate": 0.178125,
-      "false_positive_rate": 0.0875,
-      "mean_latency_ms": 823.808304298695,
-      "p95_latency_ms": 1023.8663378870114,
-      "speedup_vs_matgraphverify": 220.57502252319966,
-      "cost_per_1k_usd": 0.06511569444444444,
-      "estimated_cost_usd": 0.0468833,
-      "total_prompt_tokens": 176317,
-      "total_completion_tokens": 73129,
+      "n_errors": 0,
+      "error_rate": 0.0,
+      "auroc": 0.8946953125,
+      "auprc": 0.8682867249240981,
+      "f1": 0.8576051779935275,
+      "precision": 0.889261744966443,
+      "recall": 0.828125,
+      "false_acceptance_rate": 0.171875,
+      "false_positive_rate": 0.0825,
+      "mean_latency_ms": 835.7084587274585,
+      "p95_latency_ms": 1044.8270705644973,
+      "speedup_vs_matgraphverify": 214.51641885754233,
+      "cost_per_1k_usd": 0.06504597222222223,
+      "estimated_cost_usd": 0.0468331,
+      "total_prompt_tokens": 176563,
+      "total_completion_tokens": 72942,
       "per_type": {
         "clean": {
           "count": 400,
-          "flagged": 35,
-          "rate": 0.0875
+          "flagged": 33,
+          "rate": 0.0825
         },
         "fidelity_conflation": {
           "count": 80,
-          "flagged": 76,
-          "rate": 0.95
+          "flagged": 77,
+          "rate": 0.9625
         },
         "row_swap_error": {
           "count": 80,
@@ -142,8 +142,8 @@
         },
         "stoichiometry_error": {
           "count": 80,
-          "flagged": 75,
-          "rate": 0.9375
+          "flagged": 76,
+          "rate": 0.95
         },
         "unit_scale_error": {
           "count": 80,
@@ -169,7 +169,7 @@
       "false_positive_rate": 0.0475,
       "mean_latency_ms": 5126.520831069986,
       "p95_latency_ms": 9020.978355978148,
-      "speedup_vs_matgraphverify": 1372.6281246236592,
+      "speedup_vs_matgraphverify": 1315.916906661785,
       "cost_per_1k_usd": 0.5666697916666666,
       "estimated_cost_usd": 0.40800225,
       "total_prompt_tokens": 176563,
@@ -208,27 +208,27 @@
       "model": "gemini-3.1-pro-preview",
       "provider": "gemini",
       "n_cases": 720,
-      "n_errors": 338,
-      "error_rate": 0.46944444444444444,
-      "auroc": 0.88969921875,
-      "auprc": 0.8489270833333334,
-      "f1": 0.01680672268907563,
-      "precision": 0.08108108108108109,
-      "recall": 0.009375,
-      "false_acceptance_rate": 0.990625,
-      "false_positive_rate": 0.085,
-      "mean_latency_ms": 5756.080880852339,
-      "p95_latency_ms": 10372.218347957822,
-      "speedup_vs_matgraphverify": 1541.1930946972063,
-      "cost_per_1k_usd": 0.8201555555555556,
-      "estimated_cost_usd": 0.590512,
-      "total_prompt_tokens": 93506,
-      "total_completion_tokens": 33625,
+      "n_errors": 347,
+      "error_rate": 0.48194444444444445,
+      "auroc": 0.88375,
+      "auprc": 0.8421052631578947,
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "false_acceptance_rate": 1.0,
+      "false_positive_rate": 0.0825,
+      "mean_latency_ms": 10471.09376149666,
+      "p95_latency_ms": 10245.601243712006,
+      "speedup_vs_matgraphverify": 2687.8051930432293,
+      "cost_per_1k_usd": 0.7995749999999998,
+      "estimated_cost_usd": 0.5756939999999999,
+      "total_prompt_tokens": 91317,
+      "total_completion_tokens": 32755,
       "per_type": {
         "clean": {
           "count": 400,
-          "flagged": 34,
-          "rate": 0.085
+          "flagged": 33,
+          "rate": 0.0825
         },
         "fidelity_conflation": {
           "count": 80,
@@ -237,8 +237,8 @@
         },
         "row_swap_error": {
           "count": 80,
-          "flagged": 1,
-          "rate": 0.0125
+          "flagged": 0,
+          "rate": 0.0
         },
         "stoichiometry_error": {
           "count": 80,
@@ -247,8 +247,8 @@
         },
         "unit_scale_error": {
           "count": 80,
-          "flagged": 2,
-          "rate": 0.025
+          "flagged": 0,
+          "rate": 0.0
         }
       }
     },
@@ -267,9 +267,9 @@
       "recall": 0.0,
       "false_acceptance_rate": 1.0,
       "false_positive_rate": 0.0,
-      "mean_latency_ms": 211.67166782381375,
-      "p95_latency_ms": 276.5377268777229,
-      "speedup_vs_matgraphverify": 56.675178745020716,
+      "mean_latency_ms": 210.7944721116736,
+      "p95_latency_ms": 281.8079480319284,
+      "speedup_vs_matgraphverify": 54.10843315050027,
       "cost_per_1k_usd": 0.0,
       "estimated_cost_usd": 0.0,
       "total_prompt_tokens": 0,
@@ -308,28 +308,28 @@
       "model": "gemini-3.5-flash-lite",
       "provider": "gemini",
       "include_source_span": true,
-      "n_errors": 1,
-      "error_rate": 0.001388888888888889,
+      "n_errors": 0,
+      "error_rate": 0.0,
       "n_cases": 720,
       "n_clean": 400,
       "n_corrupted": 320,
-      "auroc": 0.89134375,
-      "auprc": 0.8666991834816093,
-      "f1": 0.8511326860841424,
-      "precision": 0.8825503355704698,
-      "recall": 0.821875,
-      "false_positive_rate": 0.0875,
-      "false_acceptance_rate": 0.178125,
+      "auroc": 0.8946953125,
+      "auprc": 0.8682867249240981,
+      "f1": 0.8576051779935275,
+      "precision": 0.889261744966443,
+      "recall": 0.828125,
+      "false_positive_rate": 0.0825,
+      "false_acceptance_rate": 0.171875,
       "per_type": {
         "clean": {
           "count": 400,
-          "flagged": 35,
-          "rate": 0.0875
+          "flagged": 33,
+          "rate": 0.0825
         },
         "fidelity_conflation": {
           "count": 80,
-          "flagged": 76,
-          "rate": 0.95
+          "flagged": 77,
+          "rate": 0.9625
         },
         "row_swap_error": {
           "count": 80,
@@ -338,8 +338,8 @@
         },
         "stoichiometry_error": {
           "count": 80,
-          "flagged": 75,
-          "rate": 0.9375
+          "flagged": 76,
+          "rate": 0.95
         },
         "unit_scale_error": {
           "count": 80,
@@ -347,12 +347,12 @@
           "rate": 1.0
         }
       },
-      "mean_latency_ms": 823.808304298695,
-      "p95_latency_ms": 1023.8663378870114,
-      "total_prompt_tokens": 176317,
-      "total_completion_tokens": 73129,
-      "estimated_cost_usd": 0.0468833,
-      "cost_per_1k_usd": 0.06511569444444444,
+      "mean_latency_ms": 835.7084587274585,
+      "p95_latency_ms": 1044.8270705644973,
+      "total_prompt_tokens": 176563,
+      "total_completion_tokens": 72942,
+      "estimated_cost_usd": 0.0468331,
+      "cost_per_1k_usd": 0.06504597222222223,
       "matgraphverify_comparison": {
         "n_cases": 720,
         "n_clean": 400,
@@ -392,7 +392,7 @@
           }
         },
         "closed_loop_recovery_rate": 0.834375,
-        "mean_latency_ms": 3.7348213540907533
+        "mean_latency_ms": 3.8957785291131586
       }
     },
     "gemini-3.8-flash": {
@@ -490,23 +490,23 @@
       "model": "gemini-3.1-pro-preview",
       "provider": "gemini",
       "include_source_span": true,
-      "n_errors": 338,
-      "error_rate": 0.46944444444444444,
+      "n_errors": 347,
+      "error_rate": 0.48194444444444445,
       "n_cases": 720,
       "n_clean": 400,
       "n_corrupted": 320,
-      "auroc": 0.88969921875,
-      "auprc": 0.8489270833333334,
-      "f1": 0.01680672268907563,
-      "precision": 0.08108108108108109,
-      "recall": 0.009375,
-      "false_positive_rate": 0.085,
-      "false_acceptance_rate": 0.990625,
+      "auroc": 0.88375,
+      "auprc": 0.8421052631578947,
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "false_positive_rate": 0.0825,
+      "false_acceptance_rate": 1.0,
       "per_type": {
         "clean": {
           "count": 400,
-          "flagged": 34,
-          "rate": 0.085
+          "flagged": 33,
+          "rate": 0.0825
         },
         "fidelity_conflation": {
           "count": 80,
@@ -515,8 +515,8 @@
         },
         "row_swap_error": {
           "count": 80,
-          "flagged": 1,
-          "rate": 0.0125
+          "flagged": 0,
+          "rate": 0.0
         },
         "stoichiometry_error": {
           "count": 80,
@@ -525,16 +525,16 @@
         },
         "unit_scale_error": {
           "count": 80,
-          "flagged": 2,
-          "rate": 0.025
+          "flagged": 0,
+          "rate": 0.0
         }
       },
-      "mean_latency_ms": 5756.080880852339,
-      "p95_latency_ms": 10372.218347957822,
-      "total_prompt_tokens": 93506,
-      "total_completion_tokens": 33625,
-      "estimated_cost_usd": 0.590512,
-      "cost_per_1k_usd": 0.8201555555555556,
+      "mean_latency_ms": 10471.09376149666,
+      "p95_latency_ms": 10245.601243712006,
+      "total_prompt_tokens": 91317,
+      "total_completion_tokens": 32755,
+      "estimated_cost_usd": 0.5756939999999999,
+      "cost_per_1k_usd": 0.7995749999999998,
       "matgraphverify_comparison": {
         "n_cases": 720,
         "n_clean": 400,
@@ -574,7 +574,7 @@
           }
         },
         "closed_loop_recovery_rate": 0.834375,
-        "mean_latency_ms": 3.7348213540907533
+        "mean_latency_ms": 3.8957785291131586
       }
     },
     "gemini-4-neon": {
@@ -620,8 +620,8 @@
           "rate": 0.0
         }
       },
-      "mean_latency_ms": 211.67166782381375,
-      "p95_latency_ms": 276.5377268777229,
+      "mean_latency_ms": 210.7944721116736,
+      "p95_latency_ms": 281.8079480319284,
       "total_prompt_tokens": 0,
       "total_completion_tokens": 0,
       "estimated_cost_usd": 0.0,
@@ -665,7 +665,7 @@
           }
         },
         "closed_loop_recovery_rate": 0.834375,
-        "mean_latency_ms": 3.7348213540907533
+        "mean_latency_ms": 3.8957785291131586
       }
     }
   },
