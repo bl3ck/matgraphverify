@@ -6,10 +6,12 @@
   "n_corrupted": 46,
   "models": [
     "gemini-3.5-flash-lite",
+    "gemma-4-31b-it",
     "gemini-3.8-flash",
     "gemini-3.1-pro-preview",
     "gemini-4-neon",
-    "gemma-4-31b-it"
+    "gpt-6-luna",
+    "gpt-6.2-sol"
   ],
   "matgraphverify_comparison": {
     "n_cases": 154,
@@ -205,6 +207,76 @@
           "count": 3,
           "flagged": 2,
           "rate": 0.6666666666666666
+        },
+        "wrong_property_type": {
+          "count": 2,
+          "flagged": 2,
+          "rate": 1.0
+        }
+      }
+    },
+    {
+      "verifier": "gemma-4-31b-it",
+      "kind": "llm_judge",
+      "model": "gemma-4-31b-it",
+      "provider": "gemini",
+      "n_cases": 154,
+      "n_errors": 3,
+      "error_rate": 0.01948051948051948,
+      "auroc": 0.8287037037037038,
+      "auprc": 0.7800495436933021,
+      "f1": 0.7692307692307693,
+      "precision": 0.7777777777777778,
+      "recall": 0.7608695652173914,
+      "false_acceptance_rate": 0.2391304347826087,
+      "false_positive_rate": 0.09259259259259259,
+      "mean_latency_ms": 16635.80256575785,
+      "p95_latency_ms": 24977.102467184883,
+      "speedup_vs_matgraphverify": 8347.049319322652,
+      "cost_per_1k_usd": 0.0,
+      "estimated_cost_usd": 0.0,
+      "total_prompt_tokens": 41543,
+      "total_completion_tokens": 16289,
+      "per_type": {
+        "clean": {
+          "count": 108,
+          "flagged": 10,
+          "rate": 0.09259259259259259
+        },
+        "false_positive_metric": {
+          "count": 1,
+          "flagged": 1,
+          "rate": 1.0
+        },
+        "fidelity_mismatch": {
+          "count": 2,
+          "flagged": 1,
+          "rate": 0.5
+        },
+        "formula_ocr": {
+          "count": 5,
+          "flagged": 0,
+          "rate": 0.0
+        },
+        "hallucinated_missing_entry": {
+          "count": 1,
+          "flagged": 1,
+          "rate": 1.0
+        },
+        "non_target_property": {
+          "count": 28,
+          "flagged": 27,
+          "rate": 0.9642857142857143
+        },
+        "symbolic_formula": {
+          "count": 4,
+          "flagged": 0,
+          "rate": 0.0
+        },
+        "total_or_cohesive_energy": {
+          "count": 3,
+          "flagged": 3,
+          "rate": 1.0
         },
         "wrong_property_type": {
           "count": 2,
@@ -424,32 +496,32 @@
       }
     },
     {
-      "verifier": "gemma-4-31b-it",
+      "verifier": "gpt-6-luna",
       "kind": "llm_judge",
-      "model": "gemma-4-31b-it",
-      "provider": "gemini",
+      "model": "gpt-6-luna",
+      "provider": "openai",
       "n_cases": 154,
-      "n_errors": 3,
-      "error_rate": 0.01948051948051948,
-      "auroc": 0.8287037037037038,
-      "auprc": 0.7800495436933021,
-      "f1": 0.7692307692307693,
-      "precision": 0.7777777777777778,
-      "recall": 0.7608695652173914,
-      "false_acceptance_rate": 0.2391304347826087,
-      "false_positive_rate": 0.09259259259259259,
-      "mean_latency_ms": 16635.80256575785,
-      "p95_latency_ms": 24977.102467184883,
-      "speedup_vs_matgraphverify": 8347.049319322652,
-      "cost_per_1k_usd": 0.0,
-      "estimated_cost_usd": 0.0,
-      "total_prompt_tokens": 41543,
-      "total_completion_tokens": 16289,
+      "n_errors": 0,
+      "error_rate": 0.0,
+      "auroc": 0.8987520128824477,
+      "auprc": 0.8496658181883526,
+      "f1": 0.7450980392156863,
+      "precision": 0.6785714285714286,
+      "recall": 0.8260869565217391,
+      "false_acceptance_rate": 0.17391304347826086,
+      "false_positive_rate": 0.16666666666666666,
+      "mean_latency_ms": 3551.836905845247,
+      "p95_latency_ms": 7325.704872945787,
+      "speedup_vs_matgraphverify": 1782.141721752878,
+      "cost_per_1k_usd": 0.20559805194805192,
+      "estimated_cost_usd": 0.0316621,
+      "total_prompt_tokens": 39221,
+      "total_completion_tokens": 55480,
       "per_type": {
         "clean": {
           "count": 108,
-          "flagged": 10,
-          "rate": 0.09259259259259259
+          "flagged": 18,
+          "rate": 0.16666666666666666
         },
         "false_positive_metric": {
           "count": 1,
@@ -463,8 +535,8 @@
         },
         "formula_ocr": {
           "count": 5,
-          "flagged": 0,
-          "rate": 0.0
+          "flagged": 2,
+          "rate": 0.4
         },
         "hallucinated_missing_entry": {
           "count": 1,
@@ -473,13 +545,83 @@
         },
         "non_target_property": {
           "count": 28,
-          "flagged": 27,
-          "rate": 0.9642857142857143
+          "flagged": 28,
+          "rate": 1.0
         },
         "symbolic_formula": {
           "count": 4,
           "flagged": 0,
           "rate": 0.0
+        },
+        "total_or_cohesive_energy": {
+          "count": 3,
+          "flagged": 3,
+          "rate": 1.0
+        },
+        "wrong_property_type": {
+          "count": 2,
+          "flagged": 2,
+          "rate": 1.0
+        }
+      }
+    },
+    {
+      "verifier": "gpt-6.2-sol",
+      "kind": "llm_judge",
+      "model": "gpt-6.2-sol",
+      "provider": "openai",
+      "n_cases": 154,
+      "n_errors": 0,
+      "error_rate": 0.0,
+      "auroc": 0.9151570048309179,
+      "auprc": 0.873169499606265,
+      "f1": 0.7307692307692307,
+      "precision": 0.6551724137931034,
+      "recall": 0.8260869565217391,
+      "false_acceptance_rate": 0.17391304347826086,
+      "false_positive_rate": 0.18518518518518517,
+      "mean_latency_ms": 2796.175462465927,
+      "p95_latency_ms": 4215.685571031645,
+      "speedup_vs_matgraphverify": 1402.986985354359,
+      "cost_per_1k_usd": 1.9272207792207792,
+      "estimated_cost_usd": 0.296792,
+      "total_prompt_tokens": 39221,
+      "total_completion_tokens": 21835,
+      "per_type": {
+        "clean": {
+          "count": 108,
+          "flagged": 20,
+          "rate": 0.18518518518518517
+        },
+        "false_positive_metric": {
+          "count": 1,
+          "flagged": 1,
+          "rate": 1.0
+        },
+        "fidelity_mismatch": {
+          "count": 2,
+          "flagged": 1,
+          "rate": 0.5
+        },
+        "formula_ocr": {
+          "count": 5,
+          "flagged": 1,
+          "rate": 0.2
+        },
+        "hallucinated_missing_entry": {
+          "count": 1,
+          "flagged": 1,
+          "rate": 1.0
+        },
+        "non_target_property": {
+          "count": 28,
+          "flagged": 28,
+          "rate": 1.0
+        },
+        "symbolic_formula": {
+          "count": 4,
+          "flagged": 1,
+          "rate": 0.25
         },
         "total_or_cohesive_energy": {
           "count": 3,
@@ -564,6 +706,137 @@
       "total_completion_tokens": 15527,
       "estimated_cost_usd": 0.0104471,
       "cost_per_1k_usd": 0.0678383116883117,
+      "matgraphverify_comparison": {
+        "n_cases": 154,
+        "n_clean": 108,
+        "n_corrupted": 46,
+        "auroc": 0.8135064412238324,
+        "auprc": 0.7291864195004056,
+        "f1": 0.6178861788617886,
+        "precision": 0.4935064935064935,
+        "recall": 0.8260869565217391,
+        "false_positive_rate": 0.3611111111111111,
+        "false_acceptance_rate": 0.17391304347826086,
+        "per_type": {
+          "clean": {
+            "count": 108,
+            "flagged": 39,
+            "rate": 0.3611111111111111
+          },
+          "false_positive_metric": {
+            "count": 1,
+            "flagged": 0,
+            "rate": 0.0
+          },
+          "fidelity_mismatch": {
+            "count": 2,
+            "flagged": 2,
+            "rate": 1.0
+          },
+          "formula_ocr": {
+            "count": 5,
+            "flagged": 5,
+            "rate": 1.0
+          },
+          "hallucinated_missing_entry": {
+            "count": 1,
+            "flagged": 0,
+            "rate": 0.0
+          },
+          "non_target_property": {
+            "count": 28,
+            "flagged": 24,
+            "rate": 0.8571428571428571
+          },
+          "symbolic_formula": {
+            "count": 4,
+            "flagged": 4,
+            "rate": 1.0
+          },
+          "total_or_cohesive_energy": {
+            "count": 3,
+            "flagged": 3,
+            "rate": 1.0
+          },
+          "wrong_property_type": {
+            "count": 2,
+            "flagged": 0,
+            "rate": 0.0
+          }
+        },
+        "closed_loop_recovery_rate": 0.0,
+        "mean_latency_ms": 1.9930159664023426
+      }
+    },
+    "gemma-4-31b-it": {
+      "model": "gemma-4-31b-it",
+      "provider": "gemini",
+      "include_source_span": true,
+      "n_errors": 3,
+      "error_rate": 0.01948051948051948,
+      "n_cases": 154,
+      "n_clean": 108,
+      "n_corrupted": 46,
+      "auroc": 0.8287037037037038,
+      "auprc": 0.7800495436933021,
+      "f1": 0.7692307692307693,
+      "precision": 0.7777777777777778,
+      "recall": 0.7608695652173914,
+      "false_positive_rate": 0.09259259259259259,
+      "false_acceptance_rate": 0.2391304347826087,
+      "per_type": {
+        "clean": {
+          "count": 108,
+          "flagged": 10,
+          "rate": 0.09259259259259259
+        },
+        "false_positive_metric": {
+          "count": 1,
+          "flagged": 1,
+          "rate": 1.0
+        },
+        "fidelity_mismatch": {
+          "count": 2,
+          "flagged": 1,
+          "rate": 0.5
+        },
+        "formula_ocr": {
+          "count": 5,
+          "flagged": 0,
+          "rate": 0.0
+        },
+        "hallucinated_missing_entry": {
+          "count": 1,
+          "flagged": 1,
+          "rate": 1.0
+        },
+        "non_target_property": {
+          "count": 28,
+          "flagged": 27,
+          "rate": 0.9642857142857143
+        },
+        "symbolic_formula": {
+          "count": 4,
+          "flagged": 0,
+          "rate": 0.0
+        },
+        "total_or_cohesive_energy": {
+          "count": 3,
+          "flagged": 3,
+          "rate": 1.0
+        },
+        "wrong_property_type": {
+          "count": 2,
+          "flagged": 2,
+          "rate": 1.0
+        }
+      },
+      "mean_latency_ms": 16635.80256575785,
+      "p95_latency_ms": 24977.102467184883,
+      "total_prompt_tokens": 41543,
+      "total_completion_tokens": 16289,
+      "estimated_cost_usd": 0.0,
+      "cost_per_1k_usd": 0.0,
       "matgraphverify_comparison": {
         "n_cases": 154,
         "n_clean": 108,
@@ -1019,27 +1292,27 @@
         "mean_latency_ms": 1.9930159664023426
       }
     },
-    "gemma-4-31b-it": {
-      "model": "gemma-4-31b-it",
-      "provider": "gemini",
+    "gpt-6-luna": {
+      "model": "gpt-6-luna",
+      "provider": "openai",
       "include_source_span": true,
-      "n_errors": 3,
-      "error_rate": 0.01948051948051948,
+      "n_errors": 0,
+      "error_rate": 0.0,
       "n_cases": 154,
       "n_clean": 108,
       "n_corrupted": 46,
-      "auroc": 0.8287037037037038,
-      "auprc": 0.7800495436933021,
-      "f1": 0.7692307692307693,
-      "precision": 0.7777777777777778,
-      "recall": 0.7608695652173914,
-      "false_positive_rate": 0.09259259259259259,
-      "false_acceptance_rate": 0.2391304347826087,
+      "auroc": 0.8987520128824477,
+      "auprc": 0.8496658181883526,
+      "f1": 0.7450980392156863,
+      "precision": 0.6785714285714286,
+      "recall": 0.8260869565217391,
+      "false_positive_rate": 0.16666666666666666,
+      "false_acceptance_rate": 0.17391304347826086,
       "per_type": {
         "clean": {
           "count": 108,
-          "flagged": 10,
-          "rate": 0.09259259259259259
+          "flagged": 18,
+          "rate": 0.16666666666666666
         },
         "false_positive_metric": {
           "count": 1,
@@ -1053,8 +1326,8 @@
         },
         "formula_ocr": {
           "count": 5,
-          "flagged": 0,
-          "rate": 0.0
+          "flagged": 2,
+          "rate": 0.4
         },
         "hallucinated_missing_entry": {
           "count": 1,
@@ -1063,8 +1336,8 @@
         },
         "non_target_property": {
           "count": 28,
-          "flagged": 27,
-          "rate": 0.9642857142857143
+          "flagged": 28,
+          "rate": 1.0
         },
         "symbolic_formula": {
           "count": 4,
@@ -1082,12 +1355,12 @@
           "rate": 1.0
         }
       },
-      "mean_latency_ms": 16635.80256575785,
-      "p95_latency_ms": 24977.102467184883,
-      "total_prompt_tokens": 41543,
-      "total_completion_tokens": 16289,
-      "estimated_cost_usd": 0.0,
-      "cost_per_1k_usd": 0.0,
+      "mean_latency_ms": 3551.836905845247,
+      "p95_latency_ms": 7325.704872945787,
+      "total_prompt_tokens": 39221,
+      "total_completion_tokens": 55480,
+      "estimated_cost_usd": 0.0316621,
+      "cost_per_1k_usd": 0.20559805194805192,
       "matgraphverify_comparison": {
         "n_cases": 154,
         "n_clean": 108,
@@ -1147,15 +1420,148 @@
           }
         },
         "closed_loop_recovery_rate": 0.0,
-        "mean_latency_ms": 1.9930159664023426
+        "mean_latency_ms": 3.944147999591932
+      }
+    },
+    "gpt-6.2-sol": {
+      "model": "gpt-6.2-sol",
+      "provider": "openai",
+      "include_source_span": true,
+      "n_errors": 0,
+      "error_rate": 0.0,
+      "n_cases": 154,
+      "n_clean": 108,
+      "n_corrupted": 46,
+      "auroc": 0.9151570048309179,
+      "auprc": 0.873169499606265,
+      "f1": 0.7307692307692307,
+      "precision": 0.6551724137931034,
+      "recall": 0.8260869565217391,
+      "false_positive_rate": 0.18518518518518517,
+      "false_acceptance_rate": 0.17391304347826086,
+      "per_type": {
+        "clean": {
+          "count": 108,
+          "flagged": 20,
+          "rate": 0.18518518518518517
+        },
+        "false_positive_metric": {
+          "count": 1,
+          "flagged": 1,
+          "rate": 1.0
+        },
+        "fidelity_mismatch": {
+          "count": 2,
+          "flagged": 1,
+          "rate": 0.5
+        },
+        "formula_ocr": {
+          "count": 5,
+          "flagged": 1,
+          "rate": 0.2
+        },
+        "hallucinated_missing_entry": {
+          "count": 1,
+          "flagged": 1,
+          "rate": 1.0
+        },
+        "non_target_property": {
+          "count": 28,
+          "flagged": 28,
+          "rate": 1.0
+        },
+        "symbolic_formula": {
+          "count": 4,
+          "flagged": 1,
+          "rate": 0.25
+        },
+        "total_or_cohesive_energy": {
+          "count": 3,
+          "flagged": 3,
+          "rate": 1.0
+        },
+        "wrong_property_type": {
+          "count": 2,
+          "flagged": 2,
+          "rate": 1.0
+        }
+      },
+      "mean_latency_ms": 2796.175462465927,
+      "p95_latency_ms": 4215.685571031645,
+      "total_prompt_tokens": 39221,
+      "total_completion_tokens": 21835,
+      "estimated_cost_usd": 0.296792,
+      "cost_per_1k_usd": 1.9272207792207792,
+      "matgraphverify_comparison": {
+        "n_cases": 154,
+        "n_clean": 108,
+        "n_corrupted": 46,
+        "auroc": 0.8135064412238324,
+        "auprc": 0.7291864195004056,
+        "f1": 0.6178861788617886,
+        "precision": 0.4935064935064935,
+        "recall": 0.8260869565217391,
+        "false_positive_rate": 0.3611111111111111,
+        "false_acceptance_rate": 0.17391304347826086,
+        "per_type": {
+          "clean": {
+            "count": 108,
+            "flagged": 39,
+            "rate": 0.3611111111111111
+          },
+          "false_positive_metric": {
+            "count": 1,
+            "flagged": 0,
+            "rate": 0.0
+          },
+          "fidelity_mismatch": {
+            "count": 2,
+            "flagged": 2,
+            "rate": 1.0
+          },
+          "formula_ocr": {
+            "count": 5,
+            "flagged": 5,
+            "rate": 1.0
+          },
+          "hallucinated_missing_entry": {
+            "count": 1,
+            "flagged": 0,
+            "rate": 0.0
+          },
+          "non_target_property": {
+            "count": 28,
+            "flagged": 24,
+            "rate": 0.8571428571428571
+          },
+          "symbolic_formula": {
+            "count": 4,
+            "flagged": 4,
+            "rate": 1.0
+          },
+          "total_or_cohesive_energy": {
+            "count": 3,
+            "flagged": 3,
+            "rate": 1.0
+          },
+          "wrong_property_type": {
+            "count": 2,
+            "flagged": 0,
+            "rate": 0.0
+          }
+        },
+        "closed_loop_recovery_rate": 0.0,
+        "mean_latency_ms": 3.944147999591932
       }
     }
   },
   "per_model_paths": {
     "gemini-3.5-flash-lite": "reports/llm_judge_multi/matphysbench_real_gemini-3.5-flash-lite.json",
+    "gemma-4-31b-it": "reports/llm_judge_multi/matphysbench_real_gemma-4-31b-it.json",
     "gemini-3.8-flash": "reports/llm_judge_multi/matphysbench_real_gemini-3.8-flash.json",
     "gemini-3.1-pro-preview": "reports/llm_judge_multi/matphysbench_real_gemini-3.1-pro-preview.json",
     "gemini-4-neon": "reports/llm_judge_multi/matphysbench_real_gemini-4-neon.json",
-    "gemma-4-31b-it": "reports/llm_judge_multi/matphysbench_real_gemma-4-31b-it.json"
+    "gpt-6-luna": "reports/llm_judge_multi/matphysbench_real_gpt-6-luna.json",
+    "gpt-6.2-sol": "reports/llm_judge_multi/matphysbench_real_gpt-6.2-sol.json"
   }
 }
