@@ -181,18 +181,19 @@ A standalone deterministic rule engine cannot spot row swaps between two chemica
 \label{fig:arch}
 \end{figure*}
 
-\section{Verification Architecture}
+\section{Methodology}
+\textbf{MatGraphVerify} checks a candidate record extracted from a paper. It normalizes units, checks chemical consistency, and uses a graph model to estimate a plausible range for the reported property. If a check flags a possible error, the system asks the extractor to revisit the source with a specific diagnostic (Figure~\ref{fig:arch}).
 
-\subsection{Stage 1: Canonical Provenance \& Normalization}
+\paragraph{Unit checks.}
 Each candidate record specifies composition, SMILES, or 3D crystal metadata alongside a numeric property value, unit, method fidelity, and source span. A \texttt{pint}-backed normalizer converts compatible expressions into canonical units ($\text{eV}$, $\text{eV/atom}$, $\text{GPa}$, $\text{g/cm}^3$) and enforces conservative physical domain bounds before learned inference runs.
 
-\subsection{Stage 2: Deterministic Chemistry \& Structure}
+\paragraph{Chemistry and structure checks.}
 Composition parsing via \texttt{pymatgen}~\cite{ong2013pymatgen} rejects dummy or invalid species, flags common charge-imbalanced stoichiometries through an oxidation-state solver, cross-checks reported vs.\ crystal density when atomic coordinates exist, and validates organic SMILES via \texttt{RDKit}. Strict element filtering also blocks non-element uppercase tokens (such as \texttt{GPa} or \texttt{MBJ}) from being parsed silently as \texttt{DummySpecies}.
 
-\subsection{Stage 3: Crystal GNN \& Two-Regime Calibration}
+\paragraph{Property prediction and calibration.}
 Following CGCNN~\cite{xie2018cgcnn}, \texttt{CrystalPlausibilityGNN} operates natively on either 3D periodic distance graphs or composition-only graphs (mixing both during training so literature tables without CIF files remain supported) and outputs Gaussian $(\mu, \sigma)$ for four properties under heterogeneous negative log-likelihood. Using split-conformal prediction~\cite{vovk2005conformal,romano2019conformalized}, we calibrate $(\text{property}, \text{fidelity})$ groups at $\alpha=0.05$. For DFT-PBE $\rightarrow$ experimental band-gap transfer, we introduce \textbf{two-regime piecewise affine calibration} split at $\hat{y}_{\text{PBE}} = 0.25\,\text{eV}$: separating PBE-collapsed metals and narrow-gap compounds from insulating compounds lowers the high-regime conformal quantile from $4.11$ (single-regime) to $2.67$, tightening lower bounds on wide-gap oxides without losing $95\%$ empirical coverage.
 
-\subsection{Stage 4: Structured Diagnostics \& Closed-Loop Retry}
+\paragraph{Diagnostic retry.}
 Rather than returning a binary reject flag, \texttt{MatGraphVerify} diagnoses $1000\times$ unit-prefix scaling errors (when values scale outside physical bounds into the calibrated interval), DFT-PBE vs.\ experimental fidelity mismatches, stoichiometry errors, and probable table row swaps. It emits structured revision hypotheses that direct a Pass@2 extractor back to the exact \texttt{source\_span}, enabling either correction or selective abstention on non-target scalars.
 
 \section{Experimental Setup \& Benchmarks}
