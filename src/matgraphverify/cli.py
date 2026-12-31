@@ -75,6 +75,8 @@ def main(argv: list[str] | None = None) -> int:
     p_paper.add_argument("--batch-size", type=int, default=128)
     p_paper.add_argument("--max-bench-clean", type=int, default=400)
     p_paper.add_argument("--seeds", type=int, nargs="+", default=[42, 7, 13])
+    p_paper.add_argument("--reuse-checkpoints", action="store_true")
+    p_paper.add_argument("--crabnet-epochs", type=int, default=16)
 
     p_real_collect = sub.add_parser(
         "real-bench-collect",
@@ -195,6 +197,8 @@ def main(argv: list[str] | None = None) -> int:
             batch_size=args.batch_size,
             max_bench_clean=args.max_bench_clean,
             seeds=tuple(args.seeds),
+            reuse_checkpoints=args.reuse_checkpoints,
+            crabnet_epochs=args.crabnet_epochs,
         )
         summary = {k: res[k] for k in ("seeds", "multi_seed_summary", "closed_loop")}
         print(json.dumps(summary, indent=2))

@@ -17,6 +17,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from matgraphverify.agent_loop import build_literature_snippets, run_closed_loop_benchmark
+from matgraphverify.baselines import evaluate_formula_only_baselines
 from matgraphverify.benchmark import (
     build_matphysbench_v1,
     evaluate_composition_ridge_baseline,
@@ -26,8 +27,59 @@ from matgraphverify.benchmark import (
     evaluate_operating_points,
     save_benchmark_cases,
 )
-from matgraphverify.train import prepare_data_splits, train_and_calibrate
+from matgraphverify.schemas import PropertyType
+from matgraphverify.train import TrainingSummary, prepare_data_splits, train_and_calibrate
 from matgraphverify.verifier import MatGraphVerifier
+
+
+def _aggregate_formula_baseline_runs(
+    per_seed_runs: list[dict[str, Any]],
+) -> dict[str, Any]:
+    mae_agg: dict[str, dict[str, dict[str, float]]] = {}
+    for model_key in ("ridge", "crabnet", "crystal_gnn_formula", "crystal_gnn_3d"):
+        mae_agg[model_key] = {}
+        for prop in PropertyType:
+            vals = [
+                float(run["test_mae"][model_key][prop.value])
+                for run in per_seed_runs
+                if prop.value in run["test_mae"].get(model_key, {})
+            ]
+            if vals:
+                mae_agg[model_key][prop.value] = {
+                    "mean": float(np.mean(vals)),
+                    "std": float(np.std(vals)),
+                }
+
+    ver_metrics = (
+        "auroc",
+        "auprc",
+        "f1",
+        "precision",
+        "recall",
+        "false_positive_rate",
+        "false_acceptance_rate",
+        "closed_loop_recovery_rate",
+    )
+    variants = (
+        "rules_only_formula",
+        "ridge_only",
+        "ridge_plus_rules",
+        "crabnet_only",
+        "crabnet_plus_rules",
+        "gnn_formula_only",
+        "gnn_formula_plus_rules",
+    )
+    ver_agg: dict[str, dict[str, dict[str, float]]] = {}
+    for variant in variants:
+        ver_agg[variant] = {}
+        for m in ver_metrics:
+            vals = [float(run["verification"][variant][m]) for run in per_seed_runs]
+            ver_agg[variant][m] = {
+                "mean": float(np.mean(vals)),
+                "std": float(np.std(vals)),
+            }
+
+    return {"test_mae": mae_agg, "verification": ver_agg}
 
 
 def _aggregate_seed_metrics(per_seed_ablation: list[dict[str, Any]]) -> dict[str, Any]:
@@ -429,22 +481,44 @@ def run_paper_suite(
     batch_size: int = 128,
     max_bench_clean: int = 400,
     seeds: tuple[int, ...] = (42,),
+    reuse_checkpoints: bool = False,
+    crabnet_epochs: int = 16,
 ) -> dict[str, Any]:
     """Run full-scale training, ablations, coverage verification, and closed-loop eval."""
     per_seed_runs: list[dict[str, Any]] = []
+    per_seed_baselines: list[dict[str, Any]] = []
     primary_payload: dict[str, Any] | None = None
 
     for idx, seed in enumerate(seeds):
         seed_ckpt = checkpoint_dir if idx == 0 else checkpoint_dir.parent / f"checkpoint_seed{seed}"
-        summary, test_samples, test_exp = train_and_calibrate(
-            raw_dir=raw_dir,
-            checkpoint_dir=seed_ckpt,
-            max_samples=max_samples,
-            epochs=epochs,
-            batch_size=batch_size,
-            seed=seed,
-        )
-        verifier = MatGraphVerifier.from_checkpoint(seed_ckpt)
+        splits = prepare_data_splits(raw_dir=raw_dir, max_samples=max_samples, seed=seed)
+        if reuse_checkpoints and (seed_ckpt / "calibrator.json").exists():
+            verifier = MatGraphVerifier.from_checkpoint(seed_ckpt)
+            cfg = json.loads((seed_ckpt / "calibrator.json").read_text(encoding="utf-8"))
+            meta = cfg.get("metadata", {})
+            summary = TrainingSummary(
+                checkpoint_dir=Path("artifacts") / seed_ckpt.name
+                if seed_ckpt.is_absolute()
+                else seed_ckpt,
+                n_train=int(meta.get("n_train", len(splits.train_samples))),
+                n_cal=int(meta.get("n_cal", len(splits.cal_samples))),
+                n_test=int(meta.get("n_test", len(splits.test_samples))),
+                train_loss_final=float(meta.get("train_loss_final", 0.0)),
+                cal_mae=dict(meta.get("cal_mae", {})),
+                conformal_summary=dict(cfg.get("calibrator", {})),
+            )
+            test_samples, test_exp = splits.test_samples, splits.test_exp
+        else:
+            summary, test_samples, test_exp = train_and_calibrate(
+                raw_dir=raw_dir,
+                checkpoint_dir=seed_ckpt,
+                max_samples=max_samples,
+                epochs=epochs,
+                batch_size=batch_size,
+                seed=seed,
+            )
+            verifier = MatGraphVerifier.from_checkpoint(seed_ckpt)
+
         cases = build_matphysbench_v1(
             test_samples,
             test_exp,
@@ -454,8 +528,19 @@ def run_paper_suite(
         ablation = evaluate_matphysbench(cases, verifier)
         per_seed_runs.append(ablation)
 
+        formula_baseline_res = evaluate_formula_only_baselines(
+            train_samples=splits.train_samples,
+            cal_samples=splits.cal_samples,
+            test_samples=splits.test_samples,
+            cal_exp=splits.cal_exp,
+            cases=cases,
+            gnn_model=verifier.model,  # type: ignore[arg-type]
+            seed=seed,
+            crabnet_epochs=crabnet_epochs,
+        )
+        per_seed_baselines.append(formula_baseline_res)
+
         if idx == 0:
-            splits = prepare_data_splits(raw_dir=raw_dir, max_samples=max_samples, seed=seed)
             modality = evaluate_modality_ablation(cases, verifier)
             coverage = evaluate_conformal_coverage(
                 model=verifier.model,  # type: ignore[arg-type]
@@ -508,11 +593,16 @@ def run_paper_suite(
                 "conformal_coverage": coverage,
                 "closed_loop": closed_loop,
                 "ridge_baseline": ridge_baseline,
+                "formula_baselines": formula_baseline_res,
                 "operating_points": operating_points,
             }
 
     assert primary_payload is not None
     primary_payload["multi_seed_summary"] = _aggregate_seed_metrics(per_seed_runs)
+    primary_payload["formula_baselines_per_seed"] = per_seed_baselines
+    primary_payload["formula_baselines_summary"] = _aggregate_formula_baseline_runs(
+        per_seed_baselines
+    )
     out_path = report_dir / "paper_suite_results.json"
     out_path.write_text(json.dumps(primary_payload, indent=2), encoding="utf-8")
     generate_paper_figures(primary_payload, figures_dir)

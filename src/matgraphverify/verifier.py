@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import torch
 
@@ -109,11 +110,13 @@ class MatGraphVerifier:
         calibrator: FidelityConformalCalibrator | None = None,
         device: str | torch.device = "cpu",
         deterministic_error_score: float = 20.0,
+        formula_predictor: Any | None = None,
     ) -> None:
         self.model = model
         self.calibrator = calibrator or FidelityConformalCalibrator()
         self.device = torch.device(device)
         self.deterministic_error_score = deterministic_error_score
+        self.formula_predictor = formula_predictor
         if self.model is not None:
             self.model.to(self.device)
             self.model.eval()
@@ -189,39 +192,44 @@ class MatGraphVerifier:
         expected_interval: tuple[float, float] | None = None
         gnn_z: float = 0.0
 
-        if use_gnn and norm.canonical_value is not None and self.model is not None:
-            graph = self._build_graph(record, chem)
-            if graph is not None:
-                raw_pred = self._predict_raw(graph, record.property_type)
-                if raw_pred is not None:
-                    raw_mean, raw_sigma = raw_pred
-                    gnn_pred, gnn_sigma, expected_interval, gnn_z, within_interval = (
-                        self.calibrator.evaluate(
-                            record.property_type,
-                            record.method_fidelity,
-                            norm.canonical_value,
-                            raw_mean,
-                            raw_sigma,
+        if use_gnn and norm.canonical_value is not None:
+            raw_pred: tuple[float, float] | None = None
+            if self.model is not None:
+                graph = self._build_graph(record, chem)
+                if graph is not None:
+                    raw_pred = self._predict_raw(graph, record.property_type)
+            elif self.formula_predictor is not None and chem.composition is not None:
+                raw_pred = self.formula_predictor.predict(chem.composition, record.property_type)
+
+            if raw_pred is not None:
+                raw_mean, raw_sigma = raw_pred
+                gnn_pred, gnn_sigma, expected_interval, gnn_z, within_interval = (
+                    self.calibrator.evaluate(
+                        record.property_type,
+                        record.method_fidelity,
+                        norm.canonical_value,
+                        raw_mean,
+                        raw_sigma,
+                    )
+                )
+                if not within_interval:
+                    issues.append(
+                        ValidationIssue(
+                            stage=VerificationStage.GNN_PLAUSIBILITY,
+                            severity=IssueSeverity.ERROR,
+                            code="GNN_PLAUSIBILITY_OUTLIER",
+                            message=(
+                                f"Extracted {record.property_type.value}="
+                                f"{norm.canonical_value:.3f} {norm.canonical_unit} lies "
+                                f"outside calibrated GNN interval "
+                                f"[{expected_interval[0]:.3f}, "
+                                f"{expected_interval[1]:.3f}] {norm.canonical_unit} "
+                                f"(z={gnn_z:.2f})."
+                            ),
+                            z_score=gnn_z,
+                            expected_interval=expected_interval,
                         )
                     )
-                    if not within_interval:
-                        issues.append(
-                            ValidationIssue(
-                                stage=VerificationStage.GNN_PLAUSIBILITY,
-                                severity=IssueSeverity.ERROR,
-                                code="GNN_PLAUSIBILITY_OUTLIER",
-                                message=(
-                                    f"Extracted {record.property_type.value}="
-                                    f"{norm.canonical_value:.3f} {norm.canonical_unit} lies "
-                                    f"outside calibrated GNN interval "
-                                    f"[{expected_interval[0]:.3f}, "
-                                    f"{expected_interval[1]:.3f}] {norm.canonical_unit} "
-                                    f"(z={gnn_z:.2f})."
-                                ),
-                                z_score=gnn_z,
-                                expected_interval=expected_interval,
-                            )
-                        )
 
         has_any_error = any(i.severity == IssueSeverity.ERROR for i in issues)
         # Continuous anomaly score for ranking / AUROC evaluation:

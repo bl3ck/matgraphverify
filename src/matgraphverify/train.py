@@ -22,6 +22,7 @@ from matgraphverify.datasets import (
 from matgraphverify.gnn import (
     CrystalPlausibilityGNN,
     FidelityConformalCalibrator,
+    fit_fidelity_calibrator,
     save_verifier_checkpoint,
 )
 from matgraphverify.graph import (
@@ -30,7 +31,7 @@ from matgraphverify.graph import (
     composition_to_graph,
     structure_to_graph,
 )
-from matgraphverify.schemas import MethodFidelity, PropertyType
+from matgraphverify.schemas import PropertyType
 
 
 @dataclass
@@ -156,6 +157,66 @@ def prepare_data_splits(
     )
 
 
+def calibrate_from_split_predictions(
+    cal_samples: list[JarvisSample],
+    cal_preds: dict[PropertyType, tuple[np.ndarray, np.ndarray]],
+    cal_exp: list[ExpBandGapSample],
+    exp_preds: tuple[np.ndarray, np.ndarray] | None,
+    *,
+    alpha: float = 0.05,
+) -> FidelityConformalCalibrator:
+    """Fit ``FidelityConformalCalibrator`` uniformly from precomputed cal-split predictions."""
+    cal_targets: dict[PropertyType, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+    for prop in PropertyType:
+        idxs = [i for i, s in enumerate(cal_samples) if prop in s.targets]
+        if idxs:
+            cal_targets[prop] = (
+                np.array([cal_samples[i].targets[prop] for i in idxs], dtype=np.float32),
+                cal_preds[prop][0][idxs],
+                cal_preds[prop][1][idxs],
+            )
+
+    hse_idxs = [i for i, s in enumerate(cal_samples) if s.hse_gap is not None]
+    hse_data = (
+        (
+            np.array([float(cal_samples[i].hse_gap) for i in hse_idxs], dtype=np.float32),
+            cal_preds[PropertyType.BAND_GAP][0][hse_idxs],
+            cal_preds[PropertyType.BAND_GAP][1][hse_idxs],
+        )
+        if len(hse_idxs) >= 15
+        else None
+    )
+
+    mbj_idxs = [i for i, s in enumerate(cal_samples) if s.mbj_gap is not None]
+    mbj_data = (
+        (
+            np.array([float(cal_samples[i].mbj_gap) for i in mbj_idxs], dtype=np.float32),
+            cal_preds[PropertyType.BAND_GAP][0][mbj_idxs],
+            cal_preds[PropertyType.BAND_GAP][1][mbj_idxs],
+        )
+        if len(mbj_idxs) >= 20
+        else None
+    )
+
+    exp_data = (
+        (
+            np.array([e.exp_gap for e in cal_exp], dtype=np.float32),
+            exp_preds[0],
+            exp_preds[1],
+        )
+        if exp_preds is not None and len(cal_exp) >= 20
+        else None
+    )
+
+    return fit_fidelity_calibrator(
+        cal_targets=cal_targets,
+        alpha=alpha,
+        hse_data=hse_data,
+        mbj_data=mbj_data,
+        exp_data=exp_data,
+    )
+
+
 def train_and_calibrate(
     raw_dir: Path,
     checkpoint_dir: Path,
@@ -257,53 +318,16 @@ def train_and_calibrate(
 
     # Fit split-conformal calibration on held-out calibration split (DFT_PBE + HSE06 + UNKNOWN).
     cal_preds = _predict_batch(model, cal_crystal_graphs, device=device)
-    calibrator = FidelityConformalCalibrator()
     cal_mae: dict[str, float] = {}
-
     for prop in props:
         idxs = [i for i, s in enumerate(cal_samples) if prop in s.targets]
-        if not idxs:
-            continue
-        y_true = np.array([cal_samples[i].targets[prop] for i in idxs], dtype=np.float32)
-        y_pred = cal_preds[prop][0][idxs]
-        s_pred = cal_preds[prop][1][idxs]
-        cal_mae[prop.value] = float(np.mean(np.abs(y_true - y_pred)))
-
-        calibrator.fit_group(prop, MethodFidelity.DFT_PBE, y_true, y_pred, s_pred, alpha=alpha)
-        calibrator.fit_group(prop, MethodFidelity.UNKNOWN, y_true, y_pred, s_pred, alpha=alpha)
-
-    # Fit DFT_HSE06 on cal samples with hse_gap
-    hse_idxs = [i for i, s in enumerate(cal_samples) if s.hse_gap is not None]
-    if len(hse_idxs) >= 15:
-        y_hse = np.array([float(cal_samples[i].hse_gap) for i in hse_idxs], dtype=np.float32)
-        calibrator.fit_group(
-            PropertyType.BAND_GAP,
-            MethodFidelity.DFT_HSE06,
-            y_hse,
-            cal_preds[PropertyType.BAND_GAP][0][hse_idxs],
-            cal_preds[PropertyType.BAND_GAP][1][hse_idxs],
-            alpha=alpha,
-            fit_affine=True,
-        )
-
-    # Fit meta-GGA (TB-mBJ) calibration as DFT_SCAN proxy when available in JARVIS.
-    mbj_idxs = [i for i, s in enumerate(cal_samples) if s.mbj_gap is not None]
-    if len(mbj_idxs) >= 20:
-        y_mbj = np.array([cal_samples[i].mbj_gap for i in mbj_idxs], dtype=np.float32)
-        calibrator.fit_group(
-            PropertyType.BAND_GAP,
-            MethodFidelity.DFT_SCAN,
-            y_mbj,
-            cal_preds[PropertyType.BAND_GAP][0][mbj_idxs],
-            cal_preds[PropertyType.BAND_GAP][1][mbj_idxs],
-            alpha=alpha,
-            fit_affine=True,
-            split_threshold=0.25,
-        )
+        if idxs:
+            y_true = np.array([cal_samples[i].targets[prop] for i in idxs], dtype=np.float32)
+            cal_mae[prop.value] = float(np.mean(np.abs(y_true - cal_preds[prop][0][idxs])))
 
     cal_exp_split = splits.cal_exp
     test_exp = splits.test_exp
-
+    exp_gap_preds: tuple[np.ndarray, np.ndarray] | None = None
     if len(cal_exp_split) >= 20:
         cal_by_formula: dict[str, JarvisSample] = {}
         for s in cal_samples:
@@ -315,19 +339,15 @@ def train_and_calibrate(
             else composition_to_graph(Composition(e.composition_str))
             for e in cal_exp_split
         ]
-        exp_preds = _predict_batch(model, exp_graphs, device=device)
-        y_exp = np.array([e.exp_gap for e in cal_exp_split], dtype=np.float32)
-        calibrator.fit_group(
-            PropertyType.BAND_GAP,
-            MethodFidelity.EXPERIMENTAL,
-            y_exp,
-            exp_preds[PropertyType.BAND_GAP][0],
-            exp_preds[PropertyType.BAND_GAP][1],
-            alpha=alpha,
-            fit_affine=True,
-            min_sigma=0.20,
-            split_threshold=0.25,
-        )
+        exp_gap_preds = _predict_batch(model, exp_graphs, device=device)[PropertyType.BAND_GAP]
+
+    calibrator = calibrate_from_split_predictions(
+        cal_samples=cal_samples,
+        cal_preds=cal_preds,
+        cal_exp=cal_exp_split,
+        exp_preds=exp_gap_preds,
+        alpha=alpha,
+    )
 
     conformal_summary = calibrator.to_dict()
     save_verifier_checkpoint(
